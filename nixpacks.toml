@@ -1,0 +1,7 @@
+# Railway build config: system Chromium for the PDF generator (server/utils/pdf.ts reads PDF_CHROME_PATH).
+[phases.setup]
+nixPkgs = ["nodejs_20", "chromium", "nss", "nspr", "atk", "at-spi2-atk", "cups-libs", "libdrm", "libxkbcommon", "libXcomposite", "libXdamage", "libXrandr", "mesa", "gbm", "pango", "alsa-lib"]
+
+[variables]
+PDF_CHROME_PATH = "/nix/var/nix/profiles/default/bin/chromium"
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"

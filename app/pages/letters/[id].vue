@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { splitPages } from '../../../shared/pagesplit'
+import { BASE_PX, FONT_FAMILIES, FONT_MIN, FONT_MAX, fontCss, sameFont, type FontPref } from '../../../shared/fonts'
+import { typeLabel, isCert, isForm, isSalary, isReq, isEmp } from '../../../shared/letters'
+const { t, locale } = useI18n(); const localePath = useLocalePath(); const route = useRoute()
+const { data: me } = useNuxtData('me')
+const { data: l, refresh } = await useFetch<any>(`/api/letters/${route.params.id}`, { headers: useRequestHeaders(['cookie']) })
+const html = ref(l.value?.body_html || ''); const dir = ref<'rtl' | 'ltr'>(l.value?.body_dir || 'ltr')
+const z = ref(1); const ready = ref(false); onMounted(() => { const f = () => { z.value = Math.min(1, (window.innerWidth - 24) / 794) }; f(); ready.value = true; window.addEventListener('resize', f) })
+const msg = ref(''); const busy = ref(false); const showVoid = ref(false); const reason = ref('')
+const LH = { top: '/api/letterhead/top', foot: '/api/letterhead/foot' }
+const closed = computed(() => ['rejected', 'cancelled'].includes(l.value?.approval))
+const canEdit = computed(() => me.value?.role === 'office' && l.value?.status === 'draft' && !closed.value && l.value?.approval !== 'submitted')
+const isRq = computed(() => isReq(l.value?.type))
+const officeOpen = computed(() => me.value?.role === 'office' && l.value?.status === 'draft' && !closed.value)
+const mgrOpen = computed(() => me.value?.role === 'manager' && l.value?.status === 'draft' && l.value?.approval === 'submitted')
+const confirmFinal = ref(false); const rvReason = ref(''); const rvErr = ref('')
+const { data: events, refresh: refEv } = await useFetch<any[]>(() => `/api/letters/${route.params.id}/events`, { headers: useRequestHeaders(['cookie']) })
+async function act(path: string, body?: any) { busy.value = true; rvErr.value = ''; try { await $fetch(`/api/letters/${route.params.id}/${path}`, { method: 'POST', body }); await refresh(); await refEv(); if (l.value) html.value = l.value.body_html; confirmFinal.value = false; rvReason.value = '' } catch (e: any) { rvErr.value = e?.data?.statusMessage === 'reason_required' ? (locale.value === 'ar' ? 'السبب مطلوب' : 'A reason is required') : t('form.error') } finally { busy.value = false } }
+const apTxt = (a: string) => ({ submitted: locale.value === 'ar' ? 'بانتظار المدير' : 'Awaiting manager', returned: locale.value === 'ar' ? 'مرجع للتعديل' : 'Returned for edit', rejected: locale.value === 'ar' ? 'مرفوض' : 'Rejected', cancelled: locale.value === 'ar' ? 'ملغى (قبل الاعتماد)' : 'Cancelled' } as any)[a] || ''
+const evTxt = (a: string) => ({ submit: locale.value === 'ar' ? 'أُرسل للمدير' : 'Sent to manager', resubmit: locale.value === 'ar' ? 'أُعيد إرساله' : 'Resubmitted', approve: locale.value === 'ar' ? 'اعتمده المدير' : 'Approved by manager', office_final: locale.value === 'ar' ? 'اعتماد نهائي من المكتب' : 'Final approval by the office', reject: locale.value === 'ar' ? 'رفضه المدير' : 'Rejected by manager', return: locale.value === 'ar' ? 'أعاده المدير للتعديل' : 'Returned by manager', cancel: locale.value === 'ar' ? 'ألغاه المكتب' : 'Cancelled by the office' } as any)[a] || a
+const fmtD = (s: string | null) => { const d = new Date(new Date(s || Date.now()).toLocaleString('en-US', { timeZone: 'Asia/Dubai' })); const p = (n: number) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}` }
+const qr0 = () => l.value?.detail?.qr || { w: 25, x: 0, y: 0 }
+const qrS = ref<{ w: number, x: number, y: number }>({ ...qr0() })
+const qrMoved = computed(() => JSON.stringify(qrS.value) !== JSON.stringify(qr0()))
+const qadj = (dw: number, dx: number, dy: number, reset = false) => { qrS.value = reset ? { w: 25, x: 0, y: 0 } : { w: Math.max(10, Math.min(80, qrS.value.w + dw)), x: +(qrS.value.x + dx).toFixed(1), y: +(qrS.value.y + dy).toFixed(1) } }
+const qrPh = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><rect width="29" height="29" fill="#fff"/><g fill="#bbb"><rect x="1" y="1" width="8" height="8"/><rect x="20" y="1" width="8" height="8"/><rect x="1" y="20" width="8" height="8"/><rect x="12" y="12" width="6" height="6"/></g></svg>')
+const qrStyle = computed(() => ({ width: qrS.value.w + 'mm', height: qrS.value.w + 'mm', transform: `translate(${qrS.value.x}mm,${qrS.value.y}mm)` }))
+const font0 = (): FontPref => l.value?.detail?.font || l.value?.font_default || { size: BASE_PX, family: null }
+const fontS = ref<FontPref>({ ...font0() })
+const fontOn = computed(() => !isForm(l.value?.type))
+const fontStyle = computed(() => fontCss(fontS.value))
+const fontChanged = computed(() => !sameFont(fontS.value, font0()))
+const fadj = (d: number) => { fontS.value = { ...fontS.value, size: Math.max(FONT_MIN, Math.min(FONT_MAX, +(fontS.value.size + d).toFixed(1))) } }
+const fset = (fam: string) => { fontS.value = { ...fontS.value, family: fam || null } }
+async function fontReset() { busy.value = true; try { await $fetch('/api/type-styles/reset', { method: 'POST', body: { type: l.value.type } }); fontS.value = { size: BASE_PX, family: null }; await $fetch(`/api/letters/${route.params.id}`, { method: 'PUT', body: { body_html: html.value, body_dir: dir.value, font: { size: BASE_PX, family: null } } }); await refresh(); fontS.value = { size: BASE_PX, family: null }; msg.value = t('letters.saved') } finally { busy.value = false } }
+const dirty = computed(() => fontChanged.value || html.value !== l.value?.body_html || dir.value !== l.value?.body_dir || qrMoved.value || fit.value !== (Number(l.value?.detail?.fit) || 0) || pages.value !== (l.value?.detail?.pages === 2 ? 2 : 1))
+
+// Long-letter guard: tighten spacing first (never the font size), then warn and offer a two-page letter.
+const fit = ref<number>(Number(l.value?.detail?.fit) || 0); const pages = ref<1 | 2>(l.value?.detail?.pages === 2 ? 2 : 1); const over = ref(false)
+const a4 = ref<HTMLElement | null>(null); const flow = ref<HTMLElement | null>(null); const pgs = ref<HTMLElement | null>(null)
+const guardable = computed(() => canEdit.value && !isForm(l.value?.type) && l.value?.type !== 'x')
+const twoOk = computed(() => !isForm(l.value?.type) && l.value?.type !== 'exp')
+async function measure() {
+  if (!guardable.value || !a4.value || !flow.value || pages.value === 2) { over.value = false; return }
+  for (const lv of [0, 1, 2]) {
+    fit.value = lv; await nextTick()
+    const A = a4.value!.getBoundingClientRect(), r = A.height / 297
+    const lim = a4.value!.querySelector('.lf')!.getBoundingClientRect().top - A.top - 2 * r
+    let bot: number, limit = lim
+    if (l.value.type === 'exp') { bot = flow.value!.querySelector('.ed')!.getBoundingClientRect().bottom - A.top; limit = Math.min(lim, 184 * r) }
+    else bot = flow.value!.getBoundingClientRect().bottom - A.top + (isCert(l.value.type) && l.value.status === 'draft' ? (isSalary(l.value.type) || isEmp(l.value.type) ? 20 : 15) * r : 0)
+    over.value = bot > limit
+    if (!over.value) break
+  }
+}
+watch([html, pages, fontStyle], () => { nextTick(measure) }, { flush: 'post' })
+function setPages(n: 1 | 2) { pages.value = n; if (n === 2) { fit.value = 0; over.value = false } else nextTick(measure) }
+const VN_EN = 'To verify this certificate, scan the QR code or open the verification page and enter the reference number shown above. Any change to the text cancels its validity unless certified by the office.'
+const VN_AR = 'للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أعلاه. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.'
+const splitHtml = computed(() => {
+  if (pages.value !== 2 || !l.value) return ''
+  const L = l.value, cert = isCert(L.type)
+  const meta = L.type === 'entry_daily' ? '' : `<div class="meta"><span dir="ltr">${L.status === 'draft' ? '' : fmtD(L.issued_at)}</span><span></span></div>`
+  const q = L.qr || qrPh
+  const tail = `<div class="qrb"><img src="${q}" style="width:${qrS.value.w}mm;height:${qrS.value.w}mm;transform:translate(${qrS.value.x}mm,${qrS.value.y}mm)"><div class="qrr" dir="ltr">${L.ref_no || ''}</div></div>` + (cert ? `<div class="vn"><div>${VN_EN}</div><div class="vr">${VN_AR}</div></div>` : '') + (isSalary(L.type) || isEmp(L.type) ? '<div class="red">This certificate is void if altered and valid for 3 months from the issue date.</div>' : '')
+  const pg = (n: number) => `<div class="a4 pg" data-pg="${n}"><img class="lh" src="/api/letterhead/top" alt="">${n === 1 ? meta : ''}<div class="flow" data-host style="${fontStyle.value}"><div class="ed" dir="${dir.value}"><div class="tiptap nodes">${n === 1 ? html.value : ''}</div></div>${n === 1 ? `<div class="tail">${tail}</div>` : ''}</div><img class="lf" src="/api/letterhead/foot" alt=""></div>`
+  return pg(1) + pg(2)
+})
+const pgInfo = ref({ pages: 1, overflow: false })
+async function runSplit() { await nextTick(); if (pages.value === 2 && pgs.value?.querySelector('.pg')) pgInfo.value = splitPages(pgs.value) }
+watch(splitHtml, runSplit, { flush: 'post' })
+onMounted(() => { setTimeout(() => { measure(); runSplit() }, 400); (document as any).fonts?.ready?.then(() => { measure(); runSplit() }) })
+const base = computed(() => (isReq(l.value?.type) ? '/requests' : '/letters'))
+async function save() { busy.value = true; msg.value = ''; try { await $fetch(`/api/letters/${route.params.id}`, { method: 'PUT', body: { body_html: html.value, body_dir: dir.value, qr: qrS.value, fit: fit.value, pages: pages.value, ...(fontOn.value ? { font: fontS.value } : {}) } }); await refresh(); fontS.value = { ...font0() }; qrS.value = { ...qr0() }; msg.value = t('letters.saved') } catch { msg.value = t('form.error') } finally { busy.value = false } }
+async function issue() { busy.value = true; msg.value = ''; try { if (dirty.value) await save(); await $fetch(`/api/letters/${route.params.id}/issue`, { method: 'POST' }); await refresh(); html.value = l.value.body_html; msg.value = t('letters.issuedOk') } catch (e: any) { msg.value = e?.data?.statusMessage === 'passport_expired' ? t('letters.ppExpired') : t('form.error') } finally { busy.value = false } }
+const isManual = computed(() => l.value?.type === 'manual_en' || l.value?.type === 'manual_ar')
+const tplName = ref(''); const tplMsg = ref('')
+async function saveTpl() { if (!tplName.value.trim()) return; busy.value = true; try { await $fetch('/api/templates', { method: 'POST', body: { name: tplName.value.trim(), type: l.value.type, body_html: html.value, body_dir: dir.value } }); tplName.value = ''; tplMsg.value = t('letters.saved') } catch { tplMsg.value = t('form.error') } finally { busy.value = false } }
+async function doVoid() { busy.value = true; try { await $fetch(`/api/letters/${route.params.id}/void`, { method: 'POST', body: { reason: reason.value } }); showVoid.value = false; await refresh() } finally { busy.value = false } }
+</script>
+<template>
+  <div v-if="l">
+    <div class="top"><div><h1><UIcon name="i-lucide-file-text" class="ic" />{{ typeLabel(l.type, locale) }}</h1>
+      <div class="sub"><span class="tag" :class="l.status === 'issued' ? 't-ok' : l.status === 'voided' ? 't-bad' : 't-warn'" data-testid="status">{{ t('letters.st_' + l.status) }}</span> {{ l.employee_name }} - {{ l.employee_file_no }} <span v-if="/^T/i.test(l.employee_file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span> <b v-if="l.ref_no" dir="ltr" data-testid="ref">{{ l.ref_no }}</b></div></div>
+      <div class="row">
+        <NuxtLink :to="localePath(base)" class="btn o">{{ t('letters.back') }}</NuxtLink>
+        <template v-if="canEdit"><button class="btn o" data-testid="save" :disabled="busy || !dirty" @click="save">{{ t('letters.save') }}</button><button v-if="isRq" class="btn o" data-testid="send-manager" :disabled="busy || dirty" @click="act('submit')"><UIcon name="i-lucide-send" class="ic" />{{ locale === 'ar' ? 'إرسال للمدير' : 'Send to manager' }}</button></template>
+        <template v-if="officeOpen && !isRq"><button class="btn" data-testid="issue" :disabled="busy || (pages === 2 && pgInfo.overflow)" @click="issue"><UIcon name="i-lucide-badge-check" class="ic" />{{ t('letters.issue') }}</button></template>
+        <template v-if="officeOpen && isRq"><button v-if="!confirmFinal" class="btn" data-testid="issue" :disabled="busy || dirty || (pages === 2 && pgInfo.overflow)" @click="confirmFinal = true"><UIcon name="i-lucide-badge-check" class="ic" />{{ locale === 'ar' ? 'اعتماد نهائي' : 'Approve as final' }}</button>
+          <template v-else><button class="btn" data-testid="issue-confirm" :disabled="busy" @click="issue">{{ locale === 'ar' ? 'تأكيد الاعتماد' : 'Confirm final approval' }}</button><button class="btn o" @click="confirmFinal = false">{{ locale === 'ar' ? 'رجوع' : 'Back' }}</button></template>
+          <button class="btn o" data-testid="cancel-req" :disabled="busy" @click="act('cancel')">{{ locale === 'ar' ? 'إلغاء الطلب' : 'Cancel request' }}</button></template>
+        <template v-if="l.status !== 'draft'"><a class="btn" data-testid="pdf" :href="`/api/letters/${l.id}/pdf`" target="_blank"><UIcon name="i-lucide-download" class="ic" />PDF</a></template>
+        <button v-if="me?.role === 'office' && l.status === 'issued'" class="btn d" data-testid="void" @click="showVoid = true">{{ t('letters.void') }}</button>
+      </div></div>
+    <div v-if="msg" class="note" data-testid="msg">{{ msg }}</div>
+    <div v-if="l.approval" class="note" data-testid="approval">{{ apTxt(l.approval) }}</div>
+    <div v-if="mgrOpen" class="card" data-testid="mgr-box"><div class="row" style="gap:8px;align-items:end"><button class="btn" data-testid="mgr-approve" :disabled="busy" @click="act('review', { action: 'approve' })">{{ locale === 'ar' ? 'اعتماد' : 'Approve' }}</button>
+      <input v-model="rvReason" data-testid="mgr-reason" :placeholder="locale === 'ar' ? 'السبب (اختياري)' : 'Reason (optional)'" style="min-width:260px">
+      <button class="btn o" data-testid="mgr-return" :disabled="busy" @click="act('review', { action: 'return', reason: rvReason })">{{ locale === 'ar' ? 'إرجاع للتعديل' : 'Return for edit' }}</button><button class="btn d" data-testid="mgr-reject" :disabled="busy" @click="act('review', { action: 'reject', reason: rvReason })">{{ locale === 'ar' ? 'رفض' : 'Reject' }}</button></div></div>
+    <div v-if="rvErr" class="err" data-testid="rv-err">{{ rvErr }}</div>
+    <div v-if="events?.length" class="card" data-testid="history"><strong>{{ locale === 'ar' ? 'سجل الطلب' : 'Request history' }}</strong><div v-for="(e, i) in events" :key="i" class="sub" data-testid="hist-row">{{ evTxt(e.action) }} · {{ e.username }} · <span dir="ltr">{{ String(e.at).slice(0, 16).replace('T', ' ') }}</span><span v-if="e.reason"> · {{ e.reason }}</span></div></div>
+    <div v-if="l.edited_manually" class="sub" data-testid="edited-flag">{{ t('letters.edited') }}</div>
+    <div v-if="canEdit && isManual" class="row qrbar" data-testid="tplbar"><UIcon name="i-lucide-file-stack" class="ic" /><span class="sub">{{ locale === 'ar' ? 'حفظ هذا النص كقالب' : 'Save this wording as a template' }}</span><input v-model="tplName" data-testid="tpl-name" style="width:200px" :placeholder="locale === 'ar' ? 'اسم القالب' : 'Template name'"><button type="button" class="btn o s" data-testid="tpl-save" :disabled="busy || !tplName.trim()" @click="saveTpl">{{ t('letters.save') }}</button><span v-if="tplMsg" class="sub" data-testid="tpl-msg">{{ tplMsg }}</span></div>
+    <div v-if="canEdit && fontOn" class="row qrbar" data-testid="fontbar"><UIcon name="i-lucide-a-large-small" class="ic" /><span class="sub">{{ locale === 'ar' ? 'الخط: الحجم والنوع (آخر اختيار يصبح الافتراضي لهذا النوع)' : 'Font: size and family (your last choice becomes the default for this type)' }}</span><button type="button" class="btn o s" data-testid="font-smaller" @click="fadj(-0.5)">A−</button><b dir="ltr" data-testid="font-size">{{ fontS.size }}px</b><button type="button" class="btn o s" data-testid="font-bigger" @click="fadj(0.5)">A+</button><select data-testid="font-family" :value="fontS.family || ''" @change="(e: any) => fset(e.target.value)"><option value="">{{ locale === 'ar' ? 'الخط المعتمد' : 'Approved font' }}</option><option v-for="f in FONT_FAMILIES" :key="f" :value="f">{{ f }}</option></select><button type="button" class="btn o s" data-testid="font-reset" @click="fontReset">{{ locale === 'ar' ? 'رجوع للخط المعتمد (14.5)' : 'Reset to approved (14.5)' }}</button></div>
+    <div v-if="canEdit && l.type !== 'x'" class="row qrbar" data-testid="qrbar"><UIcon name="i-lucide-qr-code" class="ic" /><span class="sub">{{ locale === 'ar' ? 'الـQR: الحجم والمكان' : 'QR: size and position' }}</span><button type="button" class="btn o s" data-testid="qr-smaller" @click="qadj(-2, 0, 0)">−</button><button type="button" class="btn o s" data-testid="qr-bigger" @click="qadj(2, 0, 0)">+</button><button type="button" class="btn o s" data-testid="qr-left" @click="qadj(0, -2, 0)">←</button><button type="button" class="btn o s" data-testid="qr-right" @click="qadj(0, 2, 0)">→</button><button type="button" class="btn o s" data-testid="qr-up" @click="qadj(0, 0, -2)">↑</button><button type="button" class="btn o s" data-testid="qr-down" @click="qadj(0, 0, 2)">↓</button><button type="button" class="btn o s" data-testid="qr-reset" @click="qadj(0, 0, 0, true)">⟲</button></div><div v-if="guardable && twoOk" class="row qrbar" data-testid="pagebar"><UIcon name="i-lucide-files" class="ic" /><label class="sub" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-testid="two-pages" :checked="pages === 2" @change="setPages(($event.target as HTMLInputElement).checked ? 2 : 1)">{{ locale === 'ar' ? 'خطاب من صفحتين (الترويسة في الصفحتين، والـQR والمرجع في الصفحة الأخيرة)' : 'Two-page letter (letterhead on both pages, QR and ref on the last page)' }}</label></div>
+    <div v-if="over && guardable" class="sub" style="color:#b42318;font-weight:700;margin:6px 0" data-testid="overflow-warn">{{ locale === 'ar' ? 'النص أطول من الصفحة حتى بعد تقليل المسافات (الخط لم يتغير). قلّل النص أو فعّل «خطاب من صفحتين».' : 'The text is longer than the page even after tightening the spacing (the font size is unchanged). Shorten the text' + (twoOk ? ' or tick "Two-page letter".' : '.') }}</div>
+    <div v-else-if="pages === 2 && pgInfo.overflow && canEdit" class="sub" style="color:#b42318;font-weight:700;margin:6px 0" data-testid="overflow2-warn">{{ locale === 'ar' ? 'النص أطول من صفحتين. قلّل النص ليصدر الخطاب.' : 'The text is longer than two pages. Shorten it to issue the letter.' }}</div>
+    <div v-else-if="fit > 0 && guardable" class="sub" data-testid="fit-note">{{ locale === 'ar' ? 'تم تقليل المسافات تلقائيًا لتناسب الصفحة (الخط كما هو).' : 'Spacing was tightened automatically to fit the page (font size unchanged).' }}</div>
+    <div id="tb-slot" class="tbslot" /><div class="a4wrap" :style="{ '--z': z, visibility: ready ? 'visible' : 'hidden' }"><div v-if="pages === 1 || canEdit" ref="a4" class="a4" :class="{ tall: pages === 2 }" data-testid="a4">
+      <img :src="LH.top" class="lh" alt="">
+      <div v-if="!isForm(l.type) && l.type !== 'entry_daily'" class="meta"><span dir="ltr">{{ l.status === 'draft' ? '' : fmtD(l.issued_at) }}</span><span /></div><div v-if="l.status === 'draft'" class="draftmk" data-testid="draft-mark">DRAFT / مسودة</div>
+      <div ref="flow" class="flow" :style="fontStyle" :class="[{ exp: l.type === 'exp' }, fit ? 't' + fit : '']"><LetterEditor v-model="html" v-model:dir="dir" :disabled="!canEdit" class="body" :class="{ voidx: l.status === 'voided' }" />
+      <div v-if="l.qr || l.status === 'draft'" class="qrb" :class="{ fq: isForm(l.type) && l.type !== 'leave', fql: l.type === 'leave' }"><img :src="l.qr || qrPh" alt="QR" :data-testid="l.qr ? 'qr' : 'qr-draft'" :style="qrStyle"><div class="qrr" dir="ltr" data-testid="qr-ref">{{ l.ref_no }}</div></div><div v-if="isCert(l.type) && l.status !== 'draft'" class="vn" data-testid="vnote"><div>To verify this certificate, scan the QR code or open the verification page and enter the reference number shown above. Any change to the text cancels its validity unless certified by the office.</div><div class="vr">للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أعلاه. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.</div></div><div v-if="(isSalary(l.type) || isEmp(l.type)) && l.status !== 'draft'" class="red" data-testid="rednote">This certificate is void if altered and valid for 3 months from the issue date.</div></div>
+      <div v-if="l.status === 'voided'" class="wm">CANCELLED / ملغى</div>
+      <img :src="LH.foot" class="lf" alt="">
+      <template v-if="pages === 2"><img :src="LH.top" class="lh lh2" alt=""><img :src="LH.foot" class="lf lf1" alt=""><div class="pgbrk" data-testid="pgbrk">{{ locale === 'ar' ? 'نهاية الصفحة 1' : 'page 1 ends here' }}</div></template>
+    </div>
+    <div v-if="pages === 2" ref="pgs" class="pgs" data-testid="pgs" v-html="splitHtml" />
+    </div>
+    <div v-if="showVoid" class="mask" @click.self="showVoid = false"><div class="modal"><h3>{{ t('letters.void') }}</h3><label>{{ t('letters.reason') }}</label><input v-model="reason" data-testid="void-reason"><div class="row" style="margin-top:14px"><button class="btn d" data-testid="void-ok" @click="doVoid">{{ t('letters.void') }}</button><button class="btn o" @click="showVoid = false">{{ t('form.cancel') }}</button></div></div></div>
+  </div>
+</template>

@@ -1,0 +1,28 @@
+// Arabic PDF through browser print (Playwright + Chromium) so Arabic shaping and RTL stay correct.
+import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { splitPages } from '../../shared/pagesplit'
+let top = '', foot = '', stamp = ''
+export function letterheads(custom: { top?: string, foot?: string } = {}) {
+  if (!top) {
+    const dir = process.env.JAP_PUBLIC_DIR || join(process.cwd(), 'public')
+    const alt = join(process.cwd(), '.output/public')
+    const read = (f: string) => { for (const d of [dir, alt]) { try { return 'data:image/jpeg;base64,' + readFileSync(join(d, f)).toString('base64') } catch {} } return '' }
+    top = read('lh-top.jpg'); foot = read('lh-foot.jpg'); stamp = read('stamp.png').replace('image/jpeg', 'image/png')
+  }
+  return { top: custom.top || top, foot: custom.foot || foot, stamp }
+}
+export async function htmlToPdf(html: string): Promise<Buffer> {
+  const exe = process.env.PDF_CHROME_PATH
+  let browser: Awaited<ReturnType<typeof chromium.launch>>
+  try { browser = await chromium.launch(exe ? { executablePath: exe } : { channel: process.env.PW_CHANNEL || 'chrome' }) } catch {
+    try { browser = await chromium.launch() } catch { throw createError({ statusCode: 503, statusMessage: 'pdf_engine_missing' }) }
+  }
+  try {
+    const page = await browser.newPage()
+    await page.setContent(html, { waitUntil: 'load' })
+    if (html.includes('data-pg="1"')) { await page.evaluate('document.fonts.ready'); await page.evaluate(`(d => { const f = (${splitPages.toString()}); const secs = d.querySelectorAll('.pgsec'); if (secs.length) secs.forEach(s => { if (s.querySelector('.pg[data-pg="1"]')) f(s) }); else f(d) })(document)`) }
+    return Buffer.from(await page.pdf({ format: 'A4', printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } }))
+  } finally { await browser.close() }
+}

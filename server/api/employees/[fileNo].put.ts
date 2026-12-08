@@ -1,0 +1,22 @@
+import { EmployeeInput } from '../../../shared/employee'
+export default defineEventHandler(async (event) => {
+  const u = await requireUser(event, 'office')
+  const fileNo = getRouterParam(event, 'fileNo')!
+  const body = await readBody(event)
+  const r = EmployeeInput.safeParse({ ...body, file_no: fileNo })
+  if (!r.success) throw createError({ statusCode: 422, statusMessage: 'invalid', data: r.error.flatten().fieldErrors })
+  const e = r.data
+  const conn = await db().getConnection()
+  try {
+    await conn.beginTransaction()
+    const [old] = await conn.execute('SELECT * FROM employees WHERE file_no=? FOR UPDATE', [fileNo]) as any
+    if (!old[0]) { await conn.rollback(); throw createError({ statusCode: 404 }) }
+    const keys = ['name_en','name_ar','nationality','gender','job_title','job_title_ar','work_place_ar','work_place_en','passport_no','passport_expiry','emirates_id_expiry','visa_expiry','date_of_birth','join_date','basic_salary','total_salary','residence_file_no','status'] as const
+    const changed = keys.filter(k => String(old[0][k] ?? '') !== String((e as any)[k] ?? ''))
+    await conn.execute(`UPDATE employees SET ${keys.map(k => k + '=?').join(',')} WHERE file_no=?`, [...keys.map(k => (e as any)[k]), fileNo])
+    if (changed.length) await conn.execute('INSERT INTO undo_log (user_id,action,entity_id,label,before_json) VALUES (?,?,?,?,?)', [u.id, 'employee_update', fileNo, changed.join(','), JSON.stringify(Object.fromEntries(changed.map(k => [k, old[0][k] ?? null])))])
+    await audit(conn, u.id, 'employee_update', 'employee', fileNo, changed.join(','))
+    await conn.commit()
+    return { file_no: fileNo, changed }
+  } catch (err) { try { await conn.rollback() } catch {} throw err } finally { conn.release() }
+})

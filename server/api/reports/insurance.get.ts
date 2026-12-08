@@ -1,0 +1,19 @@
+// Insurance section: every employee beside their insurance card and insurance members (employee + dependents), sorted by file number, searchable.
+export default defineEventHandler(async (event) => {
+  await requireUser(event)
+  const q = getQuery(event)
+  const s = String(q.q || '').trim()
+  const w = ["e.status<>'ended'"]
+  const args: any[] = []
+  if (s) { w.push('(e.file_no LIKE ? OR e.name_en LIKE ? OR e.name_ar LIKE ?)'); const like = `%${s}%`; args.push(like, like, like) }
+  const [rows] = await db().query(`SELECT e.file_no,e.name_en,e.name_ar,e.job_title,e.is_test,d.created_at card_at
+    FROM employees e LEFT JOIN employee_documents d ON d.file_no=e.file_no AND d.kind='insurance'
+    WHERE ${w.join(' AND ')} ORDER BY e.file_no LIMIT 300`, args) as any
+  const fileNos = rows.map((r: any) => r.file_no)
+  const byFile: Record<string, any[]> = {}
+  if (fileNos.length) {
+    const [members] = await db().query(`SELECT id,file_no,name,relation,category,gender,dob,nationality,passport,eid,job,band,notes FROM insurance_members WHERE file_no IN (${fileNos.map(() => '?').join(',')}) ORDER BY file_no, relation='الموظف' DESC, id`, fileNos) as any
+    for (const m of members) (byFile[m.file_no] = byFile[m.file_no] || []).push(m)
+  }
+  return rows.map((r: any) => ({ ...r, members: byFile[r.file_no] || [] }))
+})

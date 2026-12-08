@@ -1,0 +1,94 @@
+// usage: node scripts/migrate.mjs [--csv /path/Employees.csv]
+// Brings an EXISTING database up to the current schema. Every step checks information_schema first, so it is safe to run any number of times
+// and on any older generation (8g, 8i or later). Fresh databases get everything from db/schema.sql (node scripts/seed.mjs).
+import mysql from 'mysql2/promise'
+import fs from 'node:fs'
+const env = process.env
+const c = await mysql.createConnection({ host: env.DB_HOST || '127.0.0.1', port: +(env.DB_PORT || 3306), user: env.DB_USER || 'jap', password: env.DB_PASSWORD || '', database: env.DB_NAME || 'jap' })
+const db = env.DB_NAME || 'jap'
+const hasCol = async (t, col) => (await c.query('SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name=? AND column_name=?', [db, t, col]))[0].length > 0
+const hasIdx = async (t, idx) => (await c.query('SELECT 1 FROM information_schema.statistics WHERE table_schema=? AND table_name=? AND index_name=?', [db, t, idx]))[0].length > 0
+const done = []
+const step = async (name, test, sql) => { if (!(await test())) { await c.query(sql); done.push(name) } }
+await step('employee_documents', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'employee_documents']))[0].length > 0, `CREATE TABLE employee_documents (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  file_no VARCHAR(20) NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  mime VARCHAR(20) NOT NULL,
+  data MEDIUMBLOB NOT NULL,
+  uploaded_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_file_kind (file_no, kind)
+)`)
+for (const [t, ddl] of [['payroll_current', `CREATE TABLE payroll_current (id INT AUTO_INCREMENT PRIMARY KEY, month VARCHAR(7) NOT NULL, employee_id VARCHAR(20) NOT NULL, channel ENUM('bank','prepay','cash') NOT NULL DEFAULT 'bank', amount DECIMAL(12,2) NOT NULL DEFAULT 0, days VARCHAR(10) NOT NULL DEFAULT '', remark VARCHAR(300) NOT NULL DEFAULT '', status ENUM('draft','locked') NOT NULL DEFAULT 'draft', UNIQUE KEY uq_month_emp (month, employee_id))`], ['payroll_sources', `CREATE TABLE payroll_sources (source_key VARCHAR(60) PRIMARY KEY, month VARCHAR(7) NOT NULL, edition VARCHAR(10) NOT NULL DEFAULT '', channel VARCHAR(20) NOT NULL DEFAULT '', entity VARCHAR(60) NOT NULL DEFAULT '', original_name VARCHAR(200) NOT NULL DEFAULT '', source_url VARCHAR(400) NOT NULL DEFAULT '', source_sheet VARCHAR(200) NOT NULL DEFAULT '', rows_count INT NOT NULL DEFAULT 0, received VARCHAR(60) NOT NULL DEFAULT '', review VARCHAR(200) NOT NULL DEFAULT '', INDEX (month))`], ['payroll_rows', `CREATE TABLE payroll_rows (id INT AUTO_INCREMENT PRIMARY KEY, source_key VARCHAR(60) NOT NULL, source_row INT NOT NULL DEFAULT 0, employee_id VARCHAR(20) NOT NULL DEFAULT '', name VARCHAR(200) NOT NULL DEFAULT '', name_ar VARCHAR(200) NOT NULL DEFAULT '', amount DECIMAL(12,2) NULL, remark VARCHAR(300) NOT NULL DEFAULT '', INDEX (source_key))`]]) {
+  await step(t, async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, t]))[0].length > 0, ddl)
+}
+await step('employees_residence_file_no', async () => await hasCol('employees', 'residence_file_no'), 'ALTER TABLE employees ADD COLUMN residence_file_no VARCHAR(40) NULL AFTER total_salary')
+await step('employee_bank', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'employee_bank']))[0].length > 0, `CREATE TABLE employee_bank (
+  file_no VARCHAR(20) PRIMARY KEY,
+  iban VARCHAR(40) NULL,
+  swift VARCHAR(20) NULL,
+  payroll_card VARCHAR(40) NULL,
+  source_month VARCHAR(20) NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+)`)
+await step('insurance_members', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'insurance_members']))[0].length > 0, `CREATE TABLE insurance_members (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  file_no VARCHAR(20) NOT NULL,
+  name VARCHAR(200) NOT NULL DEFAULT '',
+  relation VARCHAR(80) NOT NULL DEFAULT '',
+  category VARCHAR(40) NOT NULL DEFAULT '',
+  gender CHAR(1) NULL,
+  dob DATE NULL,
+  nationality VARCHAR(80) NOT NULL DEFAULT '',
+  passport VARCHAR(40) NOT NULL DEFAULT '',
+  eid VARCHAR(40) NOT NULL DEFAULT '',
+  job VARCHAR(120) NOT NULL DEFAULT '',
+  band VARCHAR(40) NOT NULL DEFAULT '',
+  notes VARCHAR(400) NOT NULL DEFAULT '',
+  source_ref VARCHAR(100) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (file_no)
+)`)
+await step('budget_months', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'budget_months']))[0].length > 0, `CREATE TABLE budget_months (
+  month VARCHAR(7) PRIMARY KEY,
+  planned DECIMAL(12,2) NOT NULL DEFAULT 0,
+  note VARCHAR(200) NOT NULL DEFAULT ''
+)`)
+await step('employees_under_renewal', async () => await hasCol('employees', 'under_renewal'), "ALTER TABLE employees ADD COLUMN under_renewal TINYINT(1) NOT NULL DEFAULT 0 AFTER residence_file_no")
+await step('backup_emails', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'backup_emails']))[0].length > 0, `CREATE TABLE backup_emails (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  to_email VARCHAR(200) NOT NULL DEFAULT '',
+  subject VARCHAR(300) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT '',
+  error VARCHAR(400) NOT NULL DEFAULT '',
+  sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+)`)
+await step('letters.series', async () => await hasCol('letters', 'series'), 'ALTER TABLE letters ADD COLUMN series VARCHAR(4) NULL AFTER serial')
+await c.query("UPDATE letters SET series = CASE WHEN ref_no LIKE 'Ref:JAP/IN/%' THEN 'IN' WHEN ref_no LIKE 'Ref:JAP/OUT/%' THEN 'OUT' ELSE NULL END WHERE ref_no IS NOT NULL AND series IS NULL")
+if (await hasIdx('letters', 'ix_year_serial')) { await c.query('ALTER TABLE letters DROP INDEX ix_year_serial'); done.push('drop ix_year_serial') }
+if (!(await hasIdx('letters', 'uq_series_year_serial'))) {
+  const [dups] = await c.query("SELECT series, year, serial, COUNT(*) n, GROUP_CONCAT(ref_no SEPARATOR ' ; ') refs FROM letters WHERE series IS NOT NULL GROUP BY series, year, serial HAVING n > 1")
+  if (dups.length) { console.error('STOPPED: ' + dups.length + ' duplicate (series, year, serial) group(s). Nothing was changed for the unique key. Groups:'); for (const d of dups) console.error(`  ${d.series}/${d.year}/${d.serial} x${d.n}: ${d.refs}`); console.error('Fix them (void or renumber) and run migrate again. Steps done so far: ' + (done.join(', ') || 'none')); await c.end(); process.exit(1) }
+  await c.query('ALTER TABLE letters ADD UNIQUE KEY uq_series_year_serial (series, year, serial)'); done.push('letters.uq_series_year_serial')
+}
+await step('letters.approval', async () => await hasCol('letters', 'approval'), 'ALTER TABLE letters ADD COLUMN approval VARCHAR(12) NULL')
+await step('letters.lh_top', async () => await hasCol('letters', 'lh_top'), 'ALTER TABLE letters ADD COLUMN lh_top MEDIUMTEXT NULL')
+await step('letters.lh_foot', async () => await hasCol('letters', 'lh_foot'), 'ALTER TABLE letters ADD COLUMN lh_foot MEDIUMTEXT NULL')
+await step('employees.gender', async () => await hasCol('employees', 'gender'), 'ALTER TABLE employees ADD COLUMN gender CHAR(1) NULL AFTER nationality')
+await step('employees.cancelled_on', async () => await hasCol('employees', 'cancelled_on'), 'ALTER TABLE employees ADD COLUMN cancelled_on DATE NULL AFTER is_test')
+const have = new Set((await c.query("SELECT table_name n FROM information_schema.tables WHERE table_schema=DATABASE()"))[0].map(r => String(r.n || r.N).toLowerCase()))
+const newT = ['type_styles', 'letter_templates', 'saved_addressees', 'undo_log', 'request_events', 'letterhead_images', 'leave_records'].filter(t => !have.has(t))
+for (const q of ['CREATE TABLE IF NOT EXISTS type_styles (\n  type VARCHAR(40) NOT NULL PRIMARY KEY,\n  font_size DECIMAL(4,1) NULL,\n  font_family VARCHAR(60) NULL,\n  updated_by INT NULL,\n  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP\n)', "CREATE TABLE IF NOT EXISTS leave_records (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  letter_id INT NOT NULL UNIQUE,\n  employee_file_no VARCHAR(20) NOT NULL,\n  ltype VARCHAR(12) NOT NULL,\n  start_date DATE NOT NULL,\n  end_date DATE NOT NULL,\n  exception_reason VARCHAR(300) NULL,\n  INDEX idx_leave_emp (employee_file_no)\n)", "CREATE TABLE IF NOT EXISTS letterhead_images (\n  kind VARCHAR(8) NOT NULL PRIMARY KEY,\n  mime VARCHAR(20) NOT NULL,\n  data MEDIUMBLOB NOT NULL,\n  updated_by INT NULL,\n  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP\n)", "CREATE TABLE IF NOT EXISTS request_events (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  letter_id INT NOT NULL,\n  action VARCHAR(20) NOT NULL,\n  user_id INT NULL,\n  reason VARCHAR(300) NULL,\n  at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  INDEX idx_re_letter (letter_id)\n)", "CREATE TABLE IF NOT EXISTS undo_log (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  user_id INT NULL,\n  action VARCHAR(40) NOT NULL,\n  entity_id VARCHAR(60) NULL,\n  label VARCHAR(200) NULL,\n  before_json MEDIUMTEXT NOT NULL,\n  undone TINYINT NOT NULL DEFAULT 0,\n  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)", "CREATE TABLE IF NOT EXISTS saved_addressees (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  name_en VARCHAR(160) NOT NULL,\n  name_ar VARCHAR(160) NOT NULL,\n  created_by INT NOT NULL,\n  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)", "CREATE TABLE IF NOT EXISTS letter_templates (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  type VARCHAR(20) NOT NULL,\n  body_html MEDIUMTEXT NOT NULL,\n  body_dir ENUM('rtl','ltr') NOT NULL DEFAULT 'ltr',\n  created_by INT NOT NULL,\n  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"]) await c.query(q)
+if (newT.length) done.push(newT.join(', ') + ' (created)')
+// Backfill leaving dates from the source CSV (only where the column is still empty). Gender is not in the source file: the office sets it per employee.
+const i = process.argv.indexOf('--csv')
+if (i > 0) {
+  const lines = parseCsv(fs.readFileSync(process.argv[i + 1], 'utf8').replace(/^\uFEFF/, ''))
+  const head = lines.shift(); const idI = head.indexOf('ID'), cI = head.indexOf('CancelledOn'); let n = 0
+  for (const f of lines) { const d = (f[cI] || '').slice(0, 10); if (f[idI] && /^\d{4}-\d{2}-\d{2}$/.test(d)) { const [r] = await c.query('UPDATE employees SET cancelled_on=? WHERE file_no=? AND cancelled_on IS NULL', [d, String(parseInt(f[idI]))]); n += r.affectedRows } }
+  console.log('cancelled_on backfilled:', n)
+}
+console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
+await c.end()
+function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}
