@@ -26,6 +26,7 @@ async function upload(e: any, kind: string) {
   }
   r.readAsDataURL(f)
 }
+async function delDoc(kind: string) { if (!confirm(t('emp.delDocConfirm'))) return; try { await $fetch(`/api/employees/${route.params.fileNo}/documents/${kind}`, { method: 'DELETE' }); await refresh() } catch { docMsg.value = t('form.error') } }
 const bankEdit = ref(false); const bankMsg = ref('')
 const bankForm = reactive<Record<string, string>>({ iban: '', swift: '', payroll_card: '' })
 function startBank() { const b = (data.value as any)?.bank || {}; bankForm.iban = b.iban || ''; bankForm.swift = b.swift || ''; bankForm.payroll_card = b.payroll_card || ''; bankMsg.value = ''; bankEdit.value = true }
@@ -114,7 +115,7 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
           <div v-for="k in docKinds" :key="k" class="d4doc" :data-testid="'doc-' + k">
             <img v-if="docMap[k] && docMime[k] !== 'application/pdf'" :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" class="d4thumb" alt="" @click="preview(k)"><span v-else-if="docMap[k]" class="d4thumb d4pdf" @click="preview(k)"><UIcon name="i-lucide-file-text" /></span>
             <div class="d4doc-l"><b>{{ t('doc.' + k) }}</b><span class="sub" :class="docMap[k] ? '' : 'd4miss'">{{ docMap[k] ? fmtD(docMap[k].slice(0, 10)) : t('emp.noCard') }}</span></div>
-            <div class="row" style="gap:6px;flex-shrink:0"><button v-if="docMap[k]" class="btn o s" :data-testid="'doc-view-' + k" @click="preview(k)"><UIcon name="i-lucide-eye" class="ic" />{{ t('doc.view') }}</button><label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label></div>
+            <div class="row" style="gap:6px;flex-shrink:0"><button v-if="docMap[k]" class="btn o s" :data-testid="'doc-view-' + k" @click="preview(k)"><UIcon name="i-lucide-eye" class="ic" />{{ t('doc.view') }}</button><label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label><button v-if="docMap[k] && me?.role === 'office'" class="btn d s" :data-testid="'doc-del-' + k" @click="delDoc(k)">{{ t('emp.del') }}</button></div>
           </div>
         </div>
         <div v-if="docMsg" class="err" data-testid="doc-err">{{ docMsg }}</div></div>
@@ -169,6 +170,8 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
     <details class="card d4sec" open data-testid="emp-payroll"><summary><b>{{ t('emp.payTitle') }}</b><span class="d4arr">▾</span></summary>
       <table v-if="(data.payroll || []).length" style="margin-top:8px"><tbody><tr v-for="(p, i) in data.payroll" :key="i" data-testid="pay-row"><td dir="ltr">{{ p.month }}</td><td dir="ltr">{{ p.channel }}</td><td dir="ltr" style="font-weight:700">{{ p.amount }}</td><td>{{ p.remark }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="pay-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رواتب مسجلة' : 'No payroll rows' }}</div>
+      <template v-if="(data.salary_history || []).length"><div class="sub" style="margin-top:10px;font-weight:700" data-testid="sal-hist-title">{{ t('emp.salaryHistory') }}</div>
+      <table style="margin-top:4px"><tbody><tr v-for="(h, i) in data.salary_history" :key="i" data-testid="sal-hist-row"><td dir="ltr">{{ String(h.effective_from).slice(0, 10) }}</td><td dir="ltr">{{ h.basic_salary }}</td><td dir="ltr" style="font-weight:700">{{ h.total_salary }}</td><td>{{ h.reason }}</td></tr></tbody></table></template>
     </details>
     <details class="card d4sec" open data-testid="emp-emails"><summary><b>{{ t('emp.emailsTitle') }}</b><span class="d4arr">▾</span></summary>
       <table v-if="(data.emails || []).length" style="margin-top:8px"><tbody><tr v-for="(e, i) in data.emails" :key="i" data-testid="email-row"><td dir="ltr">{{ String(e.at || '').slice(0, 16) }}</td><td dir="ltr">{{ e.to_addr }}</td><td>{{ e.subject }}</td></tr></tbody></table>

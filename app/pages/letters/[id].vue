@@ -83,6 +83,7 @@ async function save() { busy.value = true; msg.value = ''; try { await $fetch(`/
 async function issue() { busy.value = true; msg.value = ''; try { if (dirty.value) await save(); await $fetch(`/api/letters/${route.params.id}/issue`, { method: 'POST' }); await refresh(); html.value = l.value.body_html; msg.value = t('letters.issuedOk') } catch (e: any) { msg.value = e?.data?.statusMessage === 'passport_expired' ? t('letters.ppExpired') : t('form.error') } finally { busy.value = false } }
 const isManual = computed(() => l.value?.type === 'manual_en' || l.value?.type === 'manual_ar')
 const tplName = ref(''); const tplMsg = ref('')
+async function copyL() { busy.value = true; msg.value = ''; try { const r = await $fetch<any>(`/api/letters/${route.params.id}/copy`, { method: 'POST' }); await navigateTo(localePath(base.value + '/' + r.id)) } catch { msg.value = t('form.error') } finally { busy.value = false } }
 async function saveTpl() { if (!tplName.value.trim()) return; busy.value = true; try { await $fetch('/api/templates', { method: 'POST', body: { name: tplName.value.trim(), type: l.value.type, body_html: html.value, body_dir: dir.value } }); tplName.value = ''; tplMsg.value = t('letters.saved') } catch { tplMsg.value = t('form.error') } finally { busy.value = false } }
 async function doVoid() { busy.value = true; try { await $fetch(`/api/letters/${route.params.id}/void`, { method: 'POST', body: { reason: reason.value } }); showVoid.value = false; await refresh() } finally { busy.value = false } }
 async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${route.params.id}/delete`, { method: 'POST' }); await navigateTo(locale.value === 'ar' ? '/ar/letters' : '/en/letters') } catch { msg.value = 'cannot_delete' } finally { busy.value = false; showDel.value = false } }
@@ -100,6 +101,7 @@ async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${r
           <button class="btn o" data-testid="cancel-req" :disabled="busy" @click="act('cancel')">{{ locale === 'ar' ? 'إلغاء الطلب' : 'Cancel request' }}</button></template>
         <template v-if="l.status !== 'draft'"><a class="btn" data-testid="pdf" :href="`/api/letters/${l.id}/pdf`" target="_blank"><UIcon name="i-lucide-download" class="ic" />PDF</a></template>
         <button v-if="me?.role === 'office' && l.status === 'issued'" class="btn d" data-testid="void" @click="showVoid = true">{{ t('letters.void') }}</button>
+        <button v-if="me?.role === 'office'" class="btn o" data-testid="copy" :disabled="busy" @click="copyL"><UIcon name="i-lucide-copy" class="ic" />{{ t('letters.copy') }}</button>
         <button v-if="me?.role === 'office' && l.status === 'draft' && l.approval !== 'approved'" class="btn d" data-testid="del" @click="showDel = true">{{ t('letters.del') }}</button>
       </div></div>
     <div v-if="msg" class="note" data-testid="msg">{{ msg }}</div>

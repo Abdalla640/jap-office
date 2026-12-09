@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import mysql from 'mysql2/promise'
+const sql = async (q: string, a: any[] = []) => { const c = await mysql.createConnection({ host: '127.0.0.1', port: 3306, user: 'jap', password: process.env.DB_PASSWORD || 'devpw', database: 'jap' }); const [r] = await c.query(q, a); await c.end(); return r as any[] }
 const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.png`, fullPage: true })
 async function login(page: any, u = 'office', p = 'dev-office-only') {
   await page.goto('/en/login'); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(p)
@@ -30,11 +32,17 @@ test('payroll: add/edit/delete rows, totals, CSV, lock; archive tab shows import
   await page.getByTestId('pay-amount').fill('100'); await page.getByTestId('pay-save').click()
   await expect(page.getByTestId('pay-err')).toBeVisible()
   await shot(page, '134-payroll')
-  // lock: rows read-only; unlock restores
+  // lock: rows read-only; reopen needs the manager (office is refused, manager restores)
   await page.getByTestId('tab-cur'); await page.locator('button', { hasText: 'Lock for review' }).click(); await page.waitForLoadState('networkidle')
   await expect(page.getByTestId('pay-edit')).toHaveCount(0)
+  expect((await sql("SELECT COUNT(*) n FROM payroll_snapshots WHERE month='2026-12'"))[0].n).toBe(1)
+  await page.locator('button', { hasText: 'Reopen the month' }).click(); await page.waitForLoadState('networkidle')
+  await expect(page.getByTestId('pay-edit')).toHaveCount(0)
+  await page.goto('/en/login'); await page.evaluate(() => localStorage.clear()); await login(page, 'manager', 'dev-manager-only')
+  await page.goto('/en/payroll'); await page.waitForLoadState('networkidle'); await page.getByTestId('tab-cur'); await page.getByTestId('pay-month').fill('2026-12'); await page.getByTestId('pay-month').press('Tab'); await page.waitForLoadState('networkidle')
   await page.locator('button', { hasText: 'Reopen the month' }).click(); await page.waitForLoadState('networkidle')
   await expect(page.getByTestId('pay-edit')).toHaveCount(2)
+  expect((await sql("SELECT COUNT(*) n FROM audit_log WHERE action='payroll_unlock' AND entity_id='2026-12'"))[0].n).toBeGreaterThan(0)
   // archive tab
   await page.getByTestId('tab-arch').click(); await page.waitForLoadState('networkidle')
   await page.getByTestId('arch-month').selectOption('2026-03')

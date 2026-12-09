@@ -98,7 +98,8 @@
     "lettersTitle": "Issued letters",
     "payTitle": "Payroll history",
     "emailsTitle": "Sent emails",
-    "serial": "#"
+    "serial": "#",
+    "salaryHistory": "Salary history"
   },
   "lang": "العربية",
   "internal": "Internal system · management only",
@@ -127,7 +128,9 @@
     "passport_issue": "Passport issue",
     "visa_from": "Visa from",
     "phone_dubai": "Phone (Dubai)",
-    "phone_home": "Phone (home)"
+    "phone_home": "Phone (home)",
+    "salary_effective": "Effective from",
+    "salary_reason": "Reason for the change"
   },
   "date": {
     "format": "Use DD/MM/YYYY",
@@ -146,7 +149,9 @@
     "error": "Could not save",
     "invalid": "Invalid value",
     "newbtn": "+ New employee",
-    "editbtn": "Edit"
+    "editbtn": "Edit",
+    "salaryMeta": "Enter the effective date and reason for the salary change",
+    "salaryClosed": "The effective date falls in a closed payroll month"
   },
   "set": {
     "users": "Users",
@@ -231,6 +236,8 @@
     "void": "Cancel letter",
     "del": "Delete",
     "delConfirm": "Delete letter {ref}? This removes the letter and its reference number.",
+    "copy": "Copy",
+    "copied": "Copied to a new draft",
     "reason": "Reason",
     "edited": "This letter was edited manually; the edit is saved with it.",
     "needGender": "Choose the gender (he / she) for this certificate"

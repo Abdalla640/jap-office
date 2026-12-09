@@ -1,0 +1,34 @@
+// Bulk employee-document archive upload. Office only. Files are named <fileNo>_<kind>.<jpg|jpeg|png> (kind optional, defaults to 'other').
+// dry_run: true returns the match report without writing. Apply writes rows tagged with a batch id; the batch can be undone via DELETE /api/documents-bulk/<batch>.
+import { randomUUID } from 'node:crypto'
+const KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'other']
+export default defineEventHandler(async (event) => {
+  const u = await requireUser(event, 'office')
+  const b = await readBody(event)
+  const files: any[] = Array.isArray(b?.files) ? b.files.slice(0, 200) : []
+  if (!files.length) throw createError({ statusCode: 422, statusMessage: 'invalid' })
+  const ok: any[] = [], bad: any[] = []
+  for (const f of files) {
+    const name = String(f?.name || '')
+    const m = /^([A-Za-z0-9]{1,20})(?:_([a-z_]+))?\.(?:jpe?g|png)$/i.exec(name)
+    const m2 = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(f?.data || ''))
+    if (!m || !m2) { bad.push({ name, reason: 'name_or_image' }); continue }
+    const buf = Buffer.from(m2[2]!, 'base64')
+    const magic = m2[1] === 'image/png' ? buf.subarray(0, 4).toString('hex') === '89504e47' : buf.subarray(0, 2).toString('hex') === 'ffd8'
+    if (!magic || buf.length > 2_000_000 || buf.length < 100) { bad.push({ name, reason: 'invalid_image' }); continue }
+    const kind = KINDS.includes(String(m[2] || 'other')) ? String(m[2] || 'other') : 'other'
+    const [[emp]] = await db().execute('SELECT file_no FROM employees WHERE file_no=?', [m[1]]) as any
+    if (!emp) { bad.push({ name, reason: 'no_employee' }); continue }
+    ok.push({ file_no: m[1], kind, mime: m2[1], buf, name })
+  }
+  if (b?.dry_run) return { matched: ok.length, skipped: bad.length, bad: bad.slice(0, 50), sample: ok.slice(0, 10).map(o => ({ file_no: o.file_no, kind: o.kind, name: o.name })) }
+  const batch = randomUUID().slice(0, 12)
+  const conn = await db().getConnection()
+  try {
+    await conn.beginTransaction()
+    for (const o of ok) await conn.execute('REPLACE INTO employee_documents (file_no,kind,mime,data,uploaded_by,batch) VALUES (?,?,?,?,?,?)', [o.file_no, o.kind, o.mime, o.buf, u.id, batch])
+    await audit(conn, u.id, 'document_bulk', 'employee', batch, `${ok.length} uploaded, ${bad.length} skipped`)
+    await conn.commit()
+    return { batch, matched: ok.length, skipped: bad.length, bad: bad.slice(0, 50) }
+  } catch (e) { try { await conn.rollback() } catch {} throw e } finally { conn.release() }
+})

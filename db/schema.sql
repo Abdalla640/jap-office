@@ -160,6 +160,7 @@ CREATE TABLE IF NOT EXISTS employee_documents (
   mime VARCHAR(20) NOT NULL,
   data MEDIUMBLOB NOT NULL,
   uploaded_by INT NULL,
+  batch VARCHAR(20) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_file_kind (file_no, kind)
 );
@@ -248,4 +249,21 @@ CREATE TABLE IF NOT EXISTS backup_emails (
   status VARCHAR(20) NOT NULL DEFAULT '',
   error VARCHAR(400) NOT NULL DEFAULT '',
   sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS payroll_snapshots (
+  month VARCHAR(7) NOT NULL PRIMARY KEY,
+  data MEDIUMTEXT NOT NULL,
+  created_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS salary_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  file_no VARCHAR(20) NOT NULL,
+  basic_salary DECIMAL(12,2) NULL,
+  total_salary DECIMAL(12,2) NULL,
+  effective_from DATE NOT NULL,
+  reason VARCHAR(300) NOT NULL DEFAULT '',
+  created_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_sh_emp (file_no)
 );
