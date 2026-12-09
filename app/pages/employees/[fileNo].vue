@@ -93,12 +93,12 @@ function printSheet() {
   const g4 = grp(t('emp.bankTitle'), [[t('bank.iban'), d.bank?.iban || '—'], [t('bank.swift'), d.bank?.swift || '—'], [t('bank.payroll_card'), d.bank?.payroll_card || '—']].map(r => row(r[0], r[1])).join(''))
   const lv = (d.leaves || []).length ? grp(t('emp.leaveTitle'), (d.leaves || []).map((l: any) => row(l.ltype, String(l.start_date).slice(0, 10) + ' - ' + String(l.end_date).slice(0, 10))).join('')) : ''
   const lt = (d.letters || []).length ? grp(t('emp.lettersTitle'), (d.letters || []).map((l: any) => row((ar ? typeLabel(l.type, 'ar') : l.type) + ' ' + (l.ref_no || ('#' + l.id)), String(l.issued_at || '').slice(0, 10))).join('')) : ''
-  const html = '<!doctype html><html dir="' + (ar ? 'rtl' : 'ltr') + '"><head><style>@page{size:A4;margin:46mm 14mm 30mm}body{margin:0;font-family:"Noto Sans Arabic",Tahoma,sans-serif;color:#1F2430}h1{font-size:16px;margin:0 0 1mm}table{page-break-inside:auto}tr{page-break-inside:avoid}</style></head><body>'
-    + '<img src="/api/letterhead/top" style="width:100%;display:block;margin-bottom:5mm">'
+  const html = '<!doctype html><html dir="' + (ar ? 'rtl' : 'ltr') + '"><head><style>@page{size:A4;margin:4mm 0}.pt{width:210mm;border-collapse:collapse}.pt img{width:210mm;display:block}.pt>tbody>tr>td{padding:2mm 14mm}body{margin:0;font-family:"Noto Sans Arabic",Tahoma,sans-serif;color:#1F2430}h1{font-size:16px;margin:0 0 1mm}table{page-break-inside:auto}tr{page-break-inside:avoid}</style></head><body>'
+    + '<table class="pt"><thead><tr><td><img src="/api/letterhead/top"></td></tr></thead><tfoot><tr><td><img src="/api/letterhead/foot"></td></tr></tfoot><tbody><tr><td>'
     + photo
     + '<h1>' + (ar ? 'كشف ملف موظف' : 'Employee file sheet') + '</h1><div style="color:#7A7566;font-size:11px;margin-bottom:3mm">' + (ar ? 'تاريخ الطباعة' : 'Printed') + ': ' + new Date().toLocaleDateString('en-GB') + '</div>'
     + g1 + g2 + g3 + g4 + lv + lt
-    + '</body></html>'
+    + '</td></tr></tbody></table></body></html>'
   printFrame(html)
 }
 // d4: print the work-ID card on white (full page CSS copied so the card renders identically).
