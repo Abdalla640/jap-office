@@ -23,7 +23,8 @@
     "eos": "End of service",
     "papers": "Papers of the day",
     "reports": "Reports",
-    "payroll": "Payroll"
+    "payroll": "Payroll",
+    "insurance": "Insurance"
   },
   "dash": {
     "employees": "Total employees",
@@ -236,7 +237,7 @@
     "issuedOk": "Letter issued",
     "void": "Cancel letter",
     "del": "Delete",
-    "delConfirm": "Delete letter {ref}? This removes the letter and its reference number.",
+    "delConfirm": "Delete letter {ref}? An issued letter is voided (kept on record, ref never reused); a draft is removed.",
     "copy": "Copy",
     "copied": "Copied to a new draft",
     "reason": "Reason",

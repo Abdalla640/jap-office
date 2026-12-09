@@ -6,7 +6,7 @@ const route = useRoute()
 const other = computed(() => (locale.value === 'ar' ? 'en' : 'ar'))
 useHead({ htmlAttrs: { lang: locale, dir: computed(() => (locale.value === 'ar' ? 'rtl' : 'ltr')) } })
 const { data: me } = await useFetch('/api/auth/me', { key: 'me' })
-const items = [['', 'dashboard', 'layout-dashboard'], ['/employees', 'employees', 'users'], ['/letters', 'letters', 'file-text'], ['/requests', 'requests', 'clipboard-list'], ['/eos', 'eos', 'calculator'], ['/payroll', 'payroll', 'banknote'], ['/papers', 'papers', 'files'], ['/reports', 'reports', 'bar-chart-3'], ['/settings', 'settings', 'settings']]
+const items = [['', 'dashboard', 'layout-dashboard'], ['/employees', 'employees', 'users'], ['/letters', 'letters', 'file-text'], ['/requests', 'requests', 'clipboard-list'], ['/eos', 'eos', 'calculator'], ['/payroll', 'payroll', 'banknote'], ['/papers', 'papers', 'files'], ['/insurance', 'insurance', 'heart-pulse'], ['/reports', 'reports', 'bar-chart-3'], ['/settings', 'settings', 'settings']]
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
 const open = ref(false)
 watch(() => route.fullPath, () => { open.value = false })
