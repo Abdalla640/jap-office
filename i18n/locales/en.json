@@ -414,7 +414,11 @@
     "delConfirmB": "Delete this planned amount?",
     "payroll": "Payroll",
     "dues": "Dues",
-    "unlockMgr": "Only the manager can reopen a locked month"
+    "unlockMgr": "Only the manager can reopen a locked month",
+    "fill": "Fill from employee files",
+    "fillDone": "{n} rows added from employee files",
+    "fillConfirm": "Fill this month's draft from the employee files (current salary + bank)?",
+    "fillLocked": "Month is locked - reopen it first"
   },
   "doc": {
     "photo": "Personal photo",

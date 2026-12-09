@@ -40,6 +40,13 @@ function editRow(r: any) { editId.value = r.id; form.value = { employee_id: r.em
 async function delRow(r: any) { if (!confirm(t('pay.delConfirm'))) return; await $fetch(`/api/payroll/${r.id}`, { method: 'DELETE' }); await refCur() }
 const lockMsg = ref('')
 async function toggleLock() { lockMsg.value = ''; try { await $fetch('/api/payroll/lock', { method: 'POST', body: { month: month.value, lock: !cur.value?.locked } }); await refCur() } catch (e: any) { lockMsg.value = e?.data?.statusMessage === 'manager_only' ? t('pay.unlockMgr') : t('form.error') } }
+const fillMsg = ref('')
+async function fillMonth() {
+  fillMsg.value = ''; lockMsg.value = ''
+  if (!confirm(t('pay.fillConfirm'))) return
+  try { const r: any = await $fetch('/api/payroll/fill', { method: 'POST', body: { month: month.value } }); fillMsg.value = t('pay.fillDone', { n: r.added }); await refCur() }
+  catch (e: any) { lockMsg.value = e?.data?.statusMessage === 'month_locked' ? t('pay.fillLocked') : t('form.error') }
+}
 // archive
 const aKey = ref(''); const aMonth = ref('')
 const { data: arch, refresh: refArch } = await useFetch<any>('/api/payroll/archive', { query: { key: aKey }, headers: useRequestHeaders(['cookie']) })
@@ -108,9 +115,11 @@ const archTp = mkPrefs('payroll_arch', archDefs.value)
       <div class="row" style="margin-bottom:14px;align-items:end">
         <label>{{ t('pay.month') }}<input v-model="month" class="search" type="month" list="pay-months" style="width:150px" data-testid="pay-month" @change="refCur()"><datalist id="pay-months"><option v-for="m in cur?.months" :key="m" :value="m" /></datalist></label>
         <a v-if="month" class="btn o" data-testid="pay-csv" :href="`/api/payroll/csv?month=${month}`">{{ t('pay.csv') }}</a>
+        <button v-if="canEdit && month && !cur?.locked" class="btn o" data-testid="pay-fill" @click="fillMonth">{{ t('pay.fill') }}</button>
         <button v-if="canEdit && cur?.rows?.length" class="btn o" data-testid="pay-lock" @click="toggleLock">{{ cur?.locked ? t('pay.unlock') : t('pay.lock') }}</button>
         <span v-if="cur?.locked" class="tag ok" data-testid="pay-locked">{{ t('pay.locked') }}</span>
         <span v-if="lockMsg" class="err" data-testid="lock-err">{{ lockMsg }}</span>
+        <span v-if="fillMsg" class="tag ok" data-testid="fill-ok">{{ fillMsg }}</span>
       </div>
       <div class="row" style="margin-bottom:16px">
         <div v-for="c in ['bank', 'prepay', 'cash']" :key="c" class="card kpi" :data-testid="'kpi-' + c"><span>{{ chName(c) }}</span><b>{{ fmt(cur?.totals?.[c]) }}</b></div>
