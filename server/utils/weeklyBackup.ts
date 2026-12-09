@@ -16,13 +16,13 @@ export async function runBackupEmail(userId: number | null): Promise<{ status: s
   } catch (err) { try { await conn.rollback() } catch {} throw err } finally { conn.release() }
   return { status: r.ok ? 'sent' : 'failed', error: r.error }
 }
-// Next 10th-of-month 13:00 Dubai time.
+// Next 10th-of-month 13:00 Dubai time. Dubai is fixed UTC+4 (no DST), so 13:00 Dubai = 09:00 UTC; build the instant in UTC so it is correct in any server timezone.
 export function nextMonthlyDue(now = new Date()): Date {
-  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit' })
   const parts = fmt.formatToParts(now)
   const g = (t: string) => parts.find(p => p.type === t)?.value || ''
-  const local = new Date(`${g('year')}-${g('month')}-${g('day')}T${g('hour') === '24' ? '00' : g('hour')}:${g('minute')}:00`)
-  const due = new Date(local); due.setDate(10); due.setHours(13, 0, 0, 0)
-  if (local >= due) due.setMonth(due.getMonth() + 1)
+  const y = +g('year'), m = +g('month')
+  let due = new Date(Date.UTC(y, m - 1, 10, 9, 0, 0))
+  if (now >= due) due = new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 10, 9, 0, 0))
   return due
 }
