@@ -151,7 +151,8 @@
     "newbtn": "+ New employee",
     "editbtn": "Edit",
     "salaryMeta": "Enter the effective date and reason for the salary change",
-    "salaryClosed": "The effective date falls in a closed payroll month"
+    "salaryClosed": "The effective date falls in a closed payroll month",
+    "salaryHint": "Change a salary value to set its effective date and reason"
   },
   "set": {
     "users": "Users",
@@ -240,7 +241,9 @@
     "copied": "Copied to a new draft",
     "reason": "Reason",
     "edited": "This letter was edited manually; the edit is saved with it.",
-    "needGender": "Choose the gender (he / she) for this certificate"
+    "needGender": "Choose the gender (he / she) for this certificate",
+    "notFound": "Letter not found",
+    "backList": "Back to letters"
   },
   "act": {
     "letterhead_save": "Letterhead image replaced",
@@ -262,7 +265,13 @@
     "letter_draft": "Letter draft created",
     "letter_edit": "Letter edited",
     "letter_issue": "Letter issued",
-    "letter_void": "Letter cancelled"
+    "letter_void": "Letter cancelled",
+    "document_bulk": "Bulk document upload",
+    "document_bulk_undo": "Undo bulk upload",
+    "letter_copy": "Copy letter",
+    "payroll_lock": "Lock payroll",
+    "payroll_unlock": "Reopen payroll",
+    "document_delete": "Delete document"
   },
   "ed": {
     "font": "Font",
@@ -370,7 +379,8 @@
     "setPlanned": "Set",
     "delConfirmB": "Delete this planned amount?",
     "payroll": "Payroll",
-    "dues": "Dues"
+    "dues": "Dues",
+    "unlockMgr": "Only the manager can reopen a locked month"
   },
   "doc": {
     "photo": "Personal photo",

@@ -48,6 +48,8 @@ const fmtD = (v: string) => v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice
 const nearest = computed(() => { const ds = [data.value?.passport_expiry, data.value?.emirates_id_expiry, data.value?.visa_expiry].filter(Boolean).sort(); return ds[0] ? String(ds[0]).slice(0, 10) : '' })
 // d4 (V211 layout, user Dec 9 2026): inline document preview pane + print-on-white.
 import { LEAVE_ALLOWANCE, usedPaid } from '../../../shared/leave'
+import { typeLabel } from '../../../shared/letters'
+const aprLabel = (a: string) => a ? (({ submitted: locale.value === 'ar' ? 'بانتظار المدير' : 'Awaiting manager', returned: locale.value === 'ar' ? 'مرجع للتعديل' : 'Returned', rejected: locale.value === 'ar' ? 'مرفوض' : 'Rejected', cancelled: locale.value === 'ar' ? 'ملغى' : 'Cancelled' } as any)[a] || a) : ''
 const leaveBal = computed(() => LEAVE_ALLOWANCE - usedPaid((data.value?.leaves || []) as any))
 const notesVal = ref(''); const notesMsg = ref('')
 watchEffect(() => { notesVal.value = String((data.value as any)?.notes || '') })
@@ -201,7 +203,7 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
     </details>
     <details class="card d4sec" open data-testid="reqs"><summary><b>{{ locale === 'ar' ? 'الطلبات' : 'Requests' }}</b><span class="d4arr">▾</span></summary>
       <div class="row" style="justify-content:flex-end;margin-top:8px"><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-req">{{ locale === 'ar' ? 'طلب جديد' : 'New request' }}</NuxtLink></div>
-      <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ r.type }}</td><td>{{ r.approval || r.status }}</td><td dir="ltr">{{ String(r.created_at || '').slice(0, 10) }}</td></tr></tbody></table>
+      <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ typeLabel(r.type, locale) }}</td><td>{{ r.approval ? aprLabel(r.approval) : t('letters.st_' + r.status) }}</td><td dir="ltr">{{ r.created_at ? fmtD(String(r.created_at).slice(0, 10)) : '' }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="req-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد طلبات' : 'No requests yet' }}</div>
     </details>
     </template>
@@ -233,12 +235,17 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
           <a v-if="docMap[k]" :href="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" target="_blank" :data-testid="'doc-open-' + k"><img v-if="docMime[k] !== 'application/pdf'" :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" data-testid="doc-img" style="width:180px;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in" alt=""><span v-else data-testid="doc-pdf" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:180px;height:120px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px"><UIcon name="i-lucide-file-text" style="width:32px;height:32px" />PDF</span></a>
           <div v-else class="sub" data-testid="doc-none" style="border:1px dashed var(--border);border-radius:8px;height:60px;display:flex;align-items:center;justify-content:center">{{ t('emp.noCard') }}</div>
           <label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" style="margin-top:6px" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label>
+          <button v-if="docMap[k] && me?.role === 'office'" class="btn d s" style="margin-top:6px" :data-testid="'doc-del-' + k" @click="delDoc(k)">{{ t('emp.del') }}</button>
         </div>
       </div>
       <div v-if="docMsg" class="err" data-testid="doc-err">{{ docMsg }}</div></div>
     <div class="card" data-testid="reqs"><div class="row" style="justify-content:space-between;align-items:center"><b>{{ locale === 'ar' ? 'الطلبات' : 'Requests' }}</b><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-req">{{ locale === 'ar' ? 'طلب جديد' : 'New request' }}</NuxtLink></div>
-      <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ r.type }}</td><td>{{ r.approval || r.status }}</td><td dir="ltr">{{ String(r.created_at || '').slice(0, 10) }}</td></tr></tbody></table>
+      <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ typeLabel(r.type, locale) }}</td><td>{{ r.approval ? aprLabel(r.approval) : t('letters.st_' + r.status) }}</td><td dir="ltr">{{ r.created_at ? fmtD(String(r.created_at).slice(0, 10)) : '' }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="req-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد طلبات' : 'No requests yet' }}</div></div>
+    <div v-if="(data.salary_history || []).length" class="card" data-testid="sal-hist-card"><b>{{ t('emp.salaryHistory') }}</b><table style="margin-top:6px"><tbody><tr v-for="(h, i) in data.salary_history" :key="i" data-testid="sal-hist-row"><td dir="ltr">{{ fmtD(String(h.effective_from).slice(0, 10)) }}</td><td dir="ltr">{{ h.basic_salary }}</td><td dir="ltr" style="font-weight:700">{{ h.total_salary }}</td><td>{{ h.reason }}</td></tr></tbody></table></div>
+    <details class="card" open data-testid="emp-emails"><summary><b>{{ t('emp.emailsTitle') }}</b></summary>
+      <table v-if="(data.emails || []).length" style="margin-top:8px"><tbody><tr v-for="(e, i) in data.emails" :key="i" data-testid="email-row"><td dir="ltr">{{ String(e.at || '').slice(0, 16) }}</td><td dir="ltr">{{ e.to_addr }}</td><td>{{ e.subject }}</td></tr></tbody></table>
+      <div v-else class="sub" data-testid="emails-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رسائل مرسلة' : 'No emails sent' }}</div></details>
     </template>
     <EmployeeForm v-if="edit" :initial="data" @saved="saved" @close="edit = false" />
   </div>

@@ -48,6 +48,7 @@ const dates: [string, string?, string?][] = [['passport_expiry'], ['emirates_id_
       <label>{{ t('f.salary_reason') }}</label>
       <input v-model="salReason" data-testid="f-salary_reason" maxlength="300">
     </template>
+    <div v-else-if="editing" class="sub" style="grid-column:1/-1" data-testid="f-salary-hint">{{ t('form.salaryHint') }}</div>
     <div v-if="msg" style="color:#B3392F;margin-top:8px" data-testid="form-msg">{{ msg }}</div>
     <div class="row" style="margin-top:14px"><button class="btn" :disabled="busy" data-testid="save" @click="save"><UIcon name="i-lucide-check" class="ic" />{{ t('form.save') }}</button><button class="btn o" @click="emit('close')"><UIcon name="i-lucide-x" class="ic" />{{ t('form.cancel') }}</button></div>
   </div></div>

@@ -1,0 +1,16 @@
+import { test } from '@playwright/test'
+test.setTimeout(90000)
+test('b38 fixes', async ({ page }) => {
+  await page.goto('http://127.0.0.1:3100/ar/login'); await page.getByTestId('u').fill('office'); await page.getByTestId('p').fill('dev-office-only'); await page.getByTestId('submit').click(); await page.waitForURL(/\/ar\/?$/)
+  await page.goto('http://127.0.0.1:3100/ar/employees/T1001'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/b38-empfile-d1.png', fullPage: true })
+  await page.goto('http://127.0.0.1:3100/ar/employees'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/b38-emplist.png', fullPage: false })
+  await page.goto('http://127.0.0.1:3100/ar/payroll?tab=bud'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(400)
+  await page.click('[data-testid=tab-bud]'); await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/b38-budget.png', fullPage: true })
+  await page.goto('http://127.0.0.1:3100/ar/letters/999999'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/b38-letter404.png', fullPage: false })
+  await page.goto('http://127.0.0.1:3100/ar/reports/insurance'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/b38-insurance.png', fullPage: false })
+})

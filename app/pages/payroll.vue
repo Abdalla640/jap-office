@@ -38,7 +38,8 @@ async function save() {
 }
 function editRow(r: any) { editId.value = r.id; form.value = { employee_id: r.employee_id, channel: r.channel, amount: r.amount, days: r.days || '', remark: r.remark || '' } }
 async function delRow(r: any) { if (!confirm(t('pay.delConfirm'))) return; await $fetch(`/api/payroll/${r.id}`, { method: 'DELETE' }); await refCur() }
-async function toggleLock() { await $fetch('/api/payroll/lock', { method: 'POST', body: { month: month.value, lock: !cur.value?.locked } }); await refCur() }
+const lockMsg = ref('')
+async function toggleLock() { lockMsg.value = ''; try { await $fetch('/api/payroll/lock', { method: 'POST', body: { month: month.value, lock: !cur.value?.locked } }); await refCur() } catch (e: any) { lockMsg.value = e?.data?.statusMessage === 'manager_only' ? t('pay.unlockMgr') : t('form.error') } }
 // archive
 const aKey = ref(''); const aMonth = ref('')
 const { data: arch, refresh: refArch } = await useFetch<any>('/api/payroll/archive', { query: { key: aKey }, headers: useRequestHeaders(['cookie']) })
@@ -90,6 +91,7 @@ const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c =
         <a v-if="month" class="btn o" data-testid="pay-csv" :href="`/api/payroll/csv?month=${month}`">{{ t('pay.csv') }}</a>
         <button v-if="canEdit && cur?.rows?.length" class="btn o" data-testid="pay-lock" @click="toggleLock">{{ cur?.locked ? t('pay.unlock') : t('pay.lock') }}</button>
         <span v-if="cur?.locked" class="tag ok" data-testid="pay-locked">{{ t('pay.locked') }}</span>
+        <span v-if="lockMsg" class="err" data-testid="lock-err">{{ lockMsg }}</span>
       </div>
       <div class="row" style="margin-bottom:16px">
         <div v-for="c in ['bank', 'prepay', 'cash']" :key="c" class="card kpi" :data-testid="'kpi-' + c"><span>{{ chName(c) }}</span><b>{{ fmt(cur?.totals?.[c]) }}</b></div>
