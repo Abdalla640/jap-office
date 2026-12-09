@@ -112,6 +112,8 @@ a.card:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(174,144,1,.14)}
  table.emp.cards td:nth-child(9){white-space:nowrap;font-size:10px}
  table.emp.cards .av{width:20px;height:20px;font-size:10px;margin-left:4px}
  table.emp.cards .tag{font-size:9px;padding:1px 4px}
+ .mhide{display:none!important}
+ main table th,main table td{padding:5px 4px;font-size:11.5px}
  .top{flex-direction:column;align-items:stretch;gap:10px}.top .row{width:100%}.search{width:100%}
  .modal{padding:16px}.modal .row{flex-wrap:wrap}
  .row{flex-wrap:wrap}
