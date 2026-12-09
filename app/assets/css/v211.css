@@ -384,3 +384,5 @@ html.dark .d4doc.d4drop{background:#2E2510}
 @media(min-width:821px){aside{padding-bottom:64px}}
 
 @media(min-width:821px){aside{overflow:hidden;padding-bottom:20px}.navs{flex:1;overflow-y:auto;min-height:0}.side-tools{position:static}}
+
+@media(min-width:821px){aside .sp{display:none}}
