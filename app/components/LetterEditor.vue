@@ -18,7 +18,12 @@ const clsAttr = { default: null, parseHTML: (el: HTMLElement) => el.getAttribute
 const P = Paragraph.extend({ addAttributes() { return { ...this.parent?.(), dir: dirAttr, class: clsAttr } } })
 const styleAttr = { default: null, parseHTML: (el: HTMLElement) => el.getAttribute('style'), renderHTML: (a: any) => (a.style ? { style: a.style } : {}) }
 const Img = Image.extend({ addAttributes() { return { ...this.parent?.(), class: clsAttr, style: styleAttr } } }).configure({ inline: true })
-const TC = TableCell.extend({ addAttributes() { return { ...this.parent?.(), dir: dirAttr, class: clsAttr } } })
+// Column widths the user drags in the editor (his Dec 9 ask: any table in any letter resizable). colwidth alone is ProseMirror-internal; also emit it as style width so the saved letter page and PDF keep the widths.
+const cwAttr = { default: null,
+  parseHTML: (el: HTMLElement) => { const cw = el.getAttribute('colwidth'); if (cw) return cw.split(',').map((w: string) => parseInt(w, 10)); const m = /^([\d.]+)px$/.exec((el.style?.width || '').trim()); return m ? [parseInt(m[1]!, 10)] : null },
+  renderHTML: (a: any) => (a.colwidth ? { colwidth: a.colwidth.join(','), style: `width:${a.colwidth[0]}px` } : {}) }
+const TC = TableCell.extend({ addAttributes() { return { ...this.parent?.(), colwidth: cwAttr, dir: dirAttr, class: clsAttr } } })
+const TH = TableHeader.extend({ addAttributes() { return { ...this.parent?.(), colwidth: cwAttr, class: clsAttr } } })
 const TR = TableRow.extend({ addAttributes() { return { ...this.parent?.(), class: clsAttr } } })
 const TS = TextStyle.extend({ addAttributes() { return { ...this.parent?.(), class: clsAttr } } })
 const formStyle = formCss('.ed .tiptap')
@@ -31,7 +36,7 @@ const tick = ref(0)
 const editor = shallowRef<Editor | null>(null)
 let ext = false
 function init() { editor.value = new Editor({
-  extensions: [KeepStamp, StarterKit.configure({ paragraph: false }), P, Img, TS, FontFamily, FontSize, TextAlign.configure({ types: ['heading', 'paragraph'] }), TB.configure({ resizable: true }), TR, TableHeader, TC],
+  extensions: [KeepStamp, StarterKit.configure({ paragraph: false }), P, Img, TS, FontFamily, FontSize, TextAlign.configure({ types: ['heading', 'paragraph'] }), TB.configure({ resizable: true }), TR, TH, TC],
   content: props.modelValue || '<p></p>', editable: !props.disabled,
   onUpdate: ({ editor: ed }) => { if (!ext) emit('update:modelValue', ed.getHTML()) },
   onTransaction: () => { tick.value++ }
