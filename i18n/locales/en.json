@@ -1,4 +1,5 @@
 {
+  "assistant": { "trial": "Trial", "ph": "Type your question…", "send": "Send", "attach": "Attach a document" },
   "font": { "label": "Font" },
   "app": "JAP Office",
   "login": {
@@ -13,6 +14,7 @@
     "server": "Server error. Try again."
   },
   "nav": {
+    "assistant": "AI Assistant",
     "dashboard": "Dashboard",
     "collapse": "Collapse sidebar",
     "employees": "Employees",

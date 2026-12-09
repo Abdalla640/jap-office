@@ -16,5 +16,6 @@ export default defineNuxtConfig({
   runtimeConfig: {
     db: { host: '127.0.0.1', port: 3306, user: 'jap', password: '', database: 'jap' }
   },
-  devtools: { enabled: false }
+  devtools: { enabled: false },
+  nitro: { externals: { external: ['tesseract.js', 'tesseract.js-core'] } }
 })

@@ -22,7 +22,7 @@ useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')d
 const dark = ref(false)
 onMounted(() => { dark.value = localStorage.getItem('jap-dark') === '1' })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }
-const items = [['', 'dashboard', 'layout-dashboard'], ['/employees', 'employees', 'users'], ['/letters', 'letters', 'file-text'], ['/requests', 'requests', 'clipboard-list'], ['/eos', 'eos', 'calculator'], ['/payroll', 'payroll', 'banknote'], ['/papers', 'papers', 'files'], ['/insurance', 'insurance', 'heart-pulse'], ['/reports', 'reports', 'bar-chart-3'], ['/settings', 'settings', 'settings']]
+const items = [['', 'dashboard', 'layout-dashboard'], ['/employees', 'employees', 'users'], ['/letters', 'letters', 'file-text'], ['/requests', 'requests', 'clipboard-list'], ['/eos', 'eos', 'calculator'], ['/payroll', 'payroll', 'banknote'], ['/papers', 'papers', 'files'], ['/insurance', 'insurance', 'heart-pulse'], ['/reports', 'reports', 'bar-chart-3'], ['/settings', 'settings', 'settings'], ['/assistant', 'assistant', 'bot']]
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
 const open = ref(false)
 watch(() => route.fullPath, () => { open.value = false; nextTick(() => setTimeout(() => fitCells(document), 350)) })
