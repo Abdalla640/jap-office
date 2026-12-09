@@ -455,5 +455,9 @@
     "smtpOn": "Email sending is configured.",
     "sentOk": "Sent",
     "sentFail": "Not sent"
+  },
+  "tbl": {
+    "cols": "Columns",
+    "reset": "Reset"
   }
 }

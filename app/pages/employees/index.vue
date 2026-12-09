@@ -20,11 +20,25 @@ const { data: me } = useNuxtData('me')
 async function saved(fn: string) { showForm.value = false; await navigateTo(localePath('/employees/' + fn)) }
 const chips = [['', 'all'], ['active', 'active'], ['leave', 'leave'], ['ended', 'ended']]
 const d = String(route.query.d || '1')
+// User-editable table columns (show/hide, reorder, resize; persisted per user)
+const colDefs = computed(() => [
+  { key: 'serial', label: t('emp.serial') }, { key: 'name', label: t('emp.emp') }, { key: 'file', label: t('emp.file') },
+  { key: 'job', label: t('emp.job') }, { key: 'place', label: t('emp.place') }, { key: 'nationality', label: t('emp.nationality') },
+  { key: 'nearest', label: t('emp.nearest') }, { key: 'docs', label: t('emp.docs') }, { key: 'status', label: t('emp.status') }])
+const tp = useTablePrefs('employees', colDefs.value)
+const colLabel = (k: string) => colDefs.value.find(c => c.key === k)?.label || k
+let rz: { key: string; x: number; w: number } | null = null
+function rzStart(e: MouseEvent, k: string) { const th = (e.target as HTMLElement).closest('th'); if (!th) return; rz = { key: k, x: e.clientX, w: th.getBoundingClientRect().width }; e.preventDefault(); e.stopPropagation() }
+onMounted(() => {
+  tp.load()
+  window.addEventListener('mousemove', (e) => { if (rz) tp.setWidth(rz.key, Math.min(1200, Math.max(50, rz.w + (e.clientX - rz.x) * (document.documentElement.dir === 'rtl' ? -1 : 1)))) })
+  window.addEventListener('mouseup', () => { rz = null })
+})
 </script>
 <template>
   <div :class="'elv elv' + d">
     <div class="top"><div><h1><UIcon name="i-lucide-users" class="ic" />{{ t('emp.title') }}</h1><div class="sub" data-testid="total">{{ t('emp.total') }}: {{ data?.total }}</div></div>
-      <div class="row"><a class="btn o" href="/api/employees/export" data-testid="export-xlsx"><UIcon name="i-lucide-file-spreadsheet" class="ic" />{{ t('emp.export') }}</a><button v-if="me?.role === 'office'" class="btn" data-testid="new-emp" @click="showForm = true"><UIcon name="i-lucide-user-plus" class="ic" />{{ t('form.newbtn') }}</button><input v-model="qd" class="search" :placeholder="t('emp.search')" data-testid="search" autocomplete="off"></div></div>
+      <div class="row"><TableCols :cols="colDefs" :tp="tp" /><a class="btn o" href="/api/employees/export" data-testid="export-xlsx"><UIcon name="i-lucide-file-spreadsheet" class="ic" />{{ t('emp.export') }}</a><button v-if="me?.role === 'office'" class="btn" data-testid="new-emp" @click="showForm = true"><UIcon name="i-lucide-user-plus" class="ic" />{{ t('form.newbtn') }}</button><input v-model="qd" class="search" :placeholder="t('emp.search')" data-testid="search" autocomplete="off"></div></div>
     <div v-if="exp" class="chips"><span class="chip on" data-testid="exp-filter" @click="exp = ''">{{ t('emp.filter') }}: {{ t('dash.' + (exp === 'expired' ? 'expired' : 'expiring' + exp)) }} ✕</span></div>
     <div class="chips"><span v-for="c in chips" :key="c[0]" class="chip" :class="{ on: status === c[0] }" :data-testid="'chip-' + (c[0] || 'all')" @click="status = c[0] ?? ''">{{ t('emp.' + c[1]) }}</span></div>
     <div v-if="d === '2'" class="ecards"><div v-for="r in data?.rows" :key="r.file_no" class="ecard" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">
@@ -32,12 +46,11 @@ const d = String(route.query.d || '1')
       <div class="ecard-mid"><span>{{ locale === 'ar' ? r.job_title_ar || r.job_title : r.job_title }}</span><span class="sub">{{ locale === 'ar' ? r.work_place_ar : r.work_place_en }}</span></div>
       <div class="ecard-bot"><span class="tag" :class="cls(near(r))" dir="ltr" :data-testid="'docs-' + r.file_no">{{ fmt(near(r)) }}</span><span class="sub">{{ t('emp.' + r.status) }}</span></div></div>
       <div v-if="!data?.rows?.length" class="card">{{ t('emp.none') }}</div></div>
-    <div v-show="d !== '2'" class="card" style="padding:0"><div class="tw"><table class="emp cards">
-      <tr><th data-testid="serial-h">{{ t('emp.serial') }}</th><th>{{ t('emp.emp') }}</th><th>{{ t('emp.file') }}</th><th>{{ t('emp.job') }}</th><th>{{ t('emp.place') }}</th><th>{{ t('emp.nationality') }}</th><th>{{ t('emp.nearest') }}</th><th>{{ t('emp.docs') }}</th><th>{{ t('emp.status') }}</th></tr>
+    <div v-show="d !== '2'" class="card" style="padding:0"><div class="tw"><table class="emp cards" :style="tp.hasCustom.value ? 'table-layout:fixed' : ''">
+      <tr><th v-for="k in tp.visibleCols.value" :key="k" :data-testid="k === 'serial' ? 'serial-h' : undefined" :style="tp.widthOf(k) ? { width: tp.widthOf(k) + 'px' } : {}">{{ colLabel(k) }}<span class="colrz" @mousedown="rzStart($event, k)" @click.stop /></th></tr>
       <tr v-for="(r, ri) in data?.rows" :key="r.file_no" class="c" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">
-        <td :data-label="t('emp.serial')" dir="ltr" data-testid="serial">{{ (page - 1) * per + ri + 1 }}</td><td><span class="av"><img v-if="r.has_photo" :src="ph(r)" loading="lazy" alt="">{{ r.has_photo ? '' : nm(r)[0] }}</span>{{ nm(r) }}</td><td :data-label="t('emp.file')">{{ r.file_no }} <span v-if="/^T/i.test(r.file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span></td><td :data-label="t('emp.job')">{{ r.job_title }}</td><td :data-label="t('emp.place')">{{ locale === 'ar' ? r.work_place_ar : r.work_place_en }}</td><td :data-label="t('emp.nationality')">{{ r.nationality }}</td>
-        <td :data-label="t('emp.nearest')"><span class="tag" :class="cls(near(r))" dir="ltr">{{ fmt(near(r)) }}</span></td><td :data-label="t('emp.docs')" :data-testid="'docs-' + r.file_no">{{ t('docs.' + docs(r)) }}</td><td :data-label="t('emp.status')" style="white-space:nowrap">{{ t('emp.' + r.status) }}</td></tr>
-      <tr v-if="!data?.rows?.length"><td colspan="9">{{ t('emp.none') }}</td></tr>
+        <td v-for="k in tp.visibleCols.value" :key="k" :data-label="colLabel(k)" :dir="k === 'serial' ? 'ltr' : undefined" :data-testid="k === 'serial' ? 'serial' : k === 'docs' ? 'docs-' + r.file_no : undefined" :style="k === 'status' ? 'white-space:nowrap' : ''"><template v-if="k === 'serial'">{{ (page - 1) * per + ri + 1 }}</template><template v-else-if="k === 'name'"><span class="av"><img v-if="r.has_photo" :src="ph(r)" loading="lazy" alt="">{{ r.has_photo ? '' : nm(r)[0] }}</span>{{ nm(r) }}</template><template v-else-if="k === 'file'">{{ r.file_no }} <span v-if="/^T/i.test(r.file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span></template><template v-else-if="k === 'job'">{{ r.job_title }}</template><template v-else-if="k === 'place'">{{ locale === 'ar' ? r.work_place_ar : r.work_place_en }}</template><template v-else-if="k === 'nationality'">{{ r.nationality }}</template><template v-else-if="k === 'nearest'"><span class="tag" :class="cls(near(r))" dir="ltr">{{ fmt(near(r)) }}</span></template><template v-else-if="k === 'docs'">{{ t('docs.' + docs(r)) }}</template><template v-else>{{ t('emp.' + r.status) }}</template></td></tr>
+      <tr v-if="!data?.rows?.length"><td :colspan="Math.max(1, tp.visibleCols.value.length)">{{ t('emp.none') }}</td></tr>
     </table></div>
     <select v-model.number="per" data-testid="per" style="width:auto;padding:6px"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option><option :value="10000">{{ locale === 'ar' ? 'الكل' : 'All' }}</option></select> <div class="pg"><button class="btn o s" :disabled="page <= 1" @click="page--">{{ t('emp.prev') }}</button><span>{{ page }} / {{ pages }}</span><button class="btn o s" :disabled="page >= pages" @click="page++">{{ t('emp.next') }}</button></div></div>
     <EmployeeForm v-if="showForm" @saved="saved" @close="showForm = false" />

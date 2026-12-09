@@ -316,3 +316,7 @@ a.btn{text-decoration:none}
 /* Form-validation errors: prominent inline banner (Muse, Dec 9 - they were a tiny fixed bottom-left note, and
    completely hidden on mobile). Inline in the form, red, impossible to miss, visible at any width. */
 .err{display:block;background:#fdf0f0;border:1.5px solid #c0392b;border-radius:10px;color:#8f1d12;padding:10px 14px;font-size:13.5px;font-weight:600;margin:10px 0;line-height:1.6}
+/* user-editable tables: column resize handle on header edge */
+.emp th{position:relative}
+.emp th .colrz{position:absolute;inset-inline-end:0;top:0;bottom:0;width:9px;cursor:col-resize;touch-action:none}
+.emp th .colrz:hover{background:rgba(180,160,80,.35)}
