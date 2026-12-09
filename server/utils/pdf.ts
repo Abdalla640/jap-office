@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { splitPages } from '../../shared/pagesplit'
+import { fitCells } from '../../shared/fitcells'
 let top = '', foot = '', stamp = ''
 export function letterheads(custom: { top?: string, foot?: string } = {}) {
   if (!top) {
@@ -22,7 +23,9 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
   try {
     const page = await browser.newPage()
     await page.setContent(html, { waitUntil: 'load' })
-    if (html.includes('data-pg="1"')) { await page.evaluate('document.fonts.ready'); await page.evaluate(`(d => { const f = (${splitPages.toString()}); const secs = d.querySelectorAll('.pgsec'); if (secs.length) secs.forEach(s => { if (s.querySelector('.pg[data-pg="1"]')) f(s) }); else f(d) })(document)`) }
+    await page.evaluate('document.fonts.ready')
+    await page.evaluate(`(${fitCells.toString()})(document)`)
+    if (html.includes('data-pg="1"')) { await page.evaluate(`(d => { const f = (${splitPages.toString()}); const secs = d.querySelectorAll('.pgsec'); if (secs.length) secs.forEach(s => { if (s.querySelector('.pg[data-pg="1"]')) f(s) }); else f(d) })(document)`) }
     return Buffer.from(await page.pdf({ format: 'A4', printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } }))
   } finally { await browser.close() }
 }

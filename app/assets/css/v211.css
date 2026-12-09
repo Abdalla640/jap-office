@@ -16,7 +16,7 @@ h1{font-size:24px}.sub{color:var(--mut);font-size:13px;margin-top:3px}
 .kpi.bad b{color:var(--bad)}.kpi.warn b{color:var(--warn)}.kpi.ok b{color:var(--ok)}
 h3{font-size:16px;margin-bottom:12px}table{width:100%;border-collapse:collapse}
 th{text-align:right;color:var(--mut);font-weight:500;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAF8F2;white-space:nowrap}
-td{padding:10px;border-bottom:1px solid #F0EDE3;vertical-align:middle;overflow-wrap:anywhere;word-break:break-word}tr.c{cursor:pointer}tr.c:hover td{background:#FCFBF6}
+td{padding:10px;border-bottom:1px solid #F0EDE3;vertical-align:middle}tr.c{cursor:pointer}tr.c:hover td{background:#FCFBF6}
 .tag{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:normal;line-height:1.5;display:inline-block;max-width:100%}
 .t-bad{background:#F8E4E1;color:var(--bad)}.t-warn{background:#FBEFD6;color:var(--warn)}.t-ok{background:#DDF1E8;color:var(--ok)}.t-gray{background:#EEECE4;color:var(--mut)}
 .av{width:32px;height:32px;border-radius:50%;background:#E9E2C4;color:#6f5c00;display:inline-flex;align-items:center;justify-content:center;font-weight:700;margin-left:10px;vertical-align:middle;overflow:hidden;flex-shrink:0}
@@ -303,3 +303,13 @@ a.btn{text-decoration:none}
 .ed .tiptap.resize-cursor{cursor:col-resize}
 .ed .tiptap .selectedCell:after{content:'';position:absolute;inset:0;background:rgba(183,165,80,.18);pointer-events:none;z-index:2}
 .ed .tiptap td,.ed .tiptap th{position:relative}
+/* iOS Safari has no CSS zoom: scale the paper with transform so letter tables never reflow/stack on phones */
+@supports not (zoom: 1) {
+ @media(max-width:900px){
+  .a4{margin-inline:auto;transform:scale(var(--z,1));transform-origin:top center;margin-bottom:calc((var(--z,1) - 1) * 297mm)}
+  .a4wrap{overflow-x:hidden}
+ }
+}
+/* TipTap's editor stylesheet forces white-space:break-spaces on cells, which wraps long values (EID) even when
+   they fit on one line. Restore normal wrapping; true one-line overflows are handled by the shrink-to-fit pass. */
+.ed .tiptap td,.ed .tiptap th{white-space:normal}

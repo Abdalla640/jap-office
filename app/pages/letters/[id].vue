@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { splitPages } from '../../../shared/pagesplit'
+import { fitCells } from '../../../shared/fitcells'
 import { BASE_PX, FONT_FAMILIES, FONT_MIN, FONT_MAX, fontCss, sameFont, type FontPref } from '../../../shared/fonts'
 import { typeLabel, isCert, isForm, isSalary, isReq, isEmp } from '../../../shared/letters'
 const { t, locale } = useI18n(); const localePath = useLocalePath(); const route = useRoute()
 const { data: me } = useNuxtData('me')
 const { data: l, refresh } = await useFetch<any>(`/api/letters/${route.params.id}`, { headers: useRequestHeaders(['cookie']) })
 const html = ref(l.value?.body_html || ''); const dir = ref<'rtl' | 'ltr'>(l.value?.body_dir || 'ltr')
-const z = ref(1); const ready = ref(false); onMounted(() => { const f = () => { z.value = Math.min(1, (window.innerWidth - 24) / 794) }; f(); ready.value = true; window.addEventListener('resize', f) })
+const z = ref(1); const ready = ref(false); onMounted(() => { const f = () => { z.value = Math.min(1, (window.innerWidth - 24) / 794); setTimeout(() => fitCells(document), 120) }; f(); ready.value = true; setTimeout(() => fitCells(document), 450); window.addEventListener('resize', f) })
+watch(html, () => setTimeout(() => fitCells(document), 120))
 const msg = ref(''); const busy = ref(false); const showVoid = ref(false); const showDel = ref(false); const reason = ref('')
 const LH = { top: '/api/letterhead/top', foot: '/api/letterhead/foot' }
 const closed = computed(() => ['rejected', 'cancelled'].includes(l.value?.approval))

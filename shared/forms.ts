@@ -31,7 +31,6 @@ const SP: Record<FormType, { tm: number, tbm: number, h: number, bh: number, sm:
 }
 export function formCss(pre: string) {
   let c = `${pre} .ftt{text-align:center;margin:0;font-family:Calibri,Carlito,Arial,sans-serif}${pre} .ftt .a{font-size:13pt}${pre} .ftt .e{font-size:9.5pt}`
-  c += `${pre} td{overflow-wrap:anywhere;word-break:break-word}`
   c += `${pre} table.fx{width:88%;border-collapse:collapse;font-family:Calibri,Carlito,Arial,sans-serif;table-layout:fixed;margin-left:auto;margin-right:auto}${pre} table.fx td{border:1px solid #000;text-align:center;vertical-align:middle;font-weight:bold;padding:0 1.5mm}${pre} table.fx td.fv{width:84%}${pre} table.fx td.fl{width:16%;font-size:7.5pt}${pre} table.fx td>p{margin:0}${pre} table.fx tr.big td.fv{font-size:15pt}`
   c += `${pre} .hl{background-color:#c9c9c9}${pre} p.fsig{position:relative;isolation:isolate;height:52mm;width:61mm;margin-left:0;margin-right:auto;text-align:center;font:bold 10.5pt/8mm Calibri,Carlito,Arial,sans-serif;padding-top:11mm;box-sizing:border-box}${pre} p.fsig .fdate{display:inline-block;margin-top:9mm}${pre} p.fsig img.stamp{position:absolute;left:calc(50% - 15mm);top:0;width:30mm;opacity:.6;z-index:-1;pointer-events:none}`
   for (const [k, v] of Object.entries(SP)) {

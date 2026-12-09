@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fitCells } from '../../shared/fitcells'
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const switchLocalePath = useSwitchLocalePath()
@@ -9,7 +10,8 @@ const { data: me } = await useFetch('/api/auth/me', { key: 'me' })
 const items = [['', 'dashboard', 'layout-dashboard'], ['/employees', 'employees', 'users'], ['/letters', 'letters', 'file-text'], ['/requests', 'requests', 'clipboard-list'], ['/eos', 'eos', 'calculator'], ['/payroll', 'payroll', 'banknote'], ['/papers', 'papers', 'files'], ['/insurance', 'insurance', 'heart-pulse'], ['/reports', 'reports', 'bar-chart-3'], ['/settings', 'settings', 'settings']]
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
 const open = ref(false)
-watch(() => route.fullPath, () => { open.value = false })
+watch(() => route.fullPath, () => { open.value = false; nextTick(() => setTimeout(() => fitCells(document), 350)) })
+onMounted(() => { setTimeout(() => fitCells(document), 350); window.addEventListener('resize', () => fitCells(document)) })
 async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); await navigateTo(localePath('/login')) }
 </script>
 <template>

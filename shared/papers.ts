@@ -66,7 +66,6 @@ export function buildPaper(t: PaperType, X: PaperInput): string {
 }
 export function paperCss(pre: string) {
   let c = `${pre} p.ph,${pre} p.pa,${pre} p.pt16,${pre} p.pt18,${pre} p.pcv,${pre} p.pn,${pre} p.pe{margin:0 0 3.5mm;font:inherit;font-size:1em;line-height:1.65}`
-  c += `${pre} td{overflow-wrap:anywhere;word-break:break-word}`
   c += `${pre} p.ph,${pre} p.pcv,${pre} p.pt16,${pre} p.pt18{font-weight:bold}${pre} p.pt18{text-align:center}${pre} p.pa.pgr{font-weight:bold}${pre} p.pj{text-align:justify}${pre} p.pc{text-align:center}${pre} p.pe{font-weight:bold}${pre} p.pn,${pre} p.pq{font-size:.9em}`
   c += `${pre} p.pt{text-align:center;margin:0 0 3mm;font-size:1em}${pre} p.pt .a,${pre} p.pt .e{font:inherit;font-weight:bold;font-size:1.24em;line-height:1.5}`
   c += `${pre} table.pa0{width:100%;border-collapse:collapse}${pre} table.pa0 td{border:0;padding:0;vertical-align:top}${pre} table.pa0 td.r{width:70%}${pre} table.pa0 td.l{width:30%;text-align:left}${pre} table.pa0 td p{margin:0 0 2mm}${pre} table.sg2t td{width:50%;text-align:center}${pre} table.sg2t td.l{text-align:center}`
