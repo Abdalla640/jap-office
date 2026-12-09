@@ -362,3 +362,17 @@ html.dark aside .user{color:#8A92A0}
 .stats4 .kpi b{font-size:24px;margin:2px 0}
 .stats4 .card.kpi.ok{border-color:var(--ok);background:#EDF7F2}.card.kpi.ok b{color:var(--ok)}
 html.dark .stats4 .card.kpi.ok{background:#1E3A2E}html.dark .stats4 .card.kpi.ok b{color:#9BD8BC}
+
+/* Sidebar bottom icon tools (his pick: option 1 at the very bottom) */
+.side-tools{display:flex;gap:6px;justify-content:center;padding:10px 0 4px;position:sticky;bottom:0;background:var(--navy)}
+.icbtn{width:34px;height:30px;border-radius:8px;border:1px solid var(--gold);background:#1c2a40;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font-size:12px}
+.icbtn .ic{width:15px;height:15px}
+/* Dark-mode fixes from Muse re-test: employee file header values, bright row separators */
+html.dark .empv4 .ehdr h1{color:var(--ink)}
+html.dark .empv4 .ehdr .sub{color:var(--mut)}
+html.dark .empv4 .kv4{color:var(--mut)}
+html.dark .empv4 .kv4 b{color:#E8C98A}
+html.dark td{border-bottom-color:var(--line)}
+html.dark tr.c:hover td{background:#1D2531}
+/* Status tag never wraps (Muse re-test) */
+.emp .tag{white-space:nowrap}

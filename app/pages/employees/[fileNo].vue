@@ -78,12 +78,27 @@ function printFrame(html: string) {
   setTimeout(() => { try { f.contentWindow?.focus(); f.contentWindow?.print() } catch {} setTimeout(() => f.remove(), 3000) }, 450)
 }
 // d4: print the employee sheet on a plain white A4 page (user, Dec 9 2026).
+// Full employee file as a branded PDF (his Dec 9 approval, item 10): letterhead top/foot on every page, photo, all data groups, leaves, letters.
 function printSheet() {
   const d = data.value as any; if (!d) return
   const ar = locale.value === 'ar'
-  const row = (a: string, b: string) => '<tr><td style="padding:6px 10px;border:1px solid #999;color:#555">' + a + '</td><td style="padding:6px 10px;border:1px solid #999;font-weight:700">' + (b || '—') + '</td></tr>'
-  const rows = [[ar ? 'رقم الملف' : 'File no.', d.file_no], [ar ? 'الاسم' : 'Name', (ar && d.name_ar ? d.name_ar : d.name_en)], [ar ? 'الجنسية' : 'Nationality', d.nationality || ''], [ar ? 'الوظيفة' : 'Job', (ar && d.job_title_ar ? d.job_title_ar : d.job_title) || ''], [ar ? 'مكان العمل' : 'Work place', (ar ? d.work_place_ar || d.work_place_en : d.work_place_en) || ''], [ar ? 'رقم الجواز' : 'Passport no.', d.passport_no || ''], [ar ? 'رقم ملف الإقامة' : 'Residence file no.', d.residence_file_no || ''], [ar ? 'الراتب الأساسي' : 'Basic salary', val('basic_salary')], [ar ? 'الراتب الإجمالي' : 'Total salary', val('total_salary')], [t('bank.iban'), d.bank?.iban || '—']].map(r => row(r[0], r[1])).join('')
-  printFrame('<!doctype html><html dir="' + (ar ? 'rtl' : 'ltr') + '"><head><style>@page{size:A4;margin:15mm}body{margin:0;background:#fff;font-family:sans-serif}h1{font-size:18px}table{border-collapse:collapse;width:100%}</style></head><body><h1>' + (ar ? 'كشف ملف موظف' : 'Employee sheet') + '</h1><table>' + rows + '</table></body></html>')
+  const row = (a: string, b: string) => '<tr><td style="padding:5px 10px;border:1px solid #B9B29C;color:#666;width:38%;font-size:12px">' + a + '</td><td style="padding:5px 10px;border:1px solid #B9B29C;font-weight:700;font-size:12.5px">' + (b || '—') + '</td></tr>'
+  const grp = (t2: string, rows: string) => '<div style="margin-top:5mm"><div style="background:#1b2a4a;color:#fff;font-weight:700;font-size:12.5px;padding:2.5mm 4mm;border-radius:2mm">' + t2 + '</div><table style="border-collapse:collapse;width:100%;margin-top:1.5mm">' + rows + '</table></div>'
+  const nm = (ar && d.name_ar ? d.name_ar : d.name_en) || ''
+  const photo = docMap.value.photo ? '<img src="/api/employees/' + route.params.fileNo + '/documents/photo" style="width:26mm;height:26mm;object-fit:cover;border-radius:50%;border:1mm solid #C9A227;position:absolute;top:46mm;inset-inline-end:19mm">' : ''
+  const g1 = grp(ar ? 'العمل والراتب' : 'Job & salary', [[ar ? 'رقم الملف' : 'File no.', d.file_no], [ar ? 'الاسم' : 'Name', nm], [t('f.job_title'), (ar && d.job_title_ar ? d.job_title_ar : d.job_title) || ''], [(ar ? 'مكان العمل' : 'Work place'), (ar ? d.work_place_ar || d.work_place_en : d.work_place_en) || ''], [t('f.join_date'), val('join_date')], [t('f.basic_salary'), val('basic_salary')], [t('f.total_salary'), val('total_salary')]].map(r => row(r[0], r[1])).join(''))
+  const g2 = grp(ar ? 'البيانات الشخصية' : 'Personal', [[t('f.nationality'), d.nationality || ''], [t('f.gender'), val('gender')], [t('f.date_of_birth'), val('date_of_birth')], [ar ? 'الحالة' : 'Status', val('status')]].map(r => row(r[0], r[1])).join(''))
+  const g3 = grp(ar ? 'الأوراق والإقامة' : 'IDs & residence', grpIds.map(k => row(t('f.' + k), val(k))).join(''))
+  const g4 = grp(t('emp.bankTitle'), [[t('bank.iban'), d.bank?.iban || '—'], [t('bank.swift'), d.bank?.swift || '—'], [t('bank.payroll_card'), d.bank?.payroll_card || '—']].map(r => row(r[0], r[1])).join(''))
+  const lv = (d.leaves || []).length ? grp(t('emp.leaveTitle'), (d.leaves || []).map((l: any) => row(l.ltype, String(l.start_date).slice(0, 10) + ' - ' + String(l.end_date).slice(0, 10))).join('')) : ''
+  const lt = (d.letters || []).length ? grp(t('emp.lettersTitle'), (d.letters || []).map((l: any) => row((ar ? typeLabel(l.type, 'ar') : l.type) + ' ' + (l.ref_no || ('#' + l.id)), String(l.issued_at || '').slice(0, 10))).join('')) : ''
+  const html = '<!doctype html><html dir="' + (ar ? 'rtl' : 'ltr') + '"><head><style>@page{size:A4;margin:46mm 14mm 30mm}body{margin:0;font-family:"Noto Sans Arabic",Tahoma,sans-serif;color:#1F2430}h1{font-size:16px;margin:0 0 1mm}table{page-break-inside:auto}tr{page-break-inside:avoid}</style></head><body>'
+    + '<img src="/api/letterhead/top" style="width:100%;display:block;margin-bottom:5mm">'
+    + photo
+    + '<h1>' + (ar ? 'كشف ملف موظف' : 'Employee file sheet') + '</h1><div style="color:#7A7566;font-size:11px;margin-bottom:3mm">' + (ar ? 'تاريخ الطباعة' : 'Printed') + ': ' + new Date().toLocaleDateString('en-GB') + '</div>'
+    + g1 + g2 + g3 + g4 + lv + lt
+    + '</body></html>'
+  printFrame(html)
 }
 // d4: print the work-ID card on white (full page CSS copied so the card renders identically).
 function printEl(tid: string) {
@@ -106,7 +121,8 @@ function printDoc() {
   f.onload = () => { try { f.contentWindow?.focus(); f.contentWindow?.print() } catch {} setTimeout(() => f.remove(), 3000) }
   document.body.appendChild(f)
 }
-const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null || v === undefined || v === '') return '—'; if (dates.includes(k)) { const s = String(v).slice(0, 10); return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) } if (k === 'status') return t('emp.' + v); if (k === 'gender') return t(v === 'f' ? 'emp.female' : 'emp.male'); if (k.endsWith('salary')) return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2 }); return v }
+const salFallback = (k: string) => { const h = ((data.value as any)?.salary_history || [])[0]; return h ? h[k] : '' }
+const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null || v === undefined || v === '') && (k === 'basic_salary' || k === 'total_salary')) v = salFallback(k); if (v === null || v === undefined || v === '') return '—'; if (dates.includes(k)) { const s = String(v).slice(0, 10); return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) } if (k === 'status') return t('emp.' + v); if (k === 'gender') return t(v === 'f' ? 'emp.female' : 'emp.male'); if (k.endsWith('salary')) return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2 }); return v }
 </script>
 <template>
   <div v-if="data" :class="'empv empv' + d">
@@ -191,13 +207,13 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
     </div>
     <div v-show="tab === 'letters'">
     <details class="card d4sec" open data-testid="emp-letters"><summary><b>{{ t('emp.lettersTitle') }}</b><span class="d4arr">▾</span></summary>
-      <table v-if="(data.letters || []).length" style="margin-top:8px"><tbody><tr v-for="l in data.letters" :key="l.id" data-testid="letter-row"><td><NuxtLink :to="`/${locale}/letters/${l.id}`">{{ l.ref_no || ('#' + l.id) }}</NuxtLink></td><td>{{ l.type }}</td><td>{{ l.status }}</td><td dir="ltr">{{ String(l.issued_at || '').slice(0, 10) }}</td></tr></tbody></table>
+      <table v-if="(data.letters || []).length" style="margin-top:8px"><tbody><tr v-for="l in data.letters" :key="l.id" data-testid="letter-row"><td><NuxtLink :to="`/${locale}/letters/${l.id}`">{{ l.ref_no || ('#' + l.id) }}</NuxtLink></td><td>{{ typeLabel(l.type, locale) }}</td><td>{{ t('letters.st_' + l.status) !== 'letters.st_' + l.status ? t('letters.st_' + l.status) : l.status }}</td><td dir="ltr">{{ String(l.issued_at || '').slice(0, 10) }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="letters-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد خطابات' : 'No letters yet' }}</div>
     </details>
     </div>
     <div v-show="tab === 'pay'">
     <details class="card d4sec" open data-testid="emp-payroll"><summary><b>{{ t('emp.payTitle') }}</b><span class="d4arr">▾</span></summary>
-      <table v-if="(data.payroll || []).length" style="margin-top:8px"><tbody><tr v-for="(p, i) in data.payroll" :key="i" data-testid="pay-row"><td dir="ltr">{{ p.month }}</td><td dir="ltr">{{ p.channel }}</td><td dir="ltr" style="font-weight:700">{{ p.amount }}</td><td>{{ p.remark }}</td></tr></tbody></table>
+      <table v-if="(data.payroll || []).length" style="margin-top:8px"><tbody><tr v-for="(p, i) in data.payroll" :key="i" data-testid="pay-row"><td dir="ltr">{{ String(p.month).slice(5, 7) }}/{{String(p.month).slice(0, 4) }}</td><td>{{ t('pay.ch_' + p.channel) !== 'pay.ch_' + p.channel ? t('pay.ch_' + p.channel) : p.channel }}</td><td dir="ltr" style="font-weight:700">{{ p.amount }}</td><td>{{ p.remark }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="pay-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رواتب مسجلة' : 'No payroll rows' }}</div>
       <template v-if="(data.salary_history || []).length"><div class="sub" style="margin-top:10px;font-weight:700" data-testid="sal-hist-title">{{ t('emp.salaryHistory') }}</div>
       <table style="margin-top:4px"><tbody><tr v-for="(h, i) in data.salary_history" :key="i" data-testid="sal-hist-row"><td dir="ltr">{{ String(h.effective_from).slice(0, 10) }}</td><td dir="ltr">{{ h.basic_salary }}</td><td dir="ltr" style="font-weight:700">{{ h.total_salary }}</td><td>{{ h.reason }}</td></tr></tbody></table></template>

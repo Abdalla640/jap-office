@@ -25,14 +25,14 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
   <aside data-testid="sidebar" :class="{ open }">
     <div class="logo"><img src="/logo.png" alt="JAP"></div>
     <div class="brandline">{{ locale === 'ar' ? 'الموارد البشرية - مكتب قصر جبل علي' : 'Human Resources - Jebel Ali Palace Office' }}</div>
-    <NuxtLink :to="switchLocalePath(other)" class="lang-btn" data-testid="lang"><UIcon name="i-lucide-languages" class="ic" />{{ t('lang') }}</NuxtLink>
-    <button class="lang-btn" data-testid="dark-toggle" style="width:100%;cursor:pointer;font-family:inherit" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" />{{ dark ? t('lightMode') : t('darkMode') }}</button>
+
     <template v-if="me">
       <NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-lucide-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink>
     </template>
     <div class="sp" />
     <div v-if="me" class="nav" style="cursor:pointer" @click="logout"><UIcon name="i-lucide-log-out" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
     <div class="user">{{ t('internal') }}</div>
+    <div class="side-tools"><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :title="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="dark-toggle" :title="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div>
   </aside>
   <main><slot /><div class="wm">{{ t('rights') }}</div></main>
 </template>
