@@ -62,7 +62,7 @@ const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c =
       <div class="card"><div class="tw"><table>
         <tr><th>{{ t('pay.month_col') }}</th><th>{{ t('pay.planned') }}</th><th>{{ t('pay.payroll') }}</th><th>{{ t('pay.dues') }}</th><th>{{ t('pay.actual') }}</th><th>{{ t('pay.diff') }}</th><th>{{ t('pay.note') }}</th><th v-if="me?.role === 'office'"></th></tr>
         <tr v-for="m in bud?.months || []" :key="m.month" data-testid="bud-row">
-          <td dir="ltr">{{ m.month }}</td>
+          <td>{{ new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', { month: 'long' }).format(new Date(m.month + '-02')) }} <span dir="ltr">{{ m.month.slice(0, 4) }}</span></td>
           <td dir="ltr" data-testid="bud-planned">{{ m.planned === null ? '—' : fmt(m.planned) }}</td>
           <td dir="ltr" data-testid="bud-payroll">{{ fmt(m.payroll) }}</td>
           <td dir="ltr" data-testid="bud-dues">{{ fmt(m.dues) }}</td>
