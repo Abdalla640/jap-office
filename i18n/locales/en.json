@@ -105,7 +105,14 @@
     "tab_docs": "Documents",
     "tab_leaves": "Leaves",
     "tab_pay": "Payroll",
-    "tab_letters": "Letters"
+    "tab_letters": "Letters",
+    "tab_time": "Timeline",
+    "tl_title": "Employee timeline",
+    "tl_join": "Joined",
+    "tl_doc": "Document updated",
+    "tl_leave": "Leave",
+    "tl_letter": "Letter",
+    "tl_salary": "Salary change"
   },
   "lang": "العربية",
   "internal": "Internal system · management only",

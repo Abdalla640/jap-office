@@ -106,7 +106,14 @@
     "tab_docs": "وثائق",
     "tab_leaves": "إجازات",
     "tab_pay": "راتب",
-    "tab_letters": "خطابات"
+    "tab_letters": "خطابات",
+    "tab_time": "السجل الزمني",
+    "tl_title": "السجل الزمني للموظف",
+    "tl_join": "بداية العمل",
+    "tl_doc": "تحديث وثيقة",
+    "tl_leave": "إجازة",
+    "tl_letter": "خطاب",
+    "tl_salary": "تعديل الراتب"
   },
   "lang": "English",
   "internal": "نظام داخلي · للإدارة فقط",

@@ -40,7 +40,7 @@ const dates = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'date_of_
 // Design variants (user picks, Dec 9 2026): ?d=1 classic / 2 modern / 3 compact
 const d = String(route.query.d || '1')
 // Employee file tabs (his Dec 9 approval: بيانات / وثائق / إجازات / راتب / خطابات instead of one long page)
-const tab = ref(['data', 'docs', 'leaves', 'pay', 'letters'].includes(String(route.query.tab)) ? String(route.query.tab) : 'data')
+const tab = ref(['data', 'docs', 'leaves', 'pay', 'letters', 'time'].includes(String(route.query.tab)) ? String(route.query.tab) : 'data')
 const expCls = (v: any) => { if (!v) return ''; const days = Math.floor((new Date(String(v).slice(0, 10)).getTime() - Date.now()) / 86400000); return days < 0 ? 'ex' : days <= 60 ? 'soon' : 'ok' }
 const expFields = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry']
 const grpJob = ['job_title', 'job_title_ar', 'join_date', 'total_salary', 'basic_salary']
@@ -54,6 +54,18 @@ import { LEAVE_ALLOWANCE, usedPaid } from '../../../shared/leave'
 import { typeLabel } from '../../../shared/letters'
 const aprLabel = (a: string) => a ? (({ submitted: locale.value === 'ar' ? 'بانتظار المدير' : 'Awaiting manager', returned: locale.value === 'ar' ? 'مرجع للتعديل' : 'Returned', rejected: locale.value === 'ar' ? 'مرفوض' : 'Rejected', cancelled: locale.value === 'ar' ? 'ملغى' : 'Cancelled' } as any)[a] || a) : ''
 const leaveBal = computed(() => LEAVE_ALLOWANCE - usedPaid((data.value?.leaves || []) as any))
+// Employee timeline (his Dec 9 approval: hiring, renewals, leaves, letters with dates)
+const timeline = computed(() => {
+  const ev: { date: string; icon: string; text: string }[] = []
+  const d = data.value as any; if (!d) return ev
+  const ar = locale.value === 'ar'
+  if (d.join_date) ev.push({ date: String(d.join_date).slice(0, 10), icon: 'i-lucide-briefcase', text: t('emp.tl_join') })
+  for (const k of Object.keys(docMap.value)) ev.push({ date: docMap.value[k].slice(0, 10), icon: 'i-lucide-file-badge', text: t('emp.tl_doc') + ': ' + t('doc.' + k) })
+  for (const l of (d.leaves || [])) ev.push({ date: String(l.start_date).slice(0, 10), icon: 'i-lucide-calendar-days', text: t('emp.tl_leave') + ': ' + l.ltype + ' (' + String(l.start_date).slice(0, 10) + ' - ' + String(l.end_date).slice(0, 10) + ')' })
+  for (const l of (d.letters || [])) ev.push({ date: String(l.issued_at || '').slice(0, 10), icon: 'i-lucide-file-text', text: t('emp.tl_letter') + ': ' + (ar ? typeLabel(l.type, 'ar') : l.type) + ' ' + (l.ref_no || ('#' + l.id)) })
+  for (const h of (d.salary_history || [])) ev.push({ date: String(h.effective_from).slice(0, 10), icon: 'i-lucide-banknote', text: t('emp.tl_salary') + ': ' + h.total_salary + (h.reason ? ' - ' + h.reason : '') })
+  return ev.filter(e => e.date).sort((a, b) => b.date.localeCompare(a.date))
+})
 const notesVal = ref(''); const notesMsg = ref('')
 watchEffect(() => { notesVal.value = String((data.value as any)?.notes || '') })
 async function saveNotes() { notesMsg.value = ''; try { await $fetch(`/api/employees/${route.params.fileNo}`, { method: 'PUT' as any, body: { ...(data.value as any), notes: notesVal.value } }); notesMsg.value = '✓' } catch { notesMsg.value = t('form.error') } }
@@ -114,7 +126,7 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
       </div></div>
     <div class="exps" data-testid="exp-chips"><div v-for="k in expFields" :key="k" class="exp" :class="expCls(data[k])"><div class="l">{{ t('f.' + k) }}</div><div class="v" dir="ltr">{{ val(k) }}</div></div></div>
     <div v-if="d === '4'" class="etabs" data-testid="etabs">
-      <button v-for="tb in ['data', 'docs', 'leaves', 'pay', 'letters']" :key="tb" class="etab" :class="{ on: tab === tb }" :data-testid="'tab-' + tb" @click="tab = tb">{{ t('emp.tab_' + tb) }}</button>
+      <button v-for="tb in ['data', 'docs', 'leaves', 'pay', 'letters', 'time']" :key="tb" class="etab" :class="{ on: tab === tb }" :data-testid="'tab-' + tb" @click="tab = tb">{{ t('emp.tab_' + tb) }}</button>
     </div>
     <template v-if="d === '4'">
     <div v-show="tab === 'docs'">
@@ -195,6 +207,14 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
     <details class="card d4sec" open data-testid="emp-emails"><summary><b>{{ t('emp.emailsTitle') }}</b><span class="d4arr">▾</span></summary>
       <table v-if="(data.emails || []).length" style="margin-top:8px"><tbody><tr v-for="(e, i) in data.emails" :key="i" data-testid="email-row"><td dir="ltr">{{ String(e.at || '').slice(0, 16) }}</td><td dir="ltr">{{ e.to_addr }}</td><td>{{ e.subject }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="emails-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رسائل مرسلة' : 'No emails sent' }}</div>
+    </details>
+    </div>
+    <div v-show="tab === 'time'">
+    <details class="card d4sec" open data-testid="emp-timeline"><summary><b>{{ t('emp.tl_title') }}</b><span class="d4arr">▾</span></summary>
+      <div v-if="timeline.length" class="tl4" style="margin-top:8px">
+        <div v-for="(e, i) in timeline" :key="i" class="tl4row" data-testid="tl-row"><UIcon :name="e.icon" class="ic" /><span class="tl4d" dir="ltr">{{ fmtD(e.date) }}</span><span class="tl4t">{{ e.text }}</span></div>
+      </div>
+      <div v-else class="sub" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد أحداث' : 'No events yet' }}</div>
     </details>
     </div>
     <div v-show="tab === 'data'">
