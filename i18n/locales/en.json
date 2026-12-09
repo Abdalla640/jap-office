@@ -467,6 +467,7 @@
   },
   "tbl": {
     "cols": "Columns",
-    "reset": "Reset"
+    "reset": "Reset",
+    "print": "Print"
   }
 }

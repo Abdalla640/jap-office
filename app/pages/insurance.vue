@@ -13,6 +13,15 @@ const colDefs = computed(() => [
   { key: 'card', label: t('rep.insCard') }, { key: 'members', label: t('rep.insMembers') }])
 const tp = useTablePrefs('insurance', colDefs.value)
 const colLabel = (k: string) => colDefs.value.find(c => c.key === k)?.label || k
+// Plain table print (his Dec 9: exactly the visible columns, no letterhead)
+const printTable = useTablePrint()
+const cellText = (k: string, r: any): string => {
+  if (k === 'file') return r.file_no
+  if (k === 'emp') return nm(r)
+  if (k === 'card') return r.card_at ? '✓' : t('rep.noCard')
+  return String((r.members || []).length)
+}
+function printIns() { printTable({ title: t('nav.insurance'), headers: tp.visibleCols.value.map(colLabel), rows: (data.value || []).map((r: any) => tp.visibleCols.value.map(k => cellText(k, r))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
 let rz: { key: string; x: number; w: number } | null = null
 function rzStart(e: MouseEvent, k: string) { const th = (e.target as HTMLElement).closest('th'); if (!th) return; rz = { key: k, x: e.clientX, w: th.getBoundingClientRect().width }; e.preventDefault(); e.stopPropagation() }
 onMounted(() => {
@@ -41,7 +50,7 @@ async function delMember(m: any) {
 <template>
   <div>
     <div class="top"><div><h1><UIcon name="i-lucide-heart-pulse" class="ic" />{{ t('nav.insurance') }}</h1></div></div>
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><TableCols :cols="colDefs" :tp="tp" /><input v-model="q" class="search" data-testid="ins-search" :placeholder="t('emp.search')" style="margin-bottom:0" @input="search"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printIns"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><input v-model="q" class="search" data-testid="ins-search" :placeholder="t('emp.search')" style="margin-bottom:0" @input="search"></div>
     <div class="card"><div class="tw"><table class="emp" :class="{ upref: tp.hasCustom.value }">
       <tr><th v-for="k in tp.visibleCols.value" :key="k" :style="tp.widthOf(k) ? { width: tp.widthOf(k) + 'px' } : {}">{{ colLabel(k) }}<span class="colrz" @mousedown="rzStart($event, k)" @click.stop /></th></tr>
       <template v-for="r in data" :key="r.file_no">

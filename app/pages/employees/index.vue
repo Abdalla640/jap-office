@@ -27,6 +27,20 @@ const colDefs = computed(() => [
   { key: 'nearest', label: t('emp.nearest') }, { key: 'docs', label: t('emp.docs') }, { key: 'status', label: t('emp.status') }])
 const tp = useTablePrefs('employees', colDefs.value)
 const colLabel = (k: string) => colDefs.value.find(c => c.key === k)?.label || k
+// Plain table print (his Dec 9: exactly the visible columns, no letterhead)
+const printTable = useTablePrint()
+const cellText = (k: string, r: any, ri: number): string => {
+  if (k === 'serial') return String((page.value - 1) * per.value + ri + 1)
+  if (k === 'name') return nm(r)
+  if (k === 'file') return r.file_no
+  if (k === 'job') return r.job_title || ''
+  if (k === 'place') return (locale.value === 'ar' ? r.work_place_ar : r.work_place_en) || ''
+  if (k === 'nationality') return r.nationality || ''
+  if (k === 'nearest') return fmt(near(r))
+  if (k === 'docs') return t('docs.' + docs(r))
+  return t('emp.' + r.status)
+}
+function printEmps() { printTable({ title: t('emp.title'), headers: tp.visibleCols.value.map(colLabel), rows: (data.value?.rows || []).map((r: any, i: number) => tp.visibleCols.value.map(k => cellText(k, r, i))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
 let rz: { key: string; x: number; w: number } | null = null
 function rzStart(e: MouseEvent, k: string) { const th = (e.target as HTMLElement).closest('th'); if (!th) return; rz = { key: k, x: e.clientX, w: th.getBoundingClientRect().width }; e.preventDefault(); e.stopPropagation() }
 onMounted(() => {
@@ -38,7 +52,7 @@ onMounted(() => {
 <template>
   <div :class="'elv elv' + d">
     <div class="top"><div><h1><UIcon name="i-lucide-users" class="ic" />{{ t('emp.title') }}</h1><div class="sub" data-testid="total">{{ t('emp.total') }}: {{ data?.total }}</div></div>
-      <div class="row"><TableCols :cols="colDefs" :tp="tp" /><a class="btn o" href="/api/employees/export" data-testid="export-xlsx"><UIcon name="i-lucide-file-spreadsheet" class="ic" />{{ t('emp.export') }}</a><button v-if="me?.role === 'office'" class="btn" data-testid="new-emp" @click="showForm = true"><UIcon name="i-lucide-user-plus" class="ic" />{{ t('form.newbtn') }}</button><input v-model="qd" class="search" :placeholder="t('emp.search')" data-testid="search" autocomplete="off"></div></div>
+      <div class="row"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printEmps"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><a class="btn o" href="/api/employees/export" data-testid="export-xlsx"><UIcon name="i-lucide-file-spreadsheet" class="ic" />{{ t('emp.export') }}</a><button v-if="me?.role === 'office'" class="btn" data-testid="new-emp" @click="showForm = true"><UIcon name="i-lucide-user-plus" class="ic" />{{ t('form.newbtn') }}</button><input v-model="qd" class="search" :placeholder="t('emp.search')" data-testid="search" autocomplete="off"></div></div>
     <div v-if="exp" class="chips"><span class="chip on" data-testid="exp-filter" @click="exp = ''">{{ t('emp.filter') }}: {{ t('dash.' + (exp === 'expired' ? 'expired' : 'expiring' + exp)) }} ✕</span></div>
     <div class="chips"><span v-for="c in chips" :key="c[0]" class="chip" :class="{ on: status === c[0] }" :data-testid="'chip-' + (c[0] || 'all')" @click="status = c[0] ?? ''">{{ t('emp.' + c[1]) }}</span></div>
     <div v-if="d === '2'" class="ecards"><div v-for="r in data?.rows" :key="r.file_no" class="ecard" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">

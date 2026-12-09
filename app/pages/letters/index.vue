@@ -38,6 +38,19 @@ const colDefs = computed(() => [
 const tp = useTablePrefs(tableKey, colDefs.value)
 const colLabel = (k: string) => colDefs.value.find(c => c.key === k)?.label || k
 const mhideKeys = ['serial', 'file', 'date']
+// Plain table print (his Dec 9: exactly the visible columns, no letterhead)
+const printTable = useTablePrint()
+const aprTxt: any = { submitted: locale.value === 'ar' ? 'بانتظار المدير' : 'Awaiting manager', returned: locale.value === 'ar' ? 'مرجع للتعديل' : 'Returned', rejected: locale.value === 'ar' ? 'مرفوض' : 'Rejected', cancelled: locale.value === 'ar' ? 'ملغى' : 'Cancelled' }
+const cellText = (k: string, r: any, ri: number): string => {
+  if (k === 'serial') return String((page.value - 1) * per.value + ri + 1)
+  if (k === 'ref') return r.ref_no || t('letters.noref')
+  if (k === 'type') return typeLabel(r.type, locale.value)
+  if (k === 'emp') return r.employee_name || ''
+  if (k === 'file') return r.employee_file_no || ''
+  if (k === 'date') return fmt(r.issued_at || r.created_at)
+  return t('letters.st_' + r.status) + (r.approval && r.status === 'draft' ? ' - ' + (aprTxt[r.approval] || '') : '')
+}
+function printRows() { printTable({ title: t(req ? 'nav.requests' : 'nav.letters'), headers: tp.visibleCols.value.map(colLabel), rows: (data.value?.rows || []).map((r: any, i: number) => tp.visibleCols.value.map(k => cellText(k, r, i))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
 let rz: { key: string; x: number; w: number } | null = null
 function rzStart(e: MouseEvent, k: string) { const th = (e.target as HTMLElement).closest('th'); if (!th) return; rz = { key: k, x: e.clientX, w: th.getBoundingClientRect().width }; e.preventDefault(); e.stopPropagation() }
 onMounted(() => {
@@ -49,7 +62,7 @@ onMounted(() => {
 <template>
   <div>
     <div class="top"><div><h1><UIcon name="i-lucide-file-text" class="ic" />{{ t(req ? 'nav.requests' : 'nav.letters') }}</h1><div class="sub" data-testid="total">{{ t('emp.total') }}: {{ data?.total }}</div></div>
-      <div class="row"><TableCols :cols="colDefs" :tp="tp" /><button v-if="req && me?.role === 'office' && sel.size" class="btn o" data-testid="del-selected" :disabled="bulkBusy" @click="delSelected">{{ t('letters.delSelected', { n: sel.size }) }}</button><NuxtLink v-if="me?.role === 'office'" :to="localePath(base + '/new')" class="btn" data-testid="new-letter"><UIcon name="i-lucide-file-plus" class="ic" />{{ req ? t('requests.new') : t('letters.new') }}</NuxtLink><input v-model="qd" class="search" :placeholder="t('letters.search')" data-testid="search" autocomplete="off"></div></div>
+      <div class="row"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printRows"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><button v-if="req && me?.role === 'office' && sel.size" class="btn o" data-testid="del-selected" :disabled="bulkBusy" @click="delSelected">{{ t('letters.delSelected', { n: sel.size }) }}</button><NuxtLink v-if="me?.role === 'office'" :to="localePath(base + '/new')" class="btn" data-testid="new-letter"><UIcon name="i-lucide-file-plus" class="ic" />{{ req ? t('requests.new') : t('letters.new') }}</NuxtLink><input v-model="qd" class="search" :placeholder="t('letters.search')" data-testid="search" autocomplete="off"></div></div>
     <div v-if="req" class="chips"><span class="chip" :class="{ on: apr === 'submitted' }" data-testid="chip-awaiting" @click="apr = apr === 'submitted' ? '' : 'submitted'">{{ locale === 'ar' ? 'بانتظار المدير' : 'Awaiting manager' }}</span><span class="chip" :class="{ on: apr === 'returned' }" data-testid="chip-returned" @click="apr = apr === 'returned' ? '' : 'returned'">{{ locale === 'ar' ? 'مرجعة للتعديل' : 'Returned' }}</span></div>
     <div class="chips"><span v-for="s in ['', 'draft', 'issued', 'voided']" :key="s" class="chip" :class="{ on: status === s }" :data-testid="'chip-' + (s || 'all')" @click="status = s">{{ t(s ? 'letters.st_' + s : 'emp.all') }}</span>
       <select v-model="type" class="search" style="width:auto" data-testid="type-filter"><option value="">{{ t('letters.alltypes') }}</option><option v-for="x in typesList" :key="x.value" :value="x.value">{{ typeLabel(x.value, locale) }}</option></select></div>

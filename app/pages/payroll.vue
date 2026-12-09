@@ -81,6 +81,16 @@ const archDefs = computed(() => [
   { key: 'row', label: t('pay.srcRow') }, { key: 'id', label: t('pay.srcId') }, { key: 'name', label: t('pay.srcName') },
   { key: 'amount', label: t('pay.srcAmount') }, { key: 'remark', label: t('pay.srcRemark') }])
 const archTp = mkPrefs('payroll_arch', archDefs.value)
+// Plain table print (his Dec 9: exactly the visible columns, no letterhead)
+const printTable = useTablePrint()
+const curCell = (k: string, r: any): string => {
+  if (k === 'emp') return nm(r)
+  if (k === 'channel') return chName(r.channel)
+  if (k === 'amount') return fmt(r.amount)
+  if (k === 'days') return String(r.days || '')
+  return r.remark || ''
+}
+function printCur() { printTable({ title: t('nav.payroll') + ' ' + month.value, headers: curTp.tp.visibleCols.value.map(curTp.label), rows: rowsShown.value.map((r: any) => curTp.tp.visibleCols.value.map(k => curCell(k, r))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
 </script>
 <template>
   <div>
@@ -126,7 +136,7 @@ const archTp = mkPrefs('payroll_arch', archDefs.value)
         <div class="card kpi ok" data-testid="kpi-all"><span>{{ t('pay.total') }}</span><b>{{ fmt(cur?.totals?.all) }}</b><span>{{ cur?.rows?.length || 0 }} {{ t('pay.lines') }}</span></div>
       </div>
       <div class="row" style="margin-bottom:12px"><span v-for="c in ['all', 'bank', 'prepay', 'cash']" :key="c" class="chip" :class="{ on: chFilter === c }" :data-testid="'chip-' + c" @click="chFilter = c">{{ c === 'all' ? t('emp.all') : chName(c) }}</span></div>
-      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="curDefs" :tp="curTp.tp" /></div><div class="tw"><table class="emp" :class="{ upref: curTp.tp.hasCustom.value }">
+      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="curDefs" :tp="curTp.tp" /><button class="btn o" data-testid="tbl-print" @click="printCur"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button></div><div class="tw"><table class="emp" :class="{ upref: curTp.tp.hasCustom.value }">
         <tr><th v-for="k in curTp.tp.visibleCols.value" :key="k" :style="curTp.tp.widthOf(k) ? { width: curTp.tp.widthOf(k) + 'px' } : {}">{{ curTp.label(k) }}<span class="colrz" @mousedown="curTp.rzStart($event, k)" @click.stop /></th><th v-if="canEdit"></th></tr>
         <tr v-for="r in rowsShown" :key="r.id" data-testid="pay-row">
           <td v-for="k in curTp.tp.visibleCols.value" :key="k" :data-label="curTp.label(k)" :dir="k === 'amount' ? 'ltr' : undefined"><template v-if="k === 'emp'">{{ nm(r) }}<div class="sub" dir="ltr">{{ r.employee_id }}<span v-if="/^T/i.test(r.employee_id || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></div></template><template v-else-if="k === 'channel'">{{ chName(r.channel) }}</template><template v-else-if="k === 'amount'">{{ fmt(r.amount) }}</template><template v-else-if="k === 'days'">{{ r.days }}</template><template v-else>{{ r.remark }}</template></td>
