@@ -81,6 +81,26 @@ let skip = false
 watch(empQ, v => { if (skip) { skip = false; return } clearTimeout(tm); picked.value = null; emp.value = ''; tm = setTimeout(async () => { hits.value = v.length ? await $fetch<any[]>('/api/employees/pick', { query: { q: v, type: type.value } }) : [] }, 250) })
 function pick(h: any) { skip = true; picked.value = h; gender.value = h.gender === 'f' || h.gender === 'm' ? h.gender : ''; emp.value = h.file_no; empQ.value = `${h.file_no} - ${locale.value === 'ar' && h.name_ar ? h.name_ar : h.name_en}`; hits.value = [] }
 const expired = computed(() => !!picked.value && isAddr(type.value) && picked.value.passport_expiry && String(picked.value.passport_expiry).slice(0, 10) < new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' }))
+const step = computed(() => {
+  if (!type.value) return 1
+  if (isPaper(type.value)) {
+    const x: any = P[pkey.value]
+    const ok = (pkey.value === 'semi' && (x.c.trim() || x.cen.trim())) || (pkey.value === 'daily' && x.co.trim()) || ((pkey.value === 'visa' || pkey.value === 'covid') && x.rows.some((r: any) => String(r.n).trim()))
+    return ok ? 3 : 2
+  }
+  if (isFree(type.value)) return free.name && (!isFreeSalary(type.value) || free.salary) ? 3 : 2
+  if (type.value === 'leave' || type.value === 'eos' || isAddr(type.value) || isForm(type.value)) return emp.value ? 3 : 2
+  return 3
+})
+const pvRows = computed<[string, string][]>(() => {
+  const rows: [string, string][] = []
+  if (picked.value) rows.push([t('emp.emp'), empQ.value])
+  if (isFree(type.value) && free.name) rows.push([locale.value === 'ar' ? 'الاسم' : 'Name', free.name])
+  if (isAddr(type.value) && addressee.value) { const a = ADDRESSEES.find(x => x.key === addressee.value); rows.push([t('letters.addressee'), other.value && ['bank', 'embassy', 'other'].includes(addressee.value) ? other.value : (a ? (locale.value === 'ar' ? a.ar : a.en) : '')]) }
+  if (isForm(type.value)) for (const f of ffields.value) if (extra[f.key]) rows.push([locale.value === 'ar' ? f.ar : f.en, String(extra[f.key])])
+  if (isPaper(type.value)) { const x: any = P[pkey.value]; if (pkey.value === 'semi' && (x.c || x.cen)) rows.push([locale.value === 'ar' ? 'الشركة' : 'Company', x.c || x.cen]); if (pkey.value === 'daily' && x.co) rows.push([locale.value === 'ar' ? 'الشركة' : 'Company', x.co]); if (x.rows) { const ns = x.rows.filter((r: any) => String(r.n).trim()).map((r: any) => r.n); if (ns.length) rows.push([locale.value === 'ar' ? 'الأسماء' : 'Names', ns.join('، ')]) } }
+  return rows
+})
 async function go() {
   if (isPaper(type.value)) return goPaper()
   err.value = ''
@@ -101,7 +121,8 @@ async function go() {
   <div>
     <div class="top"><div><h1><UIcon name="i-lucide-file-plus" class="ic" />{{ t('letters.new') }}</h1></div><NuxtLink :to="localePath(base)" class="btn o">{{ t('letters.back') }}</NuxtLink></div>
     <div v-if="me && me.role !== 'office'" class="card" data-testid="ro">{{ t('letters.officeOnly') }}</div>
-    <div v-else class="card nl">
+    <div v-else class="nlwrap"><div class="card nl">
+      <div class="steps" data-testid="steps"><div class="step" :class="{ on: step === 1, done: step > 1 }" data-testid="step1"><i>1</i>{{ t('letters.stepType') }}</div><div class="step" :class="{ on: step === 2, done: step > 2 }" data-testid="step2"><i>2</i>{{ t('letters.stepData') }}</div><div class="step" :class="{ on: step === 3, done: step > 3 }" data-testid="step3"><i>3</i>{{ t('letters.stepPreview') }}</div></div>
       <label>{{ t('letters.type') }}</label>
       <select v-model="type" data-testid="f-type"><option value="">—</option><option v-for="x in typesList" :key="x.value" :value="x.value">{{ typeLabel(x.value, locale) }}</option></select>
       <template v-if="isFree(type)">
@@ -198,6 +219,15 @@ async function go() {
         <label>{{ t('letters.newPp') }}</label><input v-model="newPp" data-testid="f-newpp" dir="ltr" autocomplete="off"></div>
       <div v-if="err" ref="errBox" class="err" data-testid="err">{{ err }}</div>
       <div class="row" style="margin-top:14px"><button class="btn" data-testid="create" :disabled="busy" @click="go">{{ t('letters.create') }}</button></div>
+    </div>
+    <div class="nlpv" data-testid="live-preview"><div class="nlpz"><div class="a4 nlp">
+      <img :src="'/api/letterhead/top'" class="lh" alt=""><img :src="'/api/letterhead/foot'" class="lf" alt="">
+      <div class="nlpbody">
+        <div class="nlpt" data-testid="pv-type">{{ type ? typeLabel(type, locale) : '&mdash;' }}</div>
+        <div v-for="(r, i) in pvRows" :key="i" class="nlpr" data-testid="pv-row"><span>{{ r[0] }}</span><b>{{ r[1] }}</b></div>
+        <div v-if="!pvRows.length" class="nlph" data-testid="pv-hint">{{ t('letters.pvHint') }}</div>
+      </div>
+    </div></div></div>
     </div>
   </div>
 </template>

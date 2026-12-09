@@ -231,7 +231,9 @@
     "wrongCurrent": "Current password is wrong",
     "confirmDisable": "Disable this user?",
     "confirmEnable": "Enable this user?",
-    "confirmReset": "Reset this user's password?"
+    "confirmReset": "Reset this user's password?",
+    "hrdocs": "HR documents",
+    "hrdocsSub": "Office-bound emails filed here instead of being sent"
   },
   "docs": {
     "expired": "Expired",
@@ -275,7 +277,12 @@
     "notFound": "Letter not found",
     "backList": "Back to letters",
     "delConfirmBulk": "Delete {n} selected requests? Each deletion is audit-logged. This removes the requests and their reference numbers.",
-    "delSelected": "Delete selected ({n})"
+    "delSelected": "Delete selected ({n})",
+    "pvFit": "Fit width",
+    "stepType": "Type",
+    "stepData": "Details",
+    "stepPreview": "Preview",
+    "pvHint": "The preview updates as you type"
   },
   "act": {
     "letterhead_save": "Letterhead image replaced",

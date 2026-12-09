@@ -22,7 +22,7 @@ useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')d
 const dark = ref(false)
 onMounted(() => { dark.value = localStorage.getItem('jap-dark') === '1' })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }
-const items = [['', 'dashboard', 'layout-dashboard'], ['/employees', 'employees', 'users'], ['/letters', 'letters', 'file-text'], ['/requests', 'requests', 'clipboard-list'], ['/eos', 'eos', 'calculator'], ['/payroll', 'payroll', 'banknote'], ['/papers', 'papers', 'files'], ['/insurance', 'insurance', 'heart-pulse'], ['/reports', 'reports', 'bar-chart-3'], ['/hr-documents', 'hrdocs', 'mail-x'], ['/settings', 'settings', 'settings'], ['/assistant', 'assistant', 'bot']]
+const items = [['', 'dashboard', 'layout-dashboard'], ['/employees', 'employees', 'users'], ['/letters', 'letters', 'file-text'], ['/requests', 'requests', 'clipboard-list'], ['/eos', 'eos', 'calculator'], ['/payroll', 'payroll', 'banknote'], ['/papers', 'papers', 'files'], ['/insurance', 'insurance', 'heart-pulse'], ['/reports', 'reports', 'bar-chart-3'], ['/settings', 'settings', 'settings'], ['/assistant', 'assistant', 'bot']]
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
 const open = ref(false)
 watch(() => route.fullPath, () => { open.value = false; nextTick(() => setTimeout(() => fitCells(document), 350)) })
@@ -40,7 +40,7 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
       <div class="navs"><NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-lucide-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink></div>
     </template>
     <div class="sp" />
-    <div class="side-foot"><div v-if="me" class="nav" style="cursor:pointer" @click="logout"><UIcon name="i-lucide-log-out" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
+    <div class="side-foot"><div v-if="me" class="nav" style="cursor:pointer" :data-tip="t('nav.logout')" @click="logout"><UIcon name="i-lucide-log-out" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
     <div class="user">{{ t('internal') }}</div>
     <div class="side-tools"><button class="icbtn" data-testid="sb-toggle" :data-tip="t('nav.collapse')" @click="sbToggle"><UIcon name="i-lucide-panel-left" class="ic" /></button><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :data-tip="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="font-toggle" :data-tip="t('font.label') + ': ' + fontName" @click="fntToggle"><UIcon name="i-lucide-type" class="ic" /></button><button class="icbtn" data-testid="dark-toggle" :data-tip="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div></div>
   </aside>

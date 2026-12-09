@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n(); const localePath = useLocalePath()
-const items = [['users', '/settings/users', 'user-cog'], ['password', '/settings/password', 'key-round'], ['audit', '/settings/audit', 'history'], ['templates', '/settings/templates', 'file-stack'], ['addressees', '/settings/addressees', 'building-2'], ['backup', '/settings/backup', 'database-backup'], ['health', '/settings/health', 'heart-pulse'], ['import', '/settings/import', 'file-up'], ['letterhead', '/settings/letterhead', 'image']]
+const items = [['users', '/settings/users', 'user-cog'], ['password', '/settings/password', 'key-round'], ['audit', '/settings/audit', 'history'], ['templates', '/settings/templates', 'file-stack'], ['addressees', '/settings/addressees', 'building-2'], ['backup', '/settings/backup', 'database-backup'], ['health', '/settings/health', 'heart-pulse'], ['import', '/settings/import', 'file-up'], ['letterhead', '/settings/letterhead', 'image'], ['hrdocs', '/settings/hr-documents', 'mail-x']]
 const { data: last, refresh } = await useFetch<any>('/api/undo', { headers: useRequestHeaders(['cookie']) })
 const { locale: lc } = useI18n(); const busy = ref(false)
 const what = (a: string) => ({ employee_update: lc.value === 'ar' ? 'تعديل موظف' : 'Employee edit', addressee_save: lc.value === 'ar' ? 'إضافة جهة' : 'Addressee added', addressee_delete: lc.value === 'ar' ? 'حذف جهة' : 'Addressee deleted' } as any)[a] || a
