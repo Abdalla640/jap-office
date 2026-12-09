@@ -1,6 +1,6 @@
 // AI assistant. Data questions are answered LOCALLY from the office database by the
 // intent matcher (real data never leaves the server). Questions no local intent covers
-// go to Gemini (free tier, his existing AI Studio key, no card) with ONLY the user's typed text -
+// go to Gemini 3.5 Flash (free tier, his existing AI Studio key, no card) with ONLY the user's typed text -
 // never database rows. Attachment OCR stays on-device (Tesseract.js).
 // Set NUXT_GEMINI_API_KEY on the host; without a key the assistant still answers all
 // data questions locally and shows the supported-questions help otherwise.
@@ -60,7 +60,7 @@ async function aiAnswer(msg: string): Promise<string | null> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 20000)
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       signal: ctrl.signal,
