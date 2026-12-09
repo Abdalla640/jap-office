@@ -1,6 +1,13 @@
 {
-  "assistant": { "trial": "Trial", "ph": "Type your question…", "send": "Send", "attach": "Attach a document" },
-  "font": { "label": "Font" },
+  "assistant": {
+    "trial": "Trial",
+    "ph": "Type your question…",
+    "send": "Send",
+    "attach": "Attach a document"
+  },
+  "font": {
+    "label": "Font"
+  },
   "app": "JAP Office",
   "login": {
     "title": "Internal sign-in",
@@ -470,16 +477,17 @@
     "notes": "Notes"
   },
   "bk": {
-    "weekly": "Monthly backup email",
-    "weeklySub": "On the 10th of each month, 13:00 Dubai time, to the office mailbox. Logged in the audit.",
+    "weekly": "Monthly backup",
+    "weeklySub": "On the 10th of each month 13:00 Dubai time. The backup email is filed in HR documents instead of being sent (sending is currently disabled).",
     "to": "To",
     "lastSent": "Last attempt",
     "nextDue": "Next due",
-    "sendNow": "Send now",
+    "sendNow": "Run now",
     "smtpOff": "Email sending is not configured yet on the server (SMTP) - attempts are logged, nothing is sent.",
     "smtpOn": "Email sending is configured.",
     "sentOk": "Sent",
-    "sentFail": "Not sent"
+    "sentFail": "Not sent",
+    "filed": "Filed to documents"
   },
   "tbl": {
     "cols": "Columns",

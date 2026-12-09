@@ -10,8 +10,8 @@ async function restore() { busy.value = true; err.value = ''; try { await $fetch
 const { data: bk, refresh: bkRefresh } = await useFetch<any>('/api/backup/email', { headers: useRequestHeaders(['cookie']) })
 const { data: me } = useNuxtData('me')
 const bkMsg = ref('')
-async function sendNow() { bkMsg.value = ''; const r: any = await $fetch('/api/backup/email', { method: 'POST' }); bkMsg.value = r.status === 'sent' ? t('bk.sentOk') : t('bk.sentFail'); await bkRefresh() }
-const fmtT = (s: string) => s ? new Date(s).toLocaleString('sv', { timeZone: 'Asia/Dubai' }).slice(0, 16) : ''
+async function sendNow() { bkMsg.value = ''; const r: any = await $fetch('/api/backup/email', { method: 'POST' }); bkMsg.value = r.status === 'sent' ? t('bk.sentOk') : r.status === 'filed' ? t('bk.filed') : t('bk.sentFail'); await bkRefresh() }
+const fmtT = (s: string) => { if (!s) return ''; const iso = String(s).replace(' ', 'T'); const d = new Date(/Z$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + '+04:00'); return d.toLocaleString('sv', { timeZone: 'Asia/Dubai' }).slice(0, 16) }
 const { t } = useI18n()
 </script>
 <template>
@@ -31,7 +31,7 @@ const { t } = useI18n()
       <div class="sub" style="margin-top:6px">{{ bk?.smtp ? t('bk.smtpOn') : t('bk.smtpOff') }}</div>
       <div class="dr" style="margin-top:8px"><div class="l">{{ t('bk.to') }}</div><div class="ltr" dir="ltr" data-testid="bk-to">{{ bk?.to }}</div></div>
       <div class="dr"><div class="l">{{ t('bk.nextDue') }}</div><div class="ltr" dir="ltr" data-testid="bk-due">{{ fmtT(bk?.nextDue) }}</div></div>
-      <div v-if="bk?.last" class="dr"><div class="l">{{ t('bk.lastSent') }}</div><div class="ltr" dir="ltr" data-testid="bk-last">{{ fmtT(bk.last.sent_at) }} · {{ bk.last.status === 'sent' ? t('bk.sentOk') : t('bk.sentFail') }}</div></div>
+      <div v-if="bk?.last" class="dr"><div class="l">{{ t('bk.lastSent') }}</div><div class="ltr" dir="ltr" data-testid="bk-last">{{ fmtT(bk.last.sent_at) }} · {{ bk.last.status === 'sent' ? t('bk.sentOk') : bk.last.status === 'filed' ? t('bk.filed') : t('bk.sentFail') }}</div></div>
       <button v-if="me?.role === 'office'" class="btn o" style="margin-top:8px" data-testid="bk-sendnow" @click="sendNow">{{ t('bk.sendNow') }}</button>
       <span v-if="bkMsg" class="sub" style="margin-inline-start:8px" data-testid="bk-sendmsg">{{ bkMsg }}</span></div>
   </div>
