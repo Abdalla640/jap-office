@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS letters (
   issued_at DATETIME NULL,
   voided_at DATETIME NULL,
   void_reason VARCHAR(200) NULL,
+  voided_by VARCHAR(100) NULL,
   approval VARCHAR(12) NULL,
   UNIQUE KEY uq_series_year_serial (series, year, serial),
   INDEX idx_letters_emp (employee_file_no),
@@ -268,16 +269,27 @@ CREATE TABLE IF NOT EXISTS hr_documents (
 CREATE TABLE IF NOT EXISTS payroll_snapshots (
   month VARCHAR(7) NOT NULL PRIMARY KEY,
   data MEDIUMTEXT NOT NULL,
+  reason VARCHAR(300) NULL,
   created_by INT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS payroll_month_state (
+  month VARCHAR(7) NOT NULL PRIMARY KEY,
+  bank_file_sent TINYINT(1) NOT NULL DEFAULT 0,
+  bank_file_sent_at DATETIME NULL,
+  bank_file_sent_by VARCHAR(100) NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS salary_history (
   id INT AUTO_INCREMENT PRIMARY KEY,
   file_no VARCHAR(20) NOT NULL,
+  prev_basic_salary DECIMAL(12,2) NULL,
+  prev_total_salary DECIMAL(12,2) NULL,
   basic_salary DECIMAL(12,2) NULL,
   total_salary DECIMAL(12,2) NULL,
   effective_from DATE NOT NULL,
   reason VARCHAR(300) NOT NULL DEFAULT '',
+  approved_by VARCHAR(100) NOT NULL DEFAULT '',
   created_by INT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_sh_emp (file_no)

@@ -18,12 +18,14 @@ export default defineEventHandler(async (event) => {
     if (salChanged) {
       const eff = String((body as any).salary_effective || '')
       const reason = String((body as any).salary_reason || '').trim()
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(eff) || !reason) { await conn.rollback(); throw createError({ statusCode: 422, statusMessage: 'salary_meta_required' }) }
+      const appr = String((body as any).salary_approved_by || '').trim()
+      // Effective date + reason + manager approver are all required (his Dec 9 14:21 approval).
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(eff) || !reason || !appr) { await conn.rollback(); throw createError({ statusCode: 422, statusMessage: 'salary_meta_required' }) }
       const [locked] = await conn.execute("SELECT 1 FROM payroll_current WHERE status='locked' AND month >= ? LIMIT 1", [eff.slice(0, 7)]) as any
       if (locked[0]) { await conn.rollback(); throw createError({ statusCode: 409, statusMessage: 'salary_closed_month' }) }
     }
     await conn.execute(`UPDATE employees SET ${upd.map(k => k + '=?').join(',')} WHERE file_no=?`, [...upd.map(k => (e as any)[k]), fileNo])
-    if (salChanged) await conn.execute('INSERT INTO salary_history (file_no,basic_salary,total_salary,effective_from,reason,created_by) VALUES (?,?,?,?,?,?)', [fileNo, (e as any).basic_salary, (e as any).total_salary, String((body as any).salary_effective).slice(0, 10), String((body as any).salary_reason).trim().slice(0, 300), u.id])
+    if (salChanged) await conn.execute('INSERT INTO salary_history (file_no,prev_basic_salary,prev_total_salary,basic_salary,total_salary,effective_from,reason,approved_by,created_by) VALUES (?,?,?,?,?,?,?,?,?)', [fileNo, old[0].basic_salary, old[0].total_salary, (e as any).basic_salary, (e as any).total_salary, String((body as any).salary_effective).slice(0, 10), String((body as any).salary_reason).trim().slice(0, 300), String((body as any).salary_approved_by).trim().slice(0, 100), u.id])
     if (changed.length) await conn.execute('INSERT INTO undo_log (user_id,action,entity_id,label,before_json) VALUES (?,?,?,?,?)', [u.id, 'employee_update', fileNo, changed.join(','), JSON.stringify(Object.fromEntries(changed.map(k => [k, old[0][k] ?? null])))])
     await audit(conn, u.id, 'employee_update', 'employee', fileNo, changed.join(','))
     await conn.commit()

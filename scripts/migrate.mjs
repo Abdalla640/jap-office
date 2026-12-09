@@ -162,6 +162,22 @@ await c.query('CREATE TABLE IF NOT EXISTS migrate_marks (name VARCHAR(80) PRIMAR
     done.push(`salary_history_seed (${r.affectedRows || 0} inserted, total ${before[0].n} -> ${after[0].n})`)
   }
 }
+// Batch 42L (Muse 3-point integration, approved by him 2026-12-09):
+// 1) letters.voided_by — who voided (voided_at/void_reason already existed)
+await step('letters_voided_by', async () => await hasCol('letters', 'voided_by'), "ALTER TABLE letters ADD COLUMN voided_by VARCHAR(100) NULL AFTER void_reason")
+// 2) payroll month state (bank-file-sent guard) + reopen reason on snapshots
+await step('payroll_month_state', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'payroll_month_state']))[0].length > 0, `CREATE TABLE payroll_month_state (
+  month VARCHAR(7) NOT NULL PRIMARY KEY,
+  bank_file_sent TINYINT(1) NOT NULL DEFAULT 0,
+  bank_file_sent_at DATETIME NULL,
+  bank_file_sent_by VARCHAR(100) NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+)`)
+await step('payroll_snapshots_reason', async () => await hasCol('payroll_snapshots', 'reason'), "ALTER TABLE payroll_snapshots ADD COLUMN reason VARCHAR(300) NULL AFTER data")
+// 3) salary_history: before-values + approver on every change row
+await step('salary_history_prev_basic', async () => await hasCol('salary_history', 'prev_basic_salary'), "ALTER TABLE salary_history ADD COLUMN prev_basic_salary DECIMAL(12,2) NULL AFTER file_no")
+await step('salary_history_prev_total', async () => await hasCol('salary_history', 'prev_total_salary'), "ALTER TABLE salary_history ADD COLUMN prev_total_salary DECIMAL(12,2) NULL AFTER prev_basic_salary")
+await step('salary_history_approved_by', async () => await hasCol('salary_history', 'approved_by'), "ALTER TABLE salary_history ADD COLUMN approved_by VARCHAR(100) NOT NULL DEFAULT '' AFTER reason")
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}

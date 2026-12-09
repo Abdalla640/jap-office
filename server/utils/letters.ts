@@ -26,7 +26,7 @@ export async function nextRef(conn: any, year: number, series: 'OUT' | 'IN' = 'O
   const [[r]] = await conn.query('SELECT last_no FROM letter_counters WHERE series=? AND year=?', [series, year]) as any
   return { serial: Number(r.last_no), ref: refText(year, mmdd, Number(r.last_no), series) }
 }
-export const LETTER_COLS = 'id,ref_no,year,serial,type,lang,employee_file_no,employee_name,addressee,addressee_other,body_html,body_dir,edited_manually,detail,lh_top,lh_foot,status,created_by,created_at,issued_at,voided_at,void_reason,approval'
+export const LETTER_COLS = 'id,ref_no,year,serial,type,lang,employee_file_no,employee_name,addressee,addressee_other,body_html,body_dir,edited_manually,detail,lh_top,lh_foot,status,created_by,created_at,issued_at,voided_at,void_reason,voided_by,approval'
 // Full A4 HTML for the PDF (Chromium print). Absolute assets are inlined.
 export function pdfHtml(l: any, qr: string | null, top: string, foot: string, stamp = '') {
   const ref = l.ref_no || ''

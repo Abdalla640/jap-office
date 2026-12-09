@@ -160,7 +160,8 @@
     "phone_dubai": "Phone (Dubai)",
     "phone_home": "Phone (home)",
     "salary_effective": "Effective from",
-    "salary_reason": "Reason for the change"
+    "salary_reason": "Reason for the change",
+    "salary_approved_by": "Approved by (manager)"
   },
   "date": {
     "format": "Use DD/MM/YYYY",
@@ -451,6 +452,8 @@
     "payroll": "Payroll",
     "dues": "Dues",
     "unlockMgr": "Only the manager can reopen a locked month",
+    "reopenReason": "Reason for reopening (required)",
+    "reopenBankSent": "Cannot reopen: the bank file for this month was already downloaded",
     "fill": "Fill from employee files",
     "fillDone": "{n} rows added from employee files",
     "fillConfirm": "Fill this month's draft from the employee files (current salary + bank)?",
