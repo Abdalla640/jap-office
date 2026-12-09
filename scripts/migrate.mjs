@@ -5,6 +5,7 @@ import mysql from 'mysql2/promise'
 import fs from 'node:fs'
 const env = process.env
 const c = await mysql.createConnection({ host: env.DB_HOST || '127.0.0.1', port: +(env.DB_PORT || 3306), user: env.DB_USER || 'jap', password: env.DB_PASSWORD || '', database: env.DB_NAME || 'jap' })
+await c.query("SET time_zone = '+04:00'")
 const db = env.DB_NAME || 'jap'
 const hasCol = async (t, col) => (await c.query('SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name=? AND column_name=?', [db, t, col]))[0].length > 0
 const hasIdx = async (t, idx) => (await c.query('SELECT 1 FROM information_schema.statistics WHERE table_schema=? AND table_name=? AND index_name=?', [db, t, idx]))[0].length > 0
@@ -133,6 +134,22 @@ await c.query('CREATE TABLE IF NOT EXISTS migrate_marks (name VARCHAR(80) PRIMAR
     }
     await c.query("INSERT INTO migrate_marks (name) VALUES ('tz_shift_dubai_20261209')")
     done.push(`tz_shift_dubai (${total} values)`)
+  }
+}
+// One-time salary-history seed: every employee without any history row gets an 'initial' row with the
+// current basic/total, effective from the joining date. Runs exactly once (migrate_marks marker).
+// Host: take a DB snapshot before deploying a build that includes this step, and compare the
+// salary_history count before/after (the migrate line prints both).
+{
+  const [m] = await c.query("SELECT 1 FROM migrate_marks WHERE name='salary_history_seed_20261209'")
+  if (!m.length) {
+    const [before] = await c.query('SELECT COUNT(*) n FROM salary_history')
+    const [r] = await c.query(`INSERT INTO salary_history (file_no, basic_salary, total_salary, effective_from, reason)
+      SELECT e.file_no, e.basic_salary, e.total_salary, e.join_date, 'initial' FROM employees e
+      WHERE e.join_date IS NOT NULL AND NOT EXISTS (SELECT 1 FROM salary_history s WHERE s.file_no = e.file_no)`)
+    const [after] = await c.query('SELECT COUNT(*) n FROM salary_history')
+    await c.query("INSERT INTO migrate_marks (name) VALUES ('salary_history_seed_20261209')")
+    done.push(`salary_history_seed (${r.affectedRows || 0} inserted, total ${before[0].n} -> ${after[0].n})`)
   }
 }
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')

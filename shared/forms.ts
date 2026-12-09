@@ -32,7 +32,7 @@ const SP: Record<FormType, { tm: number, tbm: number, h: number, bh: number, sm:
 export function formCss(pre: string) {
   let c = `${pre} .ftt{text-align:center;margin:0;font-family:Calibri,Carlito,Arial,sans-serif}${pre} .ftt .a{font-size:13pt}${pre} .ftt .e{font-size:9.5pt}`
   c += `${pre} table.fx{width:88%;border-collapse:collapse;font-family:Calibri,Carlito,Arial,sans-serif;table-layout:fixed;margin-left:auto;margin-right:auto}${pre} table.fx td{border:1px solid #000;text-align:center;vertical-align:middle;font-weight:bold;padding:0 1.5mm}${pre} table.fx td.fv{width:84%}${pre} table.fx td.fl{width:16%;font-size:7.5pt}${pre} table.fx td>p{margin:0}${pre} table.fx tr.big td.fv{font-size:15pt}`
-  c += `${pre} .hl{background-color:#c9c9c9}${pre} p.fsig{position:relative;isolation:isolate;height:52mm;width:61mm;margin-left:0;margin-right:auto;text-align:center;padding-left:29mm;font:bold 10.5pt/8mm Calibri,Carlito,Arial,sans-serif;padding-top:9mm;box-sizing:border-box}${pre} p.fsig .fdate{display:inline-block;margin-top:9mm}${pre} p.fsig img.stamp{position:absolute;left:30mm;top:-6mm;width:30mm;opacity:.6;z-index:-1;pointer-events:none}`
+  c += `${pre} .hl{background-color:#c9c9c9}${pre} p.fsig{position:relative;isolation:isolate;height:52mm;width:61mm;margin-left:0;margin-right:auto;text-align:center;padding-left:29mm;font:bold 10.5pt/8mm Calibri,Carlito,Arial,sans-serif;padding-top:9mm;box-sizing:border-box}${pre} p.fsig .fdate{display:inline-block;margin-top:9mm}${pre} p.fsig img.stamp{position:absolute;left:5mm;top:2mm;width:30mm;opacity:.6;z-index:-1;pointer-events:none}`
   for (const [k, v] of Object.entries(SP)) {
     c += `${pre} .ftt.${k}.first{margin-top:${v.tm}mm}${pre} table.fx.${k}{margin-top:${v.tbm}mm}${pre} table.fx.${k} td.fv{padding:${v.pad};font-size:${v.fs}}${pre} table.fx.${k} tr{height:${v.h}mm}${pre} table.fx.${k} tr.big{height:${v.bh}mm}${pre} p.fsig.${k}{margin-top:${v.sm + 6}mm}`
   }
@@ -57,7 +57,9 @@ export function buildForm(t: FormType, e: any, X: Record<string, string>): strin
   if (t === 'return') return ftitle('اشعار عودة موظف', 'employee return', t) + ftab([[fn, 'ملف رقم', 'FILE NO'], [na || nm, 'الاسم', 'NAME', 1], [E(sh(X.start)), 'تاريخ السفر', 'START leave', 1], [ph, 'رقم الهاتف', 'PHONE NUMBER'], [E(sh(X.end)), 'تاريخ العودة', 'END DATE', 1], [E(X.workplace || ''), 'مكان العمل', 'Work place']], t) + fsign(t)
   if (t === 'leave') {
     const lt = X.ltype || 'annual', o = (on: boolean, l: string) => on ? `<strong>☑ ${l}</strong>` : `☐ ${l}`
+    const emg = lt === 'emergency'
     const u = (v?: string) => v ? `<strong>${E(v)}</strong>` : '________'
+    const destLine = (X.tk === '0' || emg) ? '' : `<p class="lv">Travel Destination: Dubai <span dir="rtl">/ دبي</span> ←→ ${u(X.dest)} <span dir="rtl">/ جهة السفر</span></p>`
     const sd = String(X.start || '').split('-'), ed = String(X.end || '').split('-'), now = dubaiToday().split('-').reverse()
     const dd = X.start && X.end ? Math.round((new Date(X.end).getTime() - new Date(X.start).getTime()) / 864e5) + 1 : 0
     const D = (a: string[], i: number, d: string) => a.length === 3 ? a[i] : d
@@ -68,9 +70,9 @@ export function buildForm(t: FormType, e: any, X: Record<string, string>): strin
       `<p class="lv g">Reason for requested leave: (please tick appropriate leave) <span class="fr" dir="rtl">سبب طلب الاجازة</span></p>` +
       `<p class="lv c">${o(lt === 'annual', 'Annual leave')} &nbsp;&nbsp;&nbsp; ${o(lt === 'sick', 'Sick leave')}<br>${o(lt === 'unpaid', 'Unpaid leave')} &nbsp;&nbsp;&nbsp; ${o(lt === 'emergency', 'Emergency')}</p>` +
       `<p class="lv">Other: ______<span dir="rtl">${lt === 'emergency' ? 'اجازة اضطرارية' : 'اجازة دورية'}</span>_______</p>` +
-      `<p class="lv">Travel Destination: Dubai <span dir="rtl">/ دبي</span> ←→ ${u(X.dest)} <span dir="rtl">/ جهة السفر</span></p>` +
+      destLine +
       `<p class="lv">Date Requested: From_${D(sd, 2, '__')}_/__${D(sd, 1, '__')}__/__${D(sd, 0, '____')}__TO__${D(ed, 2, '__')}__/__${D(ed, 1, '__')}__/___${D(ed, 0, '____')}___ (Total Days: ${dd ? `<strong>${dd}</strong>` : '__'})</p>` +
-      `<p class="lv">Leave salary required: ${o(X.adv === '1', 'Yes')} &nbsp;&nbsp;&nbsp; ${o(X.adv === '0', 'No')} &nbsp;/ Ticket &nbsp;Required: ${o(X.tk === '1', 'Yes')} ${o(X.tk === '0', 'No')}</p>` +
+      `<p class="lv">Leave salary required: ${o(X.adv === '1', 'Yes')} &nbsp;&nbsp;&nbsp; ${o(X.adv === '0', 'No')}${emg ? '' : ` &nbsp;/ Ticket &nbsp;Required: ${o(X.tk === '1', 'Yes')} ${o(X.tk === '0', 'No')}`}</p>` +
       `<p class="lv hr2">In charge Name and Signature: __________<span dir="rtl">${E(X.incharge || 'مكتب القصر')}</span>___________</p>` +
       `<p class="lv c"><strong>For office use</strong></p>` +
       `<p class="lv">Leave Salary: ________________ --------------- ____________________<span class="fr" dir="rtl">راتب مقدم</span></p>` +

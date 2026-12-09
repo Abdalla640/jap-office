@@ -11,6 +11,7 @@ if (process.argv.includes('--dry-run')) { // parse only: no DB, prints counts, n
   console.log('rows', recs.length, 'bad id', bad, 'duplicate ids', ids.length - new Set(ids).size, 'with JobAr (raw)', recs.filter(o => (o.JobAr||'').trim()).length, 'with JobAr (after bracket strip, what will be stored)', recs.filter(o => String(o.JobAr||'').replace(/\[.*?\]/g,'').trim()).length, 'with gender column', h.includes('Gender') ? 'yes' : 'no', '- nothing written'); process.exit(0)
 }
 const c = await mysql.createConnection({ host: env.DB_HOST||'127.0.0.1', port: +(env.DB_PORT||3306), user: env.DB_USER||'jap', password: env.DB_PASSWORD||'', database: env.DB_NAME||'jap', multipleStatements: true })
+await c.query("SET time_zone = '+04:00'")
 await c.query(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'))
 // Users. Passwords come from the environment. The published dev logins (incl. Admin/Admin) exist ONLY when JAP_DEV=1.
 const dev = env.JAP_DEV === '1'
@@ -67,6 +68,8 @@ await c.execute("INSERT INTO payroll_sources (source_key,month,edition,channel,e
 await c.execute("INSERT INTO payroll_rows (source_key,source_row,employee_id,name,amount,remark) VALUES ('test-122-prepay',2,'T1004','Test Employee One 4',1200,'') ON DUPLICATE KEY UPDATE amount=VALUES(amount)")
 await c.execute("INSERT INTO employee_bank (file_no,iban,swift,payroll_card,source_month) VALUES ('T1001','AE070331234567890123456','EBILAEAD',NULL,'November 2026'),('T1002',NULL,NULL,'70011579001','November 2026') ON DUPLICATE KEY UPDATE iban=VALUES(iban)")
 await c.execute("INSERT INTO insurance_members (file_no,name,relation,category,band,notes) VALUES ('T1001','Test Employee One 1','الموظف','B-DXB','',''),('T1001','Test Wife One','زوجة','B-DXB','','')")
+// locked test month (2026-11) so the office lock/reopen flow is verifiable in dev: all rows locked
+await c.execute("INSERT INTO payroll_current (month,employee_id,channel,amount,days,remark,status) VALUES ('2026-11','T1001','bank',2500,'','','locked'),('2026-11','T1002','bank',2500,'','','locked'),('2026-11','T1003','bank',1800,'','advance 500','locked'),('2026-11','T1004','prepay',1200,'','','locked') ON DUPLICATE KEY UPDATE status='locked'")
 console.log('synthetic seeded')
 }
 await c.end()

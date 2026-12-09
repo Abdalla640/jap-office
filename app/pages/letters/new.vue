@@ -68,7 +68,11 @@ watch(() => [type.value, emp.value], async () => {
   if (type.value !== 'leave' || !emp.value) return
   try { const r = await $fetch<any>('/api/airports', { query: { file_no: emp.value } }); aps.value = r.airports || [] } catch { aps.value = [] }
 })
-const ffields = computed(() => (isForm(type.value) ? FORM_FIELDS[type.value as FormType] : []))
+const ffields = computed(() => {
+  const fs = isForm(type.value) ? FORM_FIELDS[type.value as FormType] : []
+  if (type.value === 'leave' && extra.ltype === 'emergency') return fs.filter(f => f.key !== 'tk' && f.key !== 'dest')
+  return fs
+})
 const hits = ref<any[]>([]); const picked = ref<any>(null); const err = ref(''); const busy = ref(false)
 let tm: any
 let skip = false
