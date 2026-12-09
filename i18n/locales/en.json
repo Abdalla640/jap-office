@@ -112,7 +112,11 @@
     "tl_doc": "Document updated",
     "tl_leave": "Leave",
     "tl_letter": "Letter",
-    "tl_salary": "Salary change"
+    "tl_salary": "Salary change",
+    "st_total": "Total employees",
+    "st_active": "Active",
+    "st_leave": "On leave",
+    "st_expired": "Expired docs"
   },
   "lang": "العربية",
   "internal": "Internal system · management only",

@@ -28,6 +28,8 @@ const colDefs = computed(() => [
 const tp = useTablePrefs('employees', colDefs.value)
 const colLabel = (k: string) => colDefs.value.find(c => c.key === k)?.label || k
 // Plain table print (his Dec 9: exactly the visible columns, no letterhead)
+// Stat cards above the table (his Dec 9 approval: total, active, on leave, expired)
+const stats = computed(() => (data.value as any)?.stats || null)
 const printTable = useTablePrint()
 const cellText = (k: string, r: any, ri: number): string => {
   if (k === 'serial') return String((page.value - 1) * per.value + ri + 1)
@@ -53,6 +55,12 @@ onMounted(() => {
   <div :class="'elv elv' + d">
     <div class="top"><div><h1><UIcon name="i-lucide-users" class="ic" />{{ t('emp.title') }}</h1><div class="sub" data-testid="total">{{ t('emp.total') }}: {{ data?.total }}</div></div>
       <div class="row"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printEmps"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><a class="btn o" href="/api/employees/export" data-testid="export-xlsx"><UIcon name="i-lucide-file-spreadsheet" class="ic" />{{ t('emp.export') }}</a><button v-if="me?.role === 'office'" class="btn" data-testid="new-emp" @click="showForm = true"><UIcon name="i-lucide-user-plus" class="ic" />{{ t('form.newbtn') }}</button><input v-model="qd" class="search" :placeholder="t('emp.search')" data-testid="search" autocomplete="off"></div></div>
+    <div v-if="stats" class="stats4" data-testid="emp-stats">
+      <div class="card kpi" data-testid="st-total"><b>{{ stats.total }}</b><span>{{ t('emp.st_total') }}</span></div>
+      <div class="card kpi ok" data-testid="st-active"><b>{{ stats.active }}</b><span>{{ t('emp.st_active') }}</span></div>
+      <div class="card kpi warn" data-testid="st-leave"><b>{{ stats.leave }}</b><span>{{ t('emp.st_leave') }}</span></div>
+      <div class="card kpi bad" data-testid="st-expired"><b>{{ stats.expired }}</b><span>{{ t('emp.st_expired') }}</span></div>
+    </div>
     <div v-if="exp" class="chips"><span class="chip on" data-testid="exp-filter" @click="exp = ''">{{ t('emp.filter') }}: {{ t('dash.' + (exp === 'expired' ? 'expired' : 'expiring' + exp)) }} ✕</span></div>
     <div class="chips"><span v-for="c in chips" :key="c[0]" class="chip" :class="{ on: status === c[0] }" :data-testid="'chip-' + (c[0] || 'all')" @click="status = c[0] ?? ''">{{ t('emp.' + c[1]) }}</span></div>
     <div v-if="d === '2'" class="ecards"><div v-for="r in data?.rows" :key="r.file_no" class="ecard" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">
