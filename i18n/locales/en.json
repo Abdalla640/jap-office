@@ -469,5 +469,7 @@
     "cols": "Columns",
     "reset": "Reset",
     "print": "Print"
-  }
+  },
+  "darkMode": "Dark mode",
+  "lightMode": "Light mode"
 }

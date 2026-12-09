@@ -59,7 +59,7 @@ html[dir=ltr] .av{margin-left:0;margin-right:10px}
 .gate input{width:100%;padding:9px;margin:4px 0 12px;border:1px solid #cbd5e1;border-radius:8px}
 .gate label{font-size:13px;color:#475569}
 .gate button{width:100%;background:#AE9001;color:#fff;border:0;border-radius:8px;padding:11px;font-size:15px;cursor:pointer;font-family:inherit}
-html,body{background:#F5F3EE!important;color:#1F2430!important}
+html,body{background:var(--bg)!important;color:var(--ink)!important}
 #__nuxt{display:flex;width:100%;min-height:100vh}
 td,th{border-top:0;border-left:0;border-right:0}
 table,tr{border:0}
@@ -332,3 +332,19 @@ table.emp.upref .mhide{display:table-cell!important}
 /* dashboard expiry cards: red under 30 days, yellow under 60 (his Dec 9 approval) */
 .card.kpi.bad{border-color:#B3392F;background:#FDF0EE}.card.kpi.bad b{color:#B3392F}
 .card.kpi.warn{border-color:#C9A227;background:#FDF8E7}.card.kpi.warn b{color:#8a6d00}
+
+/* Dark mode (his Dec 9 list, item 4): toggle in sidebar, stored per device. Paper previews (.a4, .eos table, .wcard) stay white on purpose. */
+html.dark{--bg:#10151D;--ink:#E8E4D8;--line:#2B3342;--mut:#9AA1AF}
+html.dark .card,html.dark .btn.o,html.dark .btn.d,html.dark input,html.dark select,html.dark textarea,html.dark .modal,html.dark .pick,html.dark .pv,html.dark .note,html.dark .tbslot .tbar,html.dark .tbslot .tbar button,html.dark .empv .exp,html.dark .elv .ecard,html.dark .empv4 .ehdr,html.dark .etab,html.dark .gate .bx{background:#171E29;color:var(--ink)}
+html.dark th{background:#1D2531}
+html.dark .btn.o:hover:not(:disabled),html.dark .pick .opt:hover,html.dark .tbslot .tbar button:hover:not(:disabled){background:#1D2531}
+html.dark .chip,html.dark .t-gray{background:#232B3A;color:var(--mut)}
+html.dark .chip.on,html.dark .t-ok{background:#1E3A2E;color:#9BD8BC}
+html.dark .t-warn{background:#3A2E16;color:#E8C98A}
+html.dark .t-bad{background:#3A2320;color:#F0A9A0}
+html.dark .card.kpi.bad{background:#2B1B19;border-color:#B3392F}.card.kpi.bad b{color:#F0A9A0}
+html.dark .card.kpi.warn{background:#2E2510;border-color:#C9A227}.card.kpi.warn b{color:#E8C98A}
+html.dark .empv4 span.d4thumb,html.dark .empv4 .d4pv .pv-body{background:#12171F}
+html.dark .modal input,html.dark .modal select{background:#10151D}
+html.dark ::placeholder{color:#6B7280}
+html.dark aside .user{color:#8A92A0}
