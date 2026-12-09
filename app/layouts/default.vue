@@ -30,9 +30,9 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
       <div class="navs"><NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-lucide-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink></div>
     </template>
     <div class="sp" />
-    <div v-if="me" class="nav" style="cursor:pointer" @click="logout"><UIcon name="i-lucide-log-out" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
+    <div class="side-foot"><div v-if="me" class="nav" style="cursor:pointer" @click="logout"><UIcon name="i-lucide-log-out" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
     <div class="user">{{ t('internal') }}</div>
-    <div class="side-tools"><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :title="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="dark-toggle" :title="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div>
+    <div class="side-tools"><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :title="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="dark-toggle" :title="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div></div>
   </aside>
   <main><slot /><div class="wm">{{ t('rights') }}</div></main>
 </template>
