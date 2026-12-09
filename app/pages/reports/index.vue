@@ -9,6 +9,11 @@ const fmtD = (s: string) => s ? String(s).slice(8, 10) + '/' + String(s).slice(5
 // archived staff
 const { data: archived } = await useFetch<any>('/api/employees', { query: { status: 'ended', size: 100 }, headers: useRequestHeaders(['cookie']) })
 const { data: earch } = await useFetch<any[]>('/api/reports/documents', { headers: useRequestHeaders(['cookie']) })
+// deleted-documents archive (office only): soft-deleted docs with who/when, view and restore
+const { data: me } = useNuxtData('me')
+const isOffice = computed(() => me.value?.role === 'office')
+const { data: delArch, refresh: refreshDelArch } = await useFetch<any[]>('/api/reports/documents', { query: { archived: 1 }, headers: useRequestHeaders(['cookie']), immediate: isOffice.value })
+const restoreDoc = async (d: any) => { await $fetch('/api/documents-archive/restore', { method: 'POST', body: { file_no: d.file_no, kind: d.kind } }); await refreshDelArch() }
 const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_en)
 </script>
 <template>
@@ -37,5 +42,15 @@ const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_
         <td dir="ltr">{{ e.file_no }}<span v-if="/^T/i.test(e.file_no || '')" class="tag bad" style="margin-inline-start:6px">TEST</span></td><td>{{ nm(e) }}</td><td dir="ltr">{{ fmtD(e.cancelled_on) }}</td></tr>
       <tr v-if="!archived?.rows?.length"><td colspan="3" class="sub">{{ t('emp.none') }}</td></tr>
     </table></div></div>
+    <template v-if="isOffice">
+    <h3 style="margin-top:22px"><UIcon name="i-lucide-trash-2" class="ic" />{{ t('rep.delArchTitle') }}</h3>
+    <div class="card" data-testid="del-arch"><div class="tw"><table>
+      <tr><th>{{ t('emp.emp') }}</th><th>{{ t('rep.docType') }}</th><th>{{ t('rep.deletedOn') }}</th><th>{{ t('rep.deletedBy') }}</th><th></th></tr>
+      <tr v-for="d in delArch" :key="d.file_no + d.kind" data-testid="del-arch-row">
+        <td>{{ nm(d) }} <span dir="ltr" class="sub">{{ d.file_no }}</span></td><td>{{ t('doc.' + d.kind) }}</td><td dir="ltr">{{ fmtD(d.deleted_at) }}</td><td>{{ d.deleted_by_name || '—' }}</td>
+        <td><a class="btn o s" :href="'/api/employees/' + d.file_no + '/documents/' + d.kind + '?archived=1'" target="_blank" data-testid="del-arch-view">{{ t('rep.viewDoc') }}</a> <button class="btn o s" data-testid="del-arch-restore" @click="restoreDoc(d)">{{ t('rep.restore') }}</button></td></tr>
+      <tr v-if="!delArch?.length"><td colspan="5" class="sub">{{ t('rep.delArchNone') }}</td></tr>
+    </table></div></div>
+    </template>
   </div>
 </template>

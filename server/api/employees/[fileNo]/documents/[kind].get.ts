@@ -1,11 +1,14 @@
 // Serve a stored employee document page. DB-stored docs stream from employee_documents.data;
 // B2-stored pages (storage='b2') stream from the private bucket through the app.
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  const u = await requireUser(event)
   const kind = getRouterParam(event, 'kind') ?? ''
   if (!['photo','passport','eid_front','eid_back','residence','insurance','contract','offer','licence','other'].includes(kind)) throw createError({ statusCode: 404 })
-  const page = Math.max(1, Number(getQuery(event).p) || 1)
-  const [[d]] = await db().query('SELECT mime, data, storage, b2_key FROM employee_documents WHERE file_no=? AND kind=? AND page_no=?', [getRouterParam(event, 'fileNo') ?? '', kind, page]) as any
+  const q = getQuery(event)
+  const archived = String(q.archived || '') === '1'
+  if (archived && u.role !== 'office') throw createError({ statusCode: 403 })
+  const page = Math.max(1, Number(q.p) || 1)
+  const [[d]] = await db().query(`SELECT mime, data, storage, b2_key FROM employee_documents WHERE file_no=? AND kind=? AND page_no=? AND deleted_at IS ${archived ? 'NOT NULL' : 'NULL'}`, [getRouterParam(event, 'fileNo') ?? '', kind, page]) as any
   if (!d) throw createError({ statusCode: 404 })
   if (d.storage === 'b2') {
     const obj = await b2Get(String(d.b2_key || ''))

@@ -164,6 +164,8 @@ CREATE TABLE IF NOT EXISTS employee_documents (
   b2_key VARCHAR(512) NULL,
   uploaded_by INT NULL,
   batch VARCHAR(20) NULL,
+  deleted_at DATETIME NULL,
+  deleted_by INT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_file_kind_page (file_no, kind, page_no)
 );

@@ -323,7 +323,14 @@
     "insMembers": "Insurance members",
     "insAdd": "Add member",
     "insDel": "Delete",
-    "insDelC": "Delete this member?"
+    "insDelC": "Delete this member?",
+    "delArchTitle": "Deleted documents archive",
+    "delArchNone": "No deleted documents",
+    "deletedOn": "Deleted",
+    "deletedBy": "By",
+    "restore": "Restore",
+    "restored": "Restored",
+    "viewDoc": "View"
   },
   "pay": {
     "sub": "Draft preparation only - no payments are sent and the original bank files are not changed",

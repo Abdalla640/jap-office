@@ -12,6 +12,6 @@ export default defineEventHandler(async (event) => {
   }
   const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
   const [[t]] = await db().query(`SELECT COUNT(*) c FROM employees ${w}`, args) as any
-  const [rows] = await db().query(`SELECT file_no,name_en,name_ar,nationality,job_title,work_place_ar,work_place_en,passport_expiry,emirates_id_expiry,visa_expiry,status,cancelled_on,EXISTS(SELECT 1 FROM employee_documents ed WHERE ed.file_no=employees.file_no AND ed.kind='photo') AS has_photo FROM employees ${w} ORDER BY CAST(file_no AS UNSIGNED), file_no LIMIT ? OFFSET ?`, [...args, q.size, (q.page - 1) * q.size]) as any
+  const [rows] = await db().query(`SELECT file_no,name_en,name_ar,nationality,job_title,work_place_ar,work_place_en,passport_expiry,emirates_id_expiry,visa_expiry,status,cancelled_on,EXISTS(SELECT 1 FROM employee_documents ed WHERE ed.file_no=employees.file_no AND ed.kind='photo' AND ed.deleted_at IS NULL) AS has_photo FROM employees ${w} ORDER BY CAST(file_no AS UNSIGNED), file_no LIMIT ? OFFSET ?`, [...args, q.size, (q.page - 1) * q.size]) as any
   return { total: t.c, page: q.page, size: q.size, rows }
 })
