@@ -1,6 +1,9 @@
-// Trial AI assistant (demo). Answers from the office database (test data) and
-// extracts data from an attached document image via on-device OCR (Tesseract.js).
-// Labelled "مساعد تجريبي" in the UI. Not a production AI integration.
+// AI assistant. Data questions are answered LOCALLY from the office database by the
+// intent matcher (real data never leaves the server). Questions no local intent covers
+// go to Gemini (free tier, his existing AI Studio key, no card) with ONLY the user's typed text -
+// never database rows. Attachment OCR stays on-device (Tesseract.js).
+// Set NUXT_GEMINI_API_KEY on the host; without a key the assistant still answers all
+// data questions locally and shows the supported-questions help otherwise.
 import mysql from 'mysql2/promise'
 
 const cfg = () => ({
@@ -15,7 +18,7 @@ const cfg = () => ({
 const ar = (d: any) => (d ? new Date(d).toLocaleDateString('en-GB') : '')
 const days = (d: any) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000)
 
-async function answerMessage(msg: string, db: any): Promise<string> {
+async function answerMessage(msg: string, db: any): Promise<string | null> {
   const m = msg || ''
   const wantsRes = /إقام|اقام|رخصة/.test(m)
   const near = async (col: string, label: string) => {
@@ -44,7 +47,35 @@ async function answerMessage(msg: string, db: any): Promise<string> {
     const [rows] = await db.query(`SELECT name_ar,name_en,file_no,job_title,status FROM employees WHERE name_ar LIKE ? OR name_en LIKE ? OR file_no = ? LIMIT 5`, [`%${nm}%`, `%${nm}%`, nm]) as any
     if (rows.length) return 'وجدت:\n' + rows.map((r: any) => `• ${r.name_ar || r.name_en} — ملف ${r.file_no} — ${r.job_title || ''}`).join('\n')
   }
-  return 'أستطيع الإجابة عن أسئلة مثل: «مين إقامته بتنتهي قريب؟»، «كم عدد الموظفين؟»، «من في إجازة؟» — ويمكنك إرفاق صورة مستند (جواز/هوية) لاستخراج بياناته. هذه نسخة تجريبية تعمل على البيانات التجريبية.'
+  return null
+}
+
+
+const HELP = 'أستطيع الإجابة فورًا عن: «مين إقامته بتنتهي قريب؟»، «جوازات تنتهي قريبًا»، «كم عدد الموظفين؟»، «من في إجازة؟»، والبحث باسم أي موظف — ويمكنك إرفاق صورة مستند لاستخراج بياناته.'
+
+// General questions only: sends the user's typed message (never database rows) to Gemini.
+async function aiAnswer(msg: string): Promise<string | null> {
+  const key = process.env.NUXT_GEMINI_API_KEY || process.env.GEMINI_API_KEY || ''
+  if (!key || !msg.trim()) return null
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 20000)
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: 'أنت المساعد الذكي لمكتب قصر جبل علي لشؤون الموظفين في دبي. أجب بالعربية الفصحى الواضحة وباختصار. ليس لديك وصول إلى قاعدة بيانات المكتب ولا تعرف بيانات أي موظف؛ لا تخترع أسماء أو أرقامًا أو تواريخ. إذا سأل عن بيانات موظفين، أخبره أن يكتب صيغة مدعومة مثل «مين إقامته بتنتهي قريب؟» أو «كم عدد الموظفين؟» أو اسم الموظف للبحث عنه.' }] },
+        contents: [{ role: 'user', parts: [{ text: msg.slice(0, 2000) }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 500 }
+      })
+    })
+    if (!r.ok) return null
+    const j: any = await r.json()
+    const parts = j?.candidates?.[0]?.content?.parts
+    const txt = Array.isArray(parts) ? parts.map((p: any) => p?.text || '').join('') : ''
+    return txt.trim() ? txt.trim() : null
+  } catch { return null } finally { clearTimeout(timer) }
 }
 
 export default defineEventHandler(async (event) => {
@@ -78,11 +109,11 @@ export default defineEventHandler(async (event) => {
           reply += rows.length ? `\nمطابق في النظام: ${rows[0].name_ar || rows[0].name_en} (ملف ${rows[0].file_no})` : '\nلا يوجد موظف مطابق لهذا الرقم في النظام.'
         }
       } catch {
-        reply = 'تعذّر قراءة المستند في هذه النسخة التجريبية.'
+        reply = 'تعذّرت قراءة المستند، جرّب صورة أوضح.'
       }
-      if (msg.trim()) reply += '\n\n' + await answerMessage(msg, db)
+      if (msg.trim()) reply += '\n\n' + ((await answerMessage(msg, db)) ?? (await aiAnswer(msg)) ?? HELP)
     } else {
-      reply = await answerMessage(msg, db)
+      reply = (await answerMessage(msg, db)) ?? (await aiAnswer(msg)) ?? HELP
     }
     return { reply }
   } finally {

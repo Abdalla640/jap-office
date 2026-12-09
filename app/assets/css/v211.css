@@ -348,6 +348,8 @@ html.dark .empv4 span.d4thumb,html.dark .empv4 .d4pv .pv-body{background:#12171F
 html.dark .modal input,html.dark .modal select{background:#10151D}
 html.dark ::placeholder{color:#6B7280}
 html.dark aside .user{color:#8A92A0}
+html.dark .gsbar{background:#171E29;border-color:#AE9001}
+html.dark .gsdrop,html.dark .gspalb{background:#171E29}
 
 /* Employee timeline (his Dec 9 approval, item 8) */
 .tl4row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px}
