@@ -28,12 +28,12 @@ async function answerMessage(msg: string, db: any): Promise<string | null> {
     const list = rows.map((r: any) => `• ${r.name_ar || r.name_en} (ملف ${r.file_no}) — تنتهي ${ar(r.d)}، متبقٍ ${days(r.d)} يوم`).join('\n')
     return `${rows.length} ${rows.length === 1 ? 'موظف' : 'موظفون'} لديهم ${label} تنتهي قريبًا:\n${list}`
   }
-  if (/إجازة|اجازة|leave/i.test(m)) {
+  if (/(مين|من|كم|عدد)[^\n]{0,20}في\s+(إجاز|اجاز)|في\s+(إجازة|اجازة)\s+حالي|on leave/i.test(m)) {
     const [rows] = await db.query(`SELECT name_ar, name_en, file_no FROM employees WHERE status='leave' LIMIT 10`) as any
     if (!rows.length) return 'لا يوجد موظفون في إجازة حاليًا.'
     return `${rows.length} في إجازة حاليًا:\n` + rows.map((r: any) => `• ${r.name_ar || r.name_en} (ملف ${r.file_no})`).join('\n')
   }
-  if (/كم|عدد|إجمالي|total|count/i.test(m)) {
+  if (/(كم|عدد|إجمالي|total|count)/i.test(m) && /موظف|employee/i.test(m)) {
     const [[a]] = await db.query(`SELECT COUNT(*) c FROM employees WHERE status='active'`) as any
     const [[l]] = await db.query(`SELECT COUNT(*) c FROM employees WHERE status='leave'`) as any
     const [[e]] = await db.query(`SELECT COUNT(*) c FROM employees WHERE status='ended' OR cancelled_on IS NOT NULL`) as any
@@ -74,7 +74,7 @@ async function aiAnswer(msg: string): Promise<string | null> {
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       signal: ctrl.signal,
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'أنت المساعد الذكي لمكتب قصر جبل علي لشؤون الموظفين في دبي. أجب بالعربية الفصحى الواضحة وباختصار. ليس لديك وصول إلى قاعدة بيانات المكتب ولا تعرف بيانات أي موظف؛ لا تخترع أسماء أو أرقامًا أو تواريخ. إذا سأل عن بيانات موظفين، أخبره أن يكتب صيغة مدعومة مثل «مين إقامته بتنتهي قريب؟» أو «كم عدد الموظفين؟» أو اسم الموظف للبحث عنه.' }] },
+        systemInstruction: { parts: [{ text: 'أنت مساعد ذكاء اصطناعي عام (Gemini) داخل نظام مكتب قصر جبل علي. أجب عن أي سؤال يطرحه المستخدم — عامًا كان أو متعلقًا بالعمل — بلغة السؤال نفسها، بوضوح واختصار. ليس لديك وصول إلى قاعدة بيانات المكتب ولا تعرف بيانات أي موظف؛ لا تخترع أسماء أو أرقامًا أو تواريخ. إذا سأل تحديدًا عن بيانات موظفين محفوظة في النظام، وجّهه لصيغة مدعومة مثل «مين إقامته بتنتهي قريب؟» أو «كم عدد الموظفين؟» أو اسم الموظف للبحث عنه.' }] },
         contents: [{ role: 'user', parts: [{ text: msg.slice(0, 2000) }] }],
         generationConfig: { temperature: 0.3, maxOutputTokens: 500 }
       })

@@ -46,7 +46,7 @@ if (i > 0) {
       const [ex] = await c.execute('SELECT 1 FROM employees WHERE file_no=?', [fn])
       if (ex.length && !replace) { skipped++; continue }
       const isTest = /\b(test|void(ed)?)\b/i.test(o.Name || '') ? 1 : 0
-      await c.execute(`REPLACE INTO employees (file_no,name_en,name_ar,nationality,job_title,job_title_ar,gender,passport_no,passport_expiry,emirates_id_expiry,visa_expiry,date_of_birth,join_date,basic_salary,total_salary,status,is_test,cancelled_on,emirates_id_no) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      await c.execute(`REPLACE INTO employees (file_no,name_en,name_ar,nationality,job_title,job_title_ar,gender,passport_no,passport_expiry,emirates_id_expiry,visa_expiry,date_of_birth,join_date,basic_salary,total_salary,status,is_test,cancelled_on,emirates_id_no) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [fn, o.Name, o.NameAr||null, o.Nationality||null, o.Job||null, String(o.JobAr||'').replace(/\[.*?\]/g,'').trim()||null, gOf(o.Gender), o.PassportNo||null, d(o.PassportExpiry), d(o.EmiratesIdExpiry), d(o.ResidenceExpiry), d(o.BirthDate), d(o.HireDate), o.BasicSalary||null, o.Salary||null, o.CancelledOn ? 'ended' : 'active', isTest, d(o.CancelledOn), o.EmiratesId||null])
       n++
     }
