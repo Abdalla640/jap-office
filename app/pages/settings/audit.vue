@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { t, te } = useI18n()
-const fmtAt = (s: string) => { const d = new Date(s); const p = (n: number) => String(n).padStart(2, '0'); const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d); const g = (k: string) => parts.find(x => x.type === k)?.value || '00'; return `${g('day')}/${g('month')}/${g('year')} ${g('hour')}:${g('minute')} GST` }
+// Audit times are stored as Dubai wall-clock (dubaiToday() everywhere); render the text as-is with a GST label, no Date/timezone math.
+const fmtAt = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(s || '')); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]} GST` : String(s || '') }
 const act = (a: string) => (te('act.' + a) ? t('act.' + a) : a)
 const q = ref(''); const page = ref(1)
 const { data } = await useFetch<any>('/api/audit', { query: computed(() => ({ q: q.value || undefined, page: page.value })), headers: useRequestHeaders(['cookie']), watch: [q, page] })
