@@ -31,8 +31,8 @@ const dates: [string, string?, string?][] = [['passport_expiry'], ['emirates_id_
     <h3>{{ editing ? t('form.edit') : t('form.new') }}</h3>
     <template v-for="k in txt" :key="k">
       <label>{{ t('f.' + k) }}</label>
-      <input v-model="f[k]" :disabled="editing && k === 'file_no'" :data-testid="'f-' + k" :type="k.endsWith('salary') ? 'number' : 'text'" :step="k.endsWith('salary') ? '0.01' : undefined" min="0" :dir="['name_ar','work_place_ar'].includes(k) ? 'rtl' : 'ltr'">
-      <div v-if="errs[k]" style="color:#B3392F;font-size:12px" :data-testid="'e-' + k">{{ t('form.invalid') }}</div>
+      <input v-model="f[k]" :class="{ fierr: !!errs[k] }" :disabled="editing && k === 'file_no'" :data-testid="'f-' + k" :type="k.endsWith('salary') ? 'number' : 'text'" :step="k.endsWith('salary') ? '0.01' : undefined" min="0" :dir="['name_ar','work_place_ar'].includes(k) ? 'rtl' : 'ltr'">
+      <div v-if="errs[k]" class="fmsg" :data-testid="'e-' + k">{{ t('form.invalid') }}</div>
     </template>
     <label>{{ t('f.gender') }}</label>
     <select v-model="f.gender" data-testid="f-gender"><option value="">—</option><option value="m">{{ t('emp.male') }}</option><option value="f">{{ t('emp.female') }}</option></select>

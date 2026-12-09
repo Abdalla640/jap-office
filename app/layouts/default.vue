@@ -3,12 +3,22 @@ import { fitCells } from '../../shared/fitcells'
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const switchLocalePath = useSwitchLocalePath()
+const sbc = ref(false)
+const sbToggle = () => { sbc.value = !sbc.value; document.body.classList.toggle('sbc', sbc.value); try { localStorage.setItem('sbc', sbc.value ? '1' : '0') } catch {} }
+onMounted(() => { try { sbc.value = localStorage.getItem('sbc') === '1' } catch {}; document.body.classList.toggle('sbc', sbc.value) })
+onBeforeUnmount(() => document.body.classList.remove('sbc'))
+const FONTS = [{ id: '', n: 'Noto Sans Arabic' }, { id: 'fnt-plex', n: 'IBM Plex Arabic' }, { id: 'fnt-tajawal', n: 'Tajawal' }, { id: 'fnt-dubai', n: 'Dubai' }]
+const fnt = ref(0)
+const fontName = computed(() => FONTS[fnt.value].n)
+function fntApply(i: number) { FONTS.forEach(f => f.id && document.documentElement.classList.remove(f.id)); if (FONTS[i].id) document.documentElement.classList.add(FONTS[i].id) }
+function fntToggle() { fnt.value = (fnt.value + 1) % FONTS.length; fntApply(fnt.value); try { localStorage.setItem('jap-font', String(fnt.value)) } catch {} }
+onMounted(() => { try { fnt.value = Math.min(FONTS.length - 1, parseInt(localStorage.getItem('jap-font') || '0') || 0) } catch {}; fntApply(fnt.value) })
 const route = useRoute()
 const other = computed(() => (locale.value === 'ar' ? 'en' : 'ar'))
 useHead({ htmlAttrs: { lang: locale, dir: computed(() => (locale.value === 'ar' ? 'rtl' : 'ltr')) } })
 const { data: me } = await useFetch('/api/auth/me', { key: 'me' })
 // Dark mode (his Dec 9 list, item 4): per-device toggle in sidebar
-useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')document.documentElement.classList.add('dark')}catch(e){}" }] })
+useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')document.documentElement.classList.add('dark')}catch(e){}try{var F=['','fnt-plex','fnt-tajawal','fnt-dubai'],i=parseInt(localStorage.getItem('jap-font')||'0')||0;if(F[i])document.documentElement.classList.add(F[i])}catch(e){}" }] })
 const dark = ref(false)
 onMounted(() => { dark.value = localStorage.getItem('jap-dark') === '1' })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }
@@ -32,7 +42,7 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
     <div class="sp" />
     <div class="side-foot"><div v-if="me" class="nav" style="cursor:pointer" @click="logout"><UIcon name="i-lucide-log-out" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
     <div class="user">{{ t('internal') }}</div>
-    <div class="side-tools"><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :title="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="dark-toggle" :title="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div></div>
+    <div class="side-tools"><button class="icbtn" data-testid="sb-toggle" :data-tip="t('nav.collapse')" @click="sbToggle"><UIcon name="i-lucide-panel-left" class="ic" /></button><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :data-tip="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="font-toggle" :data-tip="t('font.label') + ': ' + fontName" @click="fntToggle"><UIcon name="i-lucide-type" class="ic" /></button><button class="icbtn" data-testid="dark-toggle" :data-tip="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div></div>
   </aside>
   <main><slot /><div class="wm">{{ t('rights') }}</div></main>
 </template>

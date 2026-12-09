@@ -1,4 +1,5 @@
 {
+  "font": { "label": "Font" },
   "app": "JAP Office",
   "login": {
     "title": "Internal sign-in",
@@ -13,6 +14,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "collapse": "Collapse sidebar",
     "employees": "Employees",
     "letters": "Letters",
     "logout": "Sign out",
