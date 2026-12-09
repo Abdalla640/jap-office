@@ -74,6 +74,16 @@ await step('budget_months', async () => (await c.query('SELECT 1 FROM informatio
   note VARCHAR(200) NOT NULL DEFAULT ''
 )`)
 await step('employees_under_renewal', async () => await hasCol('employees', 'under_renewal'), "ALTER TABLE employees ADD COLUMN under_renewal TINYINT(1) NOT NULL DEFAULT 0 AFTER residence_file_no")
+await step('hr_documents', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'hr_documents']))[0].length > 0, `CREATE TABLE hr_documents (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(40) NOT NULL DEFAULT 'email',
+  to_email VARCHAR(200) NOT NULL DEFAULT '',
+  subject VARCHAR(300) NOT NULL DEFAULT '',
+  body MEDIUMTEXT NULL,
+  attachment_name VARCHAR(300) NOT NULL DEFAULT '',
+  attachment_content MEDIUMTEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+)`)
 await step('backup_emails', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'backup_emails']))[0].length > 0, `CREATE TABLE backup_emails (
   id INT AUTO_INCREMENT PRIMARY KEY,
   to_email VARCHAR(200) NOT NULL DEFAULT '',

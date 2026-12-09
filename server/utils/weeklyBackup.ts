@@ -6,15 +6,17 @@ export async function runBackupEmail(userId: number | null): Promise<{ status: s
   const stamp = new Date().toLocaleString('sv', { timeZone: 'Asia/Dubai' })
   const subject = `JAP monthly backup ${stamp.slice(0, 10)}`
   const text = `Automatic monthly backup of the office system (${stamp} Dubai time).\nTables: ${Object.entries(d.tables).map(([k, v]) => `${k}: ${v.length}`).join(', ')}\nKeep this file safe. It holds no logins or passwords.`
-  const r = await sendMail({ to, subject, text, attachments: [{ filename: `jap-backup-${stamp.slice(0, 10)}.json`, content: JSON.stringify(d) }] })
+  // His 10:14 standing rule: do NOT email the office — file the email into HR documents instead.
+  await fileOfficeEmail(db(), { to, subject, text, kind: 'backup', attachments: [{ filename: `jap-backup-${stamp.slice(0, 10)}.json`, content: JSON.stringify(d) }] })
+  const r = { ok: false as boolean, error: 'filed_to_hr_documents' }
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
-    await conn.execute('INSERT INTO backup_emails (to_email,subject,status,error) VALUES (?,?,?,?)', [to, subject, r.ok ? 'sent' : 'failed', r.ok ? '' : (r.error || '')])
-    await audit(conn, userId, 'backup_email', 'backup', null, `${r.ok ? 'sent' : 'failed'} to ${to}${r.ok ? '' : ' ' + (r.error || '')}`)
+    await conn.execute('INSERT INTO backup_emails (to_email,subject,status,error) VALUES (?,?,?,?)', [to, subject, 'filed', 'saved to HR documents'])
+    await audit(conn, userId, 'backup_email', 'backup', null, `filed to HR documents (sending disabled) for ${to}`)
     await conn.commit()
   } catch (err) { try { await conn.rollback() } catch {} throw err } finally { conn.release() }
-  return { status: r.ok ? 'sent' : 'failed', error: r.error }
+  return { status: 'filed', error: 'saved to HR documents (sending disabled)' }
 }
 // Next 10th-of-month 13:00 Dubai time. Dubai is fixed UTC+4 (no DST), so 13:00 Dubai = 09:00 UTC; build the instant in UTC so it is correct in any server timezone.
 export function nextMonthlyDue(now = new Date()): Date {
