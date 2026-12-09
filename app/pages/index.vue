@@ -7,7 +7,7 @@ const fmt = (d: string) => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(
 const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_en)
 const k = computed(() => [
   ['employees', '', data.value?.employees, 'users', ''], ['expired', 'bad', data.value?.expired, 'file-x', 'exp=expired'], ['expiring60', 'warn', data.value?.expiring60, 'hourglass', 'exp=60'],
-  ['onLeave', 'ok', data.value?.onLeave, 'plane', 'status=leave'], ['within30', 'warn', data.value?.expiring30, 'alarm-clock', 'exp=30']])
+  ['onLeave', 'ok', data.value?.onLeave, 'plane', 'status=leave'], ['within30', 'bad', data.value?.expiring30, 'alarm-clock', 'exp=30']])
 const go = (q: string) => navigateTo(localePath('/employees') + (q ? '?' + q : ''))
 const route = useRoute()
 const d = String(route.query.d || '1')

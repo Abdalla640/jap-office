@@ -101,7 +101,12 @@
     "payTitle": "سجل الرواتب",
     "emailsTitle": "الرسائل المرسلة",
     "serial": "تسلسل",
-    "salaryHistory": "سجل الراتب"
+    "salaryHistory": "سجل الراتب",
+    "tab_data": "بيانات",
+    "tab_docs": "وثائق",
+    "tab_leaves": "إجازات",
+    "tab_pay": "راتب",
+    "tab_letters": "خطابات"
   },
   "lang": "English",
   "internal": "نظام داخلي · للإدارة فقط",

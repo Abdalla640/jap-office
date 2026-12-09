@@ -39,6 +39,8 @@ async function saveBank() {
 const dates = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'date_of_birth', 'join_date']
 // Design variants (user picks, Dec 9 2026): ?d=1 classic / 2 modern / 3 compact
 const d = String(route.query.d || '1')
+// Employee file tabs (his Dec 9 approval: بيانات / وثائق / إجازات / راتب / خطابات instead of one long page)
+const tab = ref(['data', 'docs', 'leaves', 'pay', 'letters'].includes(String(route.query.tab)) ? String(route.query.tab) : 'data')
 const expCls = (v: any) => { if (!v) return ''; const days = Math.floor((new Date(String(v).slice(0, 10)).getTime() - Date.now()) / 86400000); return days < 0 ? 'ex' : days <= 60 ? 'soon' : 'ok' }
 const expFields = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry']
 const grpJob = ['job_title', 'job_title_ar', 'join_date', 'total_salary', 'basic_salary']
@@ -111,7 +113,11 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
         <div class="dr"><div class="l">{{ t('f.date_of_birth') }}</div><div class="v" style="font-weight:600" dir="ltr">{{ val('date_of_birth') }}</div></div>
       </div></div>
     <div class="exps" data-testid="exp-chips"><div v-for="k in expFields" :key="k" class="exp" :class="expCls(data[k])"><div class="l">{{ t('f.' + k) }}</div><div class="v" dir="ltr">{{ val(k) }}</div></div></div>
+    <div v-if="d === '4'" class="etabs" data-testid="etabs">
+      <button v-for="tb in ['data', 'docs', 'leaves', 'pay', 'letters']" :key="tb" class="etab" :class="{ on: tab === tb }" :data-testid="'tab-' + tb" @click="tab = tb">{{ t('emp.tab_' + tb) }}</button>
+    </div>
     <template v-if="d === '4'">
+    <div v-show="tab === 'docs'">
     <div class="d4grid">
       <div class="card" data-testid="doc-card"><b>{{ t('emp.docsTitle') }}</b>
         <div class="d4docs" style="margin-top:8px">
@@ -156,30 +162,42 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
       </template>
       <div v-else class="sub" style="margin-top:8px">{{ t('emp.nofile') }}</div>
     </details>
+    </div>
+    <div v-show="tab === 'leaves'">
     <details class="card d4sec" open data-testid="leaves"><summary><b>{{ t('emp.leaveTitle') }}</b><span class="d4arr">▾</span></summary>
       <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><div class="sub">{{ t('emp.leaveBalance') }}: <b dir="ltr" data-testid="leave-bal">{{ leaveBal }}</b></div><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-leave">{{ t('emp.newLeave') }}</NuxtLink></div>
       <table v-if="(data.leaves || []).length" style="margin-top:8px"><tbody><tr v-for="(l, i) in data.leaves" :key="i" data-testid="leave-row"><td>{{ l.ltype }}</td><td dir="ltr">{{ l.start_date }}</td><td dir="ltr">{{ l.end_date }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="leave-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد إجازات' : 'No leaves yet' }}</div>
     </details>
+    </div>
+    <div v-show="tab === 'data'">
     <details class="card d4sec" open data-testid="notes"><summary><b>{{ t('emp.notesTitle') }}</b><span class="d4arr">▾</span></summary>
       <div v-if="me?.role === 'office'"><textarea v-model="notesVal" data-testid="notes-in" rows="3" style="width:100%;margin-top:8px"></textarea>
         <div class="row" style="margin-top:6px;align-items:center"><button class="btn s" data-testid="notes-save" @click="saveNotes">{{ t('form.save') }}</button><span v-if="notesMsg" data-testid="notes-ok" style="color:#1E7A3C">{{ notesMsg }}</span></div></div>
       <div v-else class="sub" style="margin-top:8px;white-space:pre-wrap">{{ data.notes || t('emp.nofile') }}</div>
     </details>
+    </div>
+    <div v-show="tab === 'letters'">
     <details class="card d4sec" open data-testid="emp-letters"><summary><b>{{ t('emp.lettersTitle') }}</b><span class="d4arr">▾</span></summary>
       <table v-if="(data.letters || []).length" style="margin-top:8px"><tbody><tr v-for="l in data.letters" :key="l.id" data-testid="letter-row"><td><NuxtLink :to="`/${locale}/letters/${l.id}`">{{ l.ref_no || ('#' + l.id) }}</NuxtLink></td><td>{{ l.type }}</td><td>{{ l.status }}</td><td dir="ltr">{{ String(l.issued_at || '').slice(0, 10) }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="letters-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد خطابات' : 'No letters yet' }}</div>
     </details>
+    </div>
+    <div v-show="tab === 'pay'">
     <details class="card d4sec" open data-testid="emp-payroll"><summary><b>{{ t('emp.payTitle') }}</b><span class="d4arr">▾</span></summary>
       <table v-if="(data.payroll || []).length" style="margin-top:8px"><tbody><tr v-for="(p, i) in data.payroll" :key="i" data-testid="pay-row"><td dir="ltr">{{ p.month }}</td><td dir="ltr">{{ p.channel }}</td><td dir="ltr" style="font-weight:700">{{ p.amount }}</td><td>{{ p.remark }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="pay-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رواتب مسجلة' : 'No payroll rows' }}</div>
       <template v-if="(data.salary_history || []).length"><div class="sub" style="margin-top:10px;font-weight:700" data-testid="sal-hist-title">{{ t('emp.salaryHistory') }}</div>
       <table style="margin-top:4px"><tbody><tr v-for="(h, i) in data.salary_history" :key="i" data-testid="sal-hist-row"><td dir="ltr">{{ String(h.effective_from).slice(0, 10) }}</td><td dir="ltr">{{ h.basic_salary }}</td><td dir="ltr" style="font-weight:700">{{ h.total_salary }}</td><td>{{ h.reason }}</td></tr></tbody></table></template>
     </details>
+    </div>
+    <div v-show="tab === 'letters'">
     <details class="card d4sec" open data-testid="emp-emails"><summary><b>{{ t('emp.emailsTitle') }}</b><span class="d4arr">▾</span></summary>
       <table v-if="(data.emails || []).length" style="margin-top:8px"><tbody><tr v-for="(e, i) in data.emails" :key="i" data-testid="email-row"><td dir="ltr">{{ String(e.at || '').slice(0, 16) }}</td><td dir="ltr">{{ e.to_addr }}</td><td>{{ e.subject }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="emails-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رسائل مرسلة' : 'No emails sent' }}</div>
     </details>
+    </div>
+    <div v-show="tab === 'data'">
     <details class="card d4sec" open data-testid="sec-data"><summary><b>{{ locale === 'ar' ? 'البيانات التفصيلية' : 'Full details' }}</b><span class="d4arr">▾</span></summary>
       <div class="egrid">
       <div class="card" data-testid="grp-job"><b>{{ locale === 'ar' ? 'العمل والراتب' : 'Job & salary' }}</b><div v-for="k in grpJob" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
@@ -187,6 +205,8 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
       <div class="card" data-testid="grp-ids"><b>{{ locale === 'ar' ? 'الأوراق والإقامة' : 'IDs & residence' }}</b><div v-for="k in grpIds" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600" :class="dates.includes(k) && expCls(data[k]) ? 'exp-' + expCls(data[k]) : ''">{{ val(k) }}</div></div></div>
       </div>
     </details>
+    </div>
+    <div v-show="tab === 'pay'">
     <details class="card d4sec" open data-testid="bank-card"><summary><b>{{ t('emp.bankTitle') }}</b><span class="d4arr">▾</span></summary>
       <div class="dr" style="margin-top:8px"><div class="l">{{ t('bank.iban') }}</div><div class="ltr" data-testid="bank-iban" :style="!data.bank?.iban && !data.bank?.payroll_card ? 'color:#B3392F' : ''">{{ data.bank?.iban || t('emp.nofile') }}</div></div>
       <div class="dr"><div class="l">{{ t('bank.swift') }}</div><div class="ltr" data-testid="bank-swift">{{ data.bank?.swift || t('emp.nofile') }}</div></div>
@@ -202,11 +222,14 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
         <div v-if="bankMsg" class="err" data-testid="bank-err">{{ bankMsg }}</div>
       </div>
     </details>
+    </div>
+    <div v-show="tab === 'letters'">
     <details class="card d4sec" open data-testid="reqs"><summary><b>{{ locale === 'ar' ? 'الطلبات' : 'Requests' }}</b><span class="d4arr">▾</span></summary>
       <div class="row" style="justify-content:flex-end;margin-top:8px"><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-req">{{ locale === 'ar' ? 'طلب جديد' : 'New request' }}</NuxtLink></div>
       <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ typeLabel(r.type, locale) }}</td><td>{{ r.approval ? aprLabel(r.approval) : t('letters.st_' + r.status) }}</td><td dir="ltr">{{ r.created_at ? fmtD(String(r.created_at).slice(0, 10)) : '' }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="req-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد طلبات' : 'No requests yet' }}</div>
     </details>
+    </div>
     </template>
     <template v-else>
     <div class="egrid">

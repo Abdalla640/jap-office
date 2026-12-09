@@ -8,7 +8,7 @@ async function go() { err.value = ''
 </script>
 <template>
   <div class="gate"><div class="bx">
-    <div style="text-align:center"><img src="/logo.png" alt="JAP" style="width:94px"></div>
+    <div style="text-align:center"><img src="/logo.png" alt="JAP" class="lg-seal"></div>
     <div style="text-align:center;font-weight:700;font-size:18px;margin-bottom:4px;color:#0b1220">{{ t('login.heading') }}</div>
     <div style="text-align:center;color:#64748b;font-size:13px;margin-bottom:16px">{{ t('login.title') }}</div>
     <label>{{ t('login.username') }}</label><input v-model="f.username" data-testid="u" autocomplete="username">

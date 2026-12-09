@@ -100,7 +100,12 @@
     "payTitle": "Payroll history",
     "emailsTitle": "Sent emails",
     "serial": "#",
-    "salaryHistory": "Salary history"
+    "salaryHistory": "Salary history",
+    "tab_data": "Data",
+    "tab_docs": "Documents",
+    "tab_leaves": "Leaves",
+    "tab_pay": "Payroll",
+    "tab_letters": "Letters"
   },
   "lang": "العربية",
   "internal": "Internal system · management only",

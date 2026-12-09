@@ -179,7 +179,7 @@ a.btn{text-decoration:none}
 
 /* Employee file design variants (user picks one, Dec 9 2026) */
 .empv .ehdr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.empv .ehdr-photo{width:84px;height:84px;border-radius:50%;overflow:hidden;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#fff;background:#1F3A5F;flex-shrink:0}
+.empv .ehdr-photo{width:112px;height:112px;border-radius:50%;overflow:hidden;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#fff;background:#1F3A5F;flex-shrink:0}
 .empv .ehdr-photo img{width:100%;height:100%;object-fit:cover}
 .empv .ehdr-main{flex:1;min-width:220px}
 .empv .ehdr-main h1{margin:0 0 4px}
@@ -322,3 +322,13 @@ a.btn{text-decoration:none}
 .emp th .colrz:hover{background:rgba(180,160,80,.35)}
 /* saved column prefs win over the mobile preset hides */
 table.emp.upref .mhide{display:table-cell!important}
+/* employee file tabs (his Dec 9 approval) */
+.etabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.etab{border:1px solid var(--line,#ddd6bd);background:#fff;border-radius:999px;padding:7px 18px;font-size:13.5px;font-weight:600;cursor:pointer;color:#6b5a00}
+.etab.on{background:#1b2a4a;border-color:#1b2a4a;color:#fff}
+/* bigger seal on the mobile login screen (his Dec 9 approval) */
+.lg-seal{width:94px}
+@media(max-width:820px){.lg-seal{width:170px}}
+/* dashboard expiry cards: red under 30 days, yellow under 60 (his Dec 9 approval) */
+.card.kpi.bad{border-color:#B3392F;background:#FDF0EE}.card.kpi.bad b{color:#B3392F}
+.card.kpi.warn{border-color:#C9A227;background:#FDF8E7}.card.kpi.warn b{color:#8a6d00}
