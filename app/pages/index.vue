@@ -12,6 +12,13 @@ const go = (q: string) => navigateTo(localePath('/employees') + (q ? '?' + q : '
 const route = useRoute()
 const d = String(route.query.d || '1')
 const qa = [['form.new', 'user-plus', '/employees?new=1'], ['letters.new', 'file-plus', '/letters/new'], ['requests.new', 'clipboard-plus', '/requests/new'], ['nav.reports', 'bar-chart-3', '/reports']]
+const alerts = computed(() => {
+  const a: any[] = []
+  if (data.value?.expired > 0) a.push({ k: 'expired', cls: 'bad', icon: 'file-x', n: data.value.expired, tx: t('dash.expired'), to: localePath('/employees') + '?exp=expired' })
+  if (data.value?.expiring30 > 0) a.push({ k: 'exp30', cls: 'warn', icon: 'alarm-clock', n: data.value.expiring30, tx: t('dash.within30'), to: localePath('/employees') + '?exp=30' })
+  if (data.value?.pending?.length) a.push({ k: 'pend', cls: 'warn', icon: 'clipboard-list', n: data.value.pending.length, tx: t('dash.needsAction'), to: localePath('/requests') })
+  return a
+})
 </script>
 <template>
   <div :class="'dv dv' + d">
@@ -19,6 +26,13 @@ const qa = [['form.new', 'user-plus', '/employees?new=1'], ['letters.new', 'file
     <div v-if="d !== '1'" class="qa" data-testid="quick"><NuxtLink v-for="a in qa" :key="a[0]" :to="localePath(a[2])" class="btn o" :data-testid="'qa-' + a[0]"><UIcon :name="'i-lucide-' + a[1]" class="ic" />{{ t(a[0]) }}</NuxtLink></div>
     <div class="row" style="margin-bottom:16px">
       <div v-for="c in k" :key="c[0]" class="card kpi c" :class="c[1]" :data-testid="'kpi-' + c[0]" role="link" tabindex="0" @click="go(c[4])" @keyup.enter="go(c[4])"><span><UIcon :name="'i-lucide-' + c[3]" class="ic" />{{ t('dash.' + c[0]) }}</span><b :data-testid="'card-' + c[0]">{{ c[2] }}</b></div>
+    </div>
+    <div v-if="alerts.length" class="alerts" data-testid="alerts">
+      <div v-for="a in alerts" :key="a.k" class="alert" :class="a.cls" :data-testid="'alert-' + a.k">
+        <UIcon :name="'i-lucide-' + a.icon" class="ic" />
+        <div class="altx"><b>{{ a.n }}</b><span>{{ a.tx }}</span></div>
+        <NuxtLink :to="a.to" class="btn s o" data-testid="alert-btn">{{ t('dash.view') }}</NuxtLink>
+      </div>
     </div>
     <div class="dashgrid">
     <div v-if="data?.pending?.length" class="card" style="padding:0;margin-bottom:22px"><div class="tw"><table>

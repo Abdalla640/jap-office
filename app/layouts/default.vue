@@ -44,5 +44,5 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
     <div class="user">{{ t('internal') }}</div>
     <div class="side-tools"><button class="icbtn" data-testid="sb-toggle" :data-tip="t('nav.collapse')" @click="sbToggle"><UIcon name="i-lucide-panel-left" class="ic" /></button><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :data-tip="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="font-toggle" :data-tip="t('font.label') + ': ' + fontName" @click="fntToggle"><UIcon name="i-lucide-type" class="ic" /></button><button class="icbtn" data-testid="dark-toggle" :data-tip="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div></div>
   </aside>
-  <main><slot /><div class="wm">{{ t('rights') }}</div></main>
+  <main><div class="gbar"><GlobalSearch /></div><slot /><div class="wm">{{ t('rights') }}</div></main>
 </template>

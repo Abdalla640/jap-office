@@ -1,0 +1,17 @@
+// Global search (approved design items 4 + 10): employees, letters, payroll.
+export default defineEventHandler(async (event) => {
+  await requireUser(event)
+  const q = String(getQuery(event).q || '').trim()
+  if (q.length < 2) return { employees: [], letters: [], payroll: [] }
+  const like = `%${q}%`
+  const [employees] = await db().query(
+    `SELECT file_no,name_ar,name_en,job_title,status FROM employees WHERE name_ar LIKE ? OR name_en LIKE ? OR file_no LIKE ? OR passport_no LIKE ? ORDER BY status='ended', file_no LIMIT 6`,
+    [like, like, like, like]) as any
+  const [letters] = await db().query(
+    `SELECT id,ref_no,type,employee_name,status,approval FROM letters WHERE ref_no LIKE ? OR employee_name LIKE ? OR employee_file_no LIKE ? ORDER BY id DESC LIMIT 6`,
+    [like, like, like]) as any
+  const [payroll] = await db().query(
+    `SELECT p.month,p.employee_id,p.amount,p.channel,e.name_ar,e.name_en FROM payroll_current p LEFT JOIN employees e ON e.file_no=p.employee_id WHERE e.name_ar LIKE ? OR e.name_en LIKE ? OR p.employee_id LIKE ? ORDER BY p.month DESC LIMIT 6`,
+    [like, like, like]) as any
+  return { employees, letters, payroll }
+})

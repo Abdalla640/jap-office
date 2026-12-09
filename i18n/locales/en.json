@@ -55,7 +55,8 @@
     "within90": "Employees with documents expiring in 90 days",
     "needsAction": "Needs action",
     "submitted": "awaiting approval",
-    "returned": "returned for edit"
+    "returned": "returned for edit",
+    "view": "View"
   },
   "emp": {
     "search": "Search by name, number or job...",
@@ -495,5 +496,16 @@
     "print": "Print"
   },
   "darkMode": "Dark mode",
-  "lightMode": "Light mode"
+  "lightMode": "Light mode",
+  "gs": {
+    "placeholder": "Search employees, letters, payroll…",
+    "employees": "Employees",
+    "letters": "Letters",
+    "payroll": "Payroll",
+    "none": "No matches",
+    "loading": "Searching…",
+    "hintNav": "to navigate",
+    "hintOpen": "to open",
+    "hintClose": "to close"
+  }
 }
