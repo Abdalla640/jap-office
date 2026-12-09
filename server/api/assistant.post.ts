@@ -62,7 +62,7 @@ async function aiAnswer(msg: string): Promise<string | null> {
   // appears when gemini-3.5-flash 503s under high demand or crosses the timeout. The retry uses
   // gemini-3.5-flash-lite (confirmed working with his key) with a wider window, so a busy primary
   // never surfaces as the canned help menu.
-  const MODELS: [string, number][] = [['gemini-3.5-flash', 20000], ['gemini-3.5-flash-lite', 25000]]
+  const MODELS: [string, number][] = [['gemini-3.5-flash', 8000], ['gemini-3.5-flash-lite', 25000]]
   for (let attempt = 0; attempt < MODELS.length; attempt++) {
     const [model, budget] = MODELS[attempt]!
     if (attempt) { console.error('gemini: primary failed, retrying with', model); await new Promise(res => setTimeout(res, 1500)) }
