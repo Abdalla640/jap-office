@@ -135,7 +135,7 @@ test('CSV import: preview writes nothing, apply adds new file numbers only, neve
   await page.goto('/en/settings/import'); await page.waitForLoadState('networkidle'); await page.getByTestId('im-file').setInputFiles('/tmp/jap-imp.csv'); await expect(page.getByTestId('im-new')).toContainText('0'); await expect(page.getByTestId('im-apply')).toBeDisabled()
   await sql("DELETE FROM employees WHERE file_no IN ('88001','88002')")
 })
-async function loginAs(page: any, u: string, p: string) { await page.context().clearCookies(); await page.goto('/en/login'); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(p); await page.getByTestId('submit').click(); await expect(page).toHaveURL(/\/en\/?$/) }
+async function loginAs(page: any, u: string, p: string) { await page.context().clearCookies(); await page.goto('/en/login'); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(p); await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp('/en' + (u === 'manager' ? '/requests' : '') + '/?$')) }
 async function newReq(page: any, type: string, fn: string) {
   await page.goto('/en/requests/new'); await page.waitForLoadState('networkidle'); await page.getByTestId('f-type').selectOption(type)
   await page.getByTestId('f-emp').fill(fn); await page.getByTestId('emp-opt').first().click(); await page.getByTestId('create').click(); await expect(page).toHaveURL(/\/en\/requests\/\d+/); await page.waitForLoadState('networkidle')

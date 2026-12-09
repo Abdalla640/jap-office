@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test'
 const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.png`, fullPage: true })
 async function login(page: any, u = 'office', p = 'dev-office-only') {
   await page.goto('/en/login'); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(p)
-  await page.getByTestId('submit').click(); await expect(page).toHaveURL(/\/en\/?$/)
+  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp('/en' + (u === 'manager' ? '/requests' : '') + '/?$'))
 }
 test.describe.configure({ mode: 'serial' })
 test('insurance members: seeded dependent shows, office adds/edits/deletes, audit written', async ({ page }) => {
   await login(page)
-  await page.goto('/en/reports'); await page.waitForLoadState('networkidle')
+  await page.goto('/en/insurance'); await page.waitForLoadState('networkidle')
   await page.getByTestId('ins-search').fill('T1001'); await page.waitForTimeout(400)
   await expect(page.getByTestId('ins-member')).toHaveCount(2)
   await expect(page.getByTestId('ins-member').nth(1)).toContainText('زوجة')
@@ -35,7 +35,7 @@ test('insurance members: seeded dependent shows, office adds/edits/deletes, audi
 })
 test('insurance members: manager views but cannot edit', async ({ page }) => {
   await login(page, 'manager', 'dev-manager-only')
-  await page.goto('/en/reports'); await page.waitForLoadState('networkidle')
+  await page.goto('/en/insurance'); await page.waitForLoadState('networkidle')
   await page.getByTestId('ins-search').fill('T1001'); await page.waitForTimeout(400)
   await expect(page.getByTestId('ins-member').first()).toBeVisible()
   await expect(page.getByTestId('ins-add')).toHaveCount(0)

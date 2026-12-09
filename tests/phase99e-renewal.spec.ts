@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.png`, fullPage: true })
 async function login(page: any, u = 'office', p = 'dev-office-only') {
   await page.goto('/en/login'); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(p)
-  await page.getByTestId('submit').click(); await expect(page).toHaveURL(/\/en\/?$/)
+  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp('/en' + (u === 'manager' ? '/requests' : '') + '/?$'))
 }
 test.describe.configure({ mode: 'serial' })
 test('under renewal: flag drops the employee from the expired counter, badge in the file, audit; manager cannot toggle', async ({ page }) => {

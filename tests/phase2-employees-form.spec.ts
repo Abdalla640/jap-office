@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.png` })
 async function login(page: any, u: string, pw: string, l = 'en') {
   await page.goto(`/${l}/login`); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(pw)
-  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp(`/${l}/?$`))
+  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp(`/${l}${u === 'manager' ? '/requests' : ''}/?$`))
 }
 test('office creates, edits employee; date picker rules; duplicate refused; audit written', async ({ page, request }) => {
   await login(page, 'office', 'dev-office-only')

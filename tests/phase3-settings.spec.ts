@@ -7,7 +7,7 @@ const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.pn
 test.afterAll(async () => { await dropTestUsers() })
 async function login(page: any, u: string, pw: string, l = 'en') {
   await page.goto(`/${l}/login`); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(pw)
-  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp(`/${l}/?$`))
+  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp(`/${l}(/requests)?/?$`))
 }
 test('Admin dev login works; create user, wrong role refused, login as new user, reset, disable, audit has no password', async ({ page, browser }) => {
   page.on('dialog', d => d.accept())
@@ -25,7 +25,7 @@ test('Admin dev login works; create user, wrong role refused, login as new user,
   const ctx = await browser.newContext(); const p2 = await ctx.newPage(); await login(p2, name, 'Test-pass-123')
   // reset password then old fails, new works
   await page.getByTestId('rp-' + name).fill('Another-pass-456'); await page.getByTestId('rb-' + name).click(); await expect(page.getByTestId('set-msg')).toContainText('Updated')
-  await p2.goto('/en/employees'); await expect(p2).toHaveURL(/login/)  // old session killed
+  await p2.goto('/en/employees'); await expect(p2).toHaveURL(/welcome/)  // old session killed
   await login(p2, name, 'Another-pass-456')
   // disable: cannot sign in
   await page.getByTestId('tg-' + name).click(); await expect(page.getByTestId('set-msg')).toContainText('Updated')

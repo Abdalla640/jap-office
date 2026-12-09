@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.png`, fullPage: true })
 test('redirects to login when signed out', async ({ page }) => {
-  await page.goto('/ar'); await expect(page).toHaveURL(/\/ar\/login/)
+  await page.goto('/ar'); await expect(page).toHaveURL(/\/ar\/welcome/)
 })
 test('bad login rejected, good login works, ar RTL / en LTR', async ({ page }) => {
   await page.goto('/ar/login')

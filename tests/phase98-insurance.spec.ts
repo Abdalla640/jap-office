@@ -15,7 +15,7 @@ test('insurance: upload card in the employee file, shown beside the employee in 
   await expect(page.getByTestId('doc-img')).toBeVisible()
   await shot(page, '132-insurance-emp')
   // reports page: card beside the employee, sorted, searchable
-  await page.goto('/en/reports'); await page.waitForLoadState('networkidle')
+  await page.goto('/en/insurance'); await page.waitForLoadState('networkidle')
   await expect(page.getByTestId('ins-row').first()).toBeVisible()
   await page.getByTestId('ins-search').fill('T1017'); await page.waitForTimeout(400)
   await expect(page.getByTestId('ins-row')).toHaveCount(1); await expect(page.getByTestId('ins-card')).toBeVisible()

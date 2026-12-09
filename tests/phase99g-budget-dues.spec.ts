@@ -20,7 +20,7 @@ test('budget dues: issued EOS settlement and leave payout add to the month dues 
   await page.goto('/en/payroll'); await page.waitForLoadState('networkidle')
   await page.getByTestId('tab-bud').click(); await page.waitForLoadState('networkidle')
   await page.getByTestId('bud-year').selectOption('2027'); await page.waitForLoadState('networkidle')
-  const jan = page.getByTestId('bud-row').filter({ hasText: '2027-01' })
+  const jan = page.getByTestId('bud-row').filter({ hasText: 'January 2027' })
   await expect(jan.getByTestId('bud-dues')).not.toHaveText('0.00')
   await shot(page, '145-budget-dues')
 })

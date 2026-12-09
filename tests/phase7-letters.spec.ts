@@ -6,7 +6,7 @@ const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.pn
 const sql = async (q: string, a: any[] = []) => { const c = await mysql.createConnection({ host: '127.0.0.1', port: 3306, user: 'jap', password: process.env.DB_PASSWORD || 'devpw', database: 'jap' }); const [r] = await c.query(q, a); await c.end(); return r as any[] }
 async function login(page: any, u: string, pw: string, l = 'en') {
   await page.goto(`/${l}/login`); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(pw)
-  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp(`/${l}/?$`))
+  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp(`/${l}${u === 'manager' ? '/requests' : ''}/?$`))
 }
 async function draft(page: any, type: string, emp: string, addr = 'wm') {
   await page.goto('/en/letters/new'); await page.waitForLoadState('networkidle'); await page.getByTestId('f-type').selectOption(type)

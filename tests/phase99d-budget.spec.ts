@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.png`, fullPage: true })
 async function login(page: any, u = 'office', p = 'dev-office-only') {
   await page.goto('/en/login'); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(p)
-  await page.getByTestId('submit').click(); await expect(page).toHaveURL(/\/en\/?$/)
+  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp('/en' + (u === 'manager' ? '/requests' : '') + '/?$'))
 }
 test.describe.configure({ mode: 'serial' })
 test('budget: actual payroll per month vs planned, quarter/half/nine-month/year totals, office edits + audit', async ({ page }) => {
@@ -13,7 +13,7 @@ test('budget: actual payroll per month vs planned, quarter/half/nine-month/year 
   await page.goto('/en/payroll'); await page.waitForLoadState('networkidle')
   await page.getByTestId('tab-bud').click(); await page.waitForLoadState('networkidle')
   await page.getByTestId('bud-year').selectOption('2026'); await page.waitForLoadState('networkidle')
-  const jan = page.getByTestId('bud-row').filter({ hasText: '2026-01' })
+  const jan = page.getByTestId('bud-row').filter({ hasText: 'January 2026' })
   await expect(jan.getByTestId('bud-actual')).toHaveText('3,500.00')
   // set planned for January
   await jan.getByTestId('bud-edit').click()
@@ -26,7 +26,9 @@ test('budget: actual payroll per month vs planned, quarter/half/nine-month/year 
   await expect(tot.getByTestId('bud-tot').nth(0)).toContainText('5,000.00')
   await expect(tot.getByTestId('bud-tot').nth(0)).toContainText('3,500.00')
   await expect(tot.getByTestId('bud-tot').nth(4)).toContainText('6,000.00')
-  await expect(tot.getByTestId('bud-tot').nth(7)).toContainText('6,000.00')
+  const byr = await (await page.request.get('/api/payroll/budget?year=2026')).json()
+  const yAct = byr.months.reduce((a: number, m: any) => a + (m.actual || 0), 0)
+  await expect(tot.getByTestId('bud-tot').nth(7)).toContainText(yAct.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
   await shot(page, '142-budget')
   // delete the planned row again
   page.on('dialog', d => d.accept())

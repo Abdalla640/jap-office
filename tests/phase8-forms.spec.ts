@@ -131,10 +131,10 @@ test('employee gender field defaults he/she in the certificate form; table row d
   await page.goto('/en/employees/T1005'); await page.waitForLoadState('networkidle'); await expect(page.getByText('Female')).toBeVisible()
 })
 
-test('migration runner is idempotent and rebuilds series from ref_no; verify matches the full ref only', async ({ page, request }) => {
-  const run = () => execFileSync('node', ['scripts/migrate.mjs']).toString()
+test('migration runner is idempotent and rebuilds series from ref_no; verify matches with or without the Ref: prefix', async ({ page, request }) => {
+  const run = () => execFileSync('node', ['scripts/migrate.mjs'], { env: { ...process.env, DB_PASSWORD: process.env.DB_PASSWORD || 'devpw' } }).toString()
   const mysql = await import('mysql2/promise'); const env = process.env
-  const c = await mysql.createConnection({ host: env.DB_HOST || '127.0.0.1', port: +(env.DB_PORT || 3306), user: env.DB_USER || 'jap', password: env.DB_PASSWORD || '', database: env.DB_NAME || 'jap' })
+  const c = await mysql.createConnection({ host: env.DB_HOST || '127.0.0.1', port: +(env.DB_PORT || 3306), user: env.DB_USER || 'jap', password: env.DB_PASSWORD || 'devpw', database: env.DB_NAME || 'jap' })
   const [[b4]] = await c.query("SELECT COUNT(*) n FROM letters WHERE ref_no IS NOT NULL AND series IS NOT NULL") as any
   expect(b4.n).toBeGreaterThan(0)
   expect(run()).toContain('nothing to change'); expect(run()).toContain('nothing to change')
@@ -146,7 +146,7 @@ test('migration runner is idempotent and rebuilds series from ref_no; verify mat
   const [[l]] = await c.query("SELECT ref_no FROM letters WHERE ref_no LIKE 'Ref:JAP/OUT/%' LIMIT 1") as any
   await c.end()
   expect((await (await request.get('/api/verify?ref=' + encodeURIComponent(l.ref_no))).json()).found).toBe(true)
-  expect((await (await request.get('/api/verify?ref=' + encodeURIComponent(l.ref_no.replace('Ref:', '')))).json()).found).toBe(false)
+  expect((await (await request.get('/api/verify?ref=' + encodeURIComponent(l.ref_no.replace('Ref:', '')))).json()).found).toBe(true)  // 42f: prefix optional (his printed-letter fix)
 })
 
 test('Arabic employment certificate wording: file number in the text, "since" hire date, still on the job until the date of the certificate (female form too)', async ({ page }) => {

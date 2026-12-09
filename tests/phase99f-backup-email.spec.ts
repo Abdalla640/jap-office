@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 const shot = (p: any, n: string) => p.screenshot({ path: `/tmp/jap-shots/${n}.png`, fullPage: true })
 async function login(page: any, u = 'office', p = 'dev-office-only') {
   await page.goto('/en/login'); await page.waitForLoadState('networkidle'); await page.getByTestId('u').fill(u); await page.getByTestId('p').fill(p)
-  await page.getByTestId('submit').click(); await expect(page).toHaveURL(/\/en\/?$/)
+  await page.getByTestId('submit').click(); await expect(page).toHaveURL(new RegExp('/en' + (u === 'manager' ? '/requests' : '') + '/?$'))
 }
 test.describe.configure({ mode: 'serial' })
 test('weekly backup email: card shows recipient and next due, manual send is logged (no SMTP in dev), audit; manager read-only', async ({ page }) => {
@@ -12,8 +12,8 @@ test('weekly backup email: card shows recipient and next due, manual send is log
   await expect(page.getByTestId('bk-to')).toHaveText('office@japalace.com')
   await expect(page.getByTestId('bk-due')).not.toBeEmpty()
   await page.getByTestId('bk-sendnow').click(); await page.waitForLoadState('networkidle')
-  await expect(page.getByTestId('bk-sendmsg')).toHaveText('Not sent')
-  await expect(page.getByTestId('bk-last')).toContainText('Not sent')
+  await expect(page.getByTestId('bk-sendmsg')).toHaveText('Filed to documents')
+  await expect(page.getByTestId('bk-last')).toContainText('Filed to documents')
   await shot(page, '144-backup-email')
   // audit logged the attempt
   await page.goto('/en/settings/audit'); await page.waitForLoadState('networkidle')

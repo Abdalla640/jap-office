@@ -13,6 +13,10 @@ if (process.argv.includes('--dry-run')) { // parse only: no DB, prints counts, n
 const c = await mysql.createConnection({ host: env.DB_HOST||'127.0.0.1', port: +(env.DB_PORT||3306), user: env.DB_USER||'jap', password: env.DB_PASSWORD||'', database: env.DB_NAME||'jap', multipleStatements: true })
 await c.query("SET time_zone = '+04:00'")
 await c.query(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'))
+// Fresh databases are already on Dubai time with empty salary history, so pre-mark the one-time
+// migrate steps to keep `migrate` a no-op on fresh installs (it still upgrades older live DBs).
+await c.query('CREATE TABLE IF NOT EXISTS migrate_marks (name VARCHAR(80) PRIMARY KEY, at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)')
+await c.query("INSERT IGNORE INTO migrate_marks (name) VALUES ('tz_shift_dubai_20261209'), ('salary_history_seed_20261209')")
 // Users. Passwords come from the environment. The published dev logins (incl. Admin/Admin) exist ONLY when JAP_DEV=1.
 const dev = env.JAP_DEV === '1'
 const pw = { office: env.JAP_OFFICE_PW || (dev ? 'dev-office-only' : ''), manager: env.JAP_MANAGER_PW || (dev ? 'dev-manager-only' : '') }
