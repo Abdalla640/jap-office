@@ -1,5 +1,5 @@
 import { z } from 'zod'
-const Q = z.object({ q: z.string().max(100).optional(), status: z.enum(['active','leave','ended']).optional(), exp: z.enum(['expired','30','60','90']).optional(), page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(100).default(25) })
+const Q = z.object({ q: z.string().max(100).optional(), status: z.enum(['active','leave','ended']).optional(), exp: z.enum(['expired','30','60','90']).optional(), page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(10000).default(25) })
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const q = Q.parse(getQuery(event))

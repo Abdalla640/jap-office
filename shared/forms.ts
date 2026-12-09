@@ -12,12 +12,12 @@ export const FORM_TYPES: { value: FormType, ar: string, en: string }[] = [
 ]
 export const isForm = (t: string) => FORM_TYPES.some(x => x.value === t)
 // extra inputs per form (V211 "X" object). kind: d = date
-export const FORM_FIELDS: Record<FormType, { key: string, ar: string, en: string, kind?: 'd' | 'sel' | 'emp', opts?: [string, string, string][] }[]> = {
+export const FORM_FIELDS: Record<FormType, { key: string, ar: string, en: string, kind?: 'd' | 'sel' | 'emp' | 'airport', opts?: [string, string, string][] }[]> = {
   passport: [{ key: 'start', ar: 'تاريخ تسلم جواز السفر', en: 'Start date', kind: 'd' }, { key: 'purpose', ar: 'الهدف من التسلم', en: 'Handover for' }, { key: 'phone', ar: 'رقم الهاتف', en: 'Phone number' }, { key: 'end', ar: 'تاريخ الإرجاع', en: 'End date', kind: 'd' }, { key: 'dest', ar: 'الوجهة (تظهر قبل رقم الجواز)', en: 'Destination (printed before the passport number)' }],
   renewal: [{ key: 'rtype', ar: 'نوع الطلب', en: 'Request type', kind: 'sel', opts: [['1', '1. جديد NEW', '1. NEW'], ['2', '2. تجديد RENEW', '2. RENEW'], ['3', '3. نقل إقامة إلى جواز جديد', '3. Transfer residence to new passport']] }, { key: 'duration', ar: 'مدة الصلاحية (سنوات)', en: 'Expiry duration (years)' }, { key: 'phone', ar: 'رقم الهاتف', en: 'Phone number' }],
   return: [{ key: 'start', ar: 'تاريخ السفر', en: 'Start of leave', kind: 'd' }, { key: 'end', ar: 'تاريخ العودة', en: 'End date', kind: 'd' }, { key: 'phone', ar: 'رقم الهاتف', en: 'Phone number' }, { key: 'workplace', ar: 'مكان العمل', en: 'Work place' }],
   cancel: [{ key: 'cdate', ar: 'تاريخ الإلغاء', en: 'Cancel date', kind: 'd' }, { key: 'salary', ar: 'الراتب', en: 'Salary' }, { key: 'ticket', ar: 'طلب تذكرة', en: 'Ticket request' }, { key: 'sector', ar: 'جهة السفر', en: 'Sector' }, { key: 'notes', ar: 'ملاحظات', en: 'Notes' }],
-  leave: [{ key: 'ltype', ar: 'سبب الإجازة', en: 'Leave type', kind: 'sel', opts: [['annual', 'إجازة سنوية', 'Annual leave'], ['sick', 'إجازة مرضية', 'Sick leave'], ['unpaid', 'إجازة بدون راتب', 'Unpaid leave'], ['emergency', 'إجازة اضطرارية', 'Emergency']] }, { key: 'start', ar: 'من تاريخ', en: 'From', kind: 'd' }, { key: 'end', ar: 'إلى تاريخ', en: 'To', kind: 'd' }, { key: 'dept', ar: 'القسم', en: 'Department' }, { key: 'dest', ar: 'جهة السفر', en: 'Travel destination' }, { key: 'adv', ar: 'راتب الإجازة مطلوب', en: 'Leave salary required', kind: 'sel', opts: [['', '-', '-'], ['1', 'نعم', 'Yes'], ['0', 'لا', 'No']] }, { key: 'tk', ar: 'تذكرة مطلوبة', en: 'Ticket required', kind: 'sel', opts: [['', '-', '-'], ['1', 'نعم', 'Yes'], ['0', 'لا', 'No']] }, { key: 'incharge', ar: 'المسؤول عن العمل أثناء الإجازة', en: 'In charge during leave', kind: 'emp' }]
+  leave: [{ key: 'ltype', ar: 'سبب الإجازة', en: 'Leave type', kind: 'sel', opts: [['annual', 'إجازة سنوية', 'Annual leave'], ['sick', 'إجازة مرضية', 'Sick leave'], ['unpaid', 'إجازة بدون راتب', 'Unpaid leave'], ['emergency', 'إجازة اضطرارية', 'Emergency']] }, { key: 'start', ar: 'من تاريخ', en: 'From', kind: 'd' }, { key: 'end', ar: 'إلى تاريخ', en: 'To', kind: 'd' }, { key: 'dept', ar: 'القسم', en: 'Department' }, { key: 'dest', ar: 'جهة السفر', en: 'Travel destination', kind: 'airport' }, { key: 'adv', ar: 'راتب الإجازة مطلوب', en: 'Leave salary required', kind: 'sel', opts: [['', '-', '-'], ['1', 'نعم', 'Yes'], ['0', 'لا', 'No']] }, { key: 'tk', ar: 'تذكرة مطلوبة', en: 'Ticket required', kind: 'sel', opts: [['', '-', '-'], ['1', 'نعم', 'Yes'], ['0', 'لا', 'No']] }, { key: 'incharge', ar: 'المسؤول عن العمل أثناء الإجازة', en: 'In charge during leave', kind: 'emp' }]
 }
 const E = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const sh = (v?: string | null) => (v ? dmy(v) : '')
@@ -51,12 +51,12 @@ export function buildForm(t: FormType, e: any, X: Record<string, string>): strin
   const job = e.job_title || ''
   if (t === 'passport') return ftitle('تسلم جواز سفر', 'PASSPORT HAND OVER', t) + ftab([[fn, 'ملف رقم', 'FILE NO'], [na || nm, 'الاسم', 'NAME', 1], [E(sh(X.start)), 'تاريخ تسلم جواز السفر', 'START DATE', 1], [E(X.purpose || ''), 'الهدف من التسلم', 'HANDOVER FOR'], ['تسلم باليد<br>PERSON', '', 'HEADING TO'], [ph, 'رقم الهاتف', 'PHONE NUMBER'], [E(sh(X.end)), 'تاريخ الارجاع', 'END DATE', 1], [E((X.dest || '') + ' ' + (e.passport_no || '')), 'رقم الجواز', 'PASSPORT NUMBER']], t) + fsign(t)
   if (t === 'renewal') {
-    const rt = String(X.rtype || '2'), hl = (k: string, l: string) => `<span dir="rtl"${rt === k ? ' class="hl"' : ''}>${l}</span>`, yr = E(X.duration || '2')
+    const rt = String(X.rtype || '2'), hl = (k: string, l: string) => `<span dir="rtl">${rt === k ? `<strong>☑ ${l}</strong>` : `☐ ${l}`}</span>`, yr = E(X.duration || '2')
     return ftitle('طلب اقامة', 'RESIDENCE REQUEST', t) + ftab([[fn, 'ملف رقم', 'FILE NO'], [na + '<br>' + nm, 'الاسم', 'NAME', 1], [pp, 'رقم الجواز', 'PASSPORT NUMBER'], [E(job + '—Palace'), 'مكان العمل', 'PLACE OF WORK'], [`${hl('1', '1. جديد NEW')} &nbsp;&nbsp; ${hl('2', '2. تجديد RENEW')} &nbsp;&nbsp; ${hl('3', '3. نقل اقامة الى جواز جديد')}`, 'نوع الطلب', 'REQUEST TYPE'], [yr + ' سنوات ' + yr + ' YEARS', 'مدة الصلاحية', 'EXPIRY DURATION'], [(na.split(' ')[0] || '') + ' ' + ph, 'رقم الهاتف', 'PHONE NUMBER']], t) + fsign(t)
   }
   if (t === 'return') return ftitle('اشعار عودة موظف', 'employee return', t) + ftab([[fn, 'ملف رقم', 'FILE NO'], [na || nm, 'الاسم', 'NAME', 1], [E(sh(X.start)), 'تاريخ السفر', 'START leave', 1], [ph, 'رقم الهاتف', 'PHONE NUMBER'], [E(sh(X.end)), 'تاريخ العودة', 'END DATE', 1], [E(X.workplace || ''), 'مكان العمل', 'Work place']], t) + fsign(t)
   if (t === 'leave') {
-    const lt = X.ltype || 'annual', o = (on: boolean, l: string) => on ? `<span class="hl">${l}</span>` : l
+    const lt = X.ltype || 'annual', o = (on: boolean, l: string) => on ? `<strong>☑ ${l}</strong>` : `☐ ${l}`
     const u = (v?: string) => v ? `<strong>${E(v)}</strong>` : '________'
     const sd = String(X.start || '').split('-'), ed = String(X.end || '').split('-'), now = dubaiToday().split('-').reverse()
     const dd = X.start && X.end ? Math.round((new Date(X.end).getTime() - new Date(X.start).getTime()) / 864e5) + 1 : 0
@@ -68,8 +68,8 @@ export function buildForm(t: FormType, e: any, X: Record<string, string>): strin
       `<p class="lv g">Reason for requested leave: (please tick appropriate leave) <span class="fr" dir="rtl">سبب طلب الاجازة</span></p>` +
       `<p class="lv c">${o(lt === 'annual', 'Annual leave')} &nbsp;&nbsp;&nbsp; ${o(lt === 'sick', 'Sick leave')}<br>${o(lt === 'unpaid', 'Unpaid leave')} &nbsp;&nbsp;&nbsp; ${o(lt === 'emergency', 'Emergency')}</p>` +
       `<p class="lv">Other: ______<span dir="rtl">${lt === 'emergency' ? 'اجازة اضطرارية' : 'اجازة دورية'}</span>_______</p>` +
-      `<p class="lv">Travel Destination: &nbsp;/Dubai <span dir="rtl">/دبي-</span> _ / ${u(X.dest)}- / _ <span dir="rtl">جهة السفر</span> _</p>` +
-      `<p class="lv">Date Requested: From_${D(sd, 2, '__')}_/__${D(sd, 1, '__')}__/__${D(sd, 0, '____')}__TO__${D(ed, 2, '__')}__/__${D(ed, 1, '__')}__/___${D(ed, 0, '____')}___ (Total Days: ${dd ? `<span class="hl"><strong>${dd}</strong></span>` : '__'})</p>` +
+      `<p class="lv">Travel Destination: Dubai <span dir="rtl">/ دبي</span> ←→ ${u(X.dest)} <span dir="rtl">/ جهة السفر</span></p>` +
+      `<p class="lv">Date Requested: From_${D(sd, 2, '__')}_/__${D(sd, 1, '__')}__/__${D(sd, 0, '____')}__TO__${D(ed, 2, '__')}__/__${D(ed, 1, '__')}__/___${D(ed, 0, '____')}___ (Total Days: ${dd ? `<strong>${dd}</strong>` : '__'})</p>` +
       `<p class="lv">Leave salary required: ${o(X.adv === '1', 'Yes')} &nbsp;&nbsp;&nbsp; ${o(X.adv === '0', 'No')} &nbsp;/ Ticket &nbsp;Required: ${o(X.tk === '1', 'Yes')} ${o(X.tk === '0', 'No')}</p>` +
       `<p class="lv hr2">In charge Name and Signature: __________<span dir="rtl">${E(X.incharge || 'مكتب القصر')}</span>___________</p>` +
       `<p class="lv c"><strong>For office use</strong></p>` +

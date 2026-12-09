@@ -16,9 +16,12 @@ await step('employee_documents', async () => (await c.query('SELECT 1 FROM infor
   kind VARCHAR(20) NOT NULL,
   mime VARCHAR(20) NOT NULL,
   data MEDIUMBLOB NOT NULL,
+  page_no INT NOT NULL DEFAULT 1,
+  storage VARCHAR(8) NOT NULL DEFAULT 'db',
+  b2_key VARCHAR(512) NULL,
   uploaded_by INT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_file_kind (file_no, kind)
+  UNIQUE KEY uq_file_kind_page (file_no, kind, page_no)
 )`)
 for (const [t, ddl] of [['payroll_current', `CREATE TABLE payroll_current (id INT AUTO_INCREMENT PRIMARY KEY, month VARCHAR(7) NOT NULL, employee_id VARCHAR(20) NOT NULL, channel ENUM('bank','prepay','cash') NOT NULL DEFAULT 'bank', amount DECIMAL(12,2) NOT NULL DEFAULT 0, days VARCHAR(10) NOT NULL DEFAULT '', remark VARCHAR(300) NOT NULL DEFAULT '', status ENUM('draft','locked') NOT NULL DEFAULT 'draft', UNIQUE KEY uq_month_emp (month, employee_id))`], ['payroll_sources', `CREATE TABLE payroll_sources (source_key VARCHAR(60) PRIMARY KEY, month VARCHAR(7) NOT NULL, edition VARCHAR(10) NOT NULL DEFAULT '', channel VARCHAR(20) NOT NULL DEFAULT '', entity VARCHAR(60) NOT NULL DEFAULT '', original_name VARCHAR(200) NOT NULL DEFAULT '', source_url VARCHAR(400) NOT NULL DEFAULT '', source_sheet VARCHAR(200) NOT NULL DEFAULT '', rows_count INT NOT NULL DEFAULT 0, received VARCHAR(60) NOT NULL DEFAULT '', review VARCHAR(200) NOT NULL DEFAULT '', INDEX (month))`], ['payroll_rows', `CREATE TABLE payroll_rows (id INT AUTO_INCREMENT PRIMARY KEY, source_key VARCHAR(60) NOT NULL, source_row INT NOT NULL DEFAULT 0, employee_id VARCHAR(20) NOT NULL DEFAULT '', name VARCHAR(200) NOT NULL DEFAULT '', name_ar VARCHAR(200) NOT NULL DEFAULT '', amount DECIMAL(12,2) NULL, remark VARCHAR(300) NOT NULL DEFAULT '', INDEX (source_key))`]]) {
   await step(t, async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, t]))[0].length > 0, ddl)
@@ -35,6 +38,10 @@ await step('employee_bank', async () => (await c.query('SELECT 1 FROM informatio
 await step('employee_emails', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'employee_emails']))[0].length > 0, `CREATE TABLE employee_emails (id INT AUTO_INCREMENT PRIMARY KEY, file_no VARCHAR(20) NOT NULL, at DATETIME NULL, to_addr VARCHAR(200) NOT NULL DEFAULT '', subject VARCHAR(300) NOT NULL DEFAULT '', body MEDIUMTEXT NULL, ref VARCHAR(120) NOT NULL DEFAULT '', status VARCHAR(40) NOT NULL DEFAULT '', INDEX idx_ee (file_no))`)
 await step('employees_eid', async () => hasCol('employees','emirates_id_no'), `ALTER TABLE employees ADD COLUMN emirates_id_no VARCHAR(40) NULL`)
 await step('employee_documents_batch', async () => hasCol('employee_documents','batch'), `ALTER TABLE employee_documents ADD COLUMN batch VARCHAR(20) NULL`)
+await step('employee_documents_page_no', async () => hasCol('employee_documents','page_no'), `ALTER TABLE employee_documents ADD COLUMN page_no INT NOT NULL DEFAULT 1`)
+await step('employee_documents_storage', async () => hasCol('employee_documents','storage'), `ALTER TABLE employee_documents ADD COLUMN storage VARCHAR(8) NOT NULL DEFAULT 'db'`)
+await step('employee_documents_b2_key', async () => hasCol('employee_documents','b2_key'), `ALTER TABLE employee_documents ADD COLUMN b2_key VARCHAR(512) NULL`)
+await step('employee_documents_uq', async () => hasIdx('employee_documents','uq_file_kind_page'), `ALTER TABLE employee_documents DROP INDEX uq_file_kind, ADD UNIQUE KEY uq_file_kind_page (file_no, kind, page_no)`)
 await step('employees_notes', async () => hasCol('employees','notes'), `ALTER TABLE employees ADD COLUMN notes TEXT NULL`)
 await step('employees_passport_issue', async () => hasCol('employees','passport_issue'), `ALTER TABLE employees ADD COLUMN passport_issue VARCHAR(20) NULL`)
 await step('employees_visa_from', async () => hasCol('employees','visa_from'), `ALTER TABLE employees ADD COLUMN visa_from VARCHAR(20) NULL`)

@@ -243,7 +243,9 @@
     "edited": "This letter was edited manually; the edit is saved with it.",
     "needGender": "Choose the gender (he / she) for this certificate",
     "notFound": "Letter not found",
-    "backList": "Back to letters"
+    "backList": "Back to letters",
+    "delConfirmBulk": "Delete {n} selected requests? Each deletion is audit-logged. This removes the requests and their reference numbers.",
+    "delSelected": "Delete selected ({n})"
   },
   "act": {
     "letterhead_save": "Letterhead image replaced",

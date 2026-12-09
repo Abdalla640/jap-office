@@ -46,7 +46,7 @@ const wk = computed(() => (locale.value === 'ar' ? ['ح', 'ن', 'ث', 'ر', 'خ'
       <button v-if="text" type="button" class="btn o s" :data-testid="(testid || 'dp') + '-clear'" @click="text = ''; err = ''; emit('update:modelValue', null)"><UIcon name="i-lucide-x" class="ic" /></button>
     </div>
     <div v-if="err" data-dp-err style="color:#B3392F;font-size:12px" :data-testid="(testid || 'dp') + '-err'">{{ $t('date.' + err) }}</div>
-    <div v-if="open" class="card" style="position:absolute;z-index:30;margin-top:4px;width:260px;padding:10px" dir="ltr" :data-testid="(testid || 'dp') + '-cal'">
+    <div v-if="open" class="card" style="position:absolute;z-index:30;margin-top:4px;width:260px;padding:10px;inset-inline-end:0" dir="ltr" :data-testid="(testid || 'dp') + '-cal'">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <button type="button" class="btn o s" @click="shift(-1)">‹</button>
         <span><select v-model.number="view.m" style="width:auto;padding:3px" :data-testid="(testid || 'dp') + '-month'"><option v-for="(mn, i) in months" :key="i" :value="i">{{ mn }}</option></select> <select v-model.number="view.y" style="width:auto;padding:3px" :data-testid="(testid || 'dp') + '-year'"><option v-for="y in years" :key="y" :value="y">{{ y }}</option></select></span>

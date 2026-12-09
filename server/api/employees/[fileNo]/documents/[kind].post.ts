@@ -15,7 +15,8 @@ export default defineEventHandler(async (event) => {
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
-    await conn.execute('REPLACE INTO employee_documents (file_no,kind,mime,data,uploaded_by) VALUES (?,?,?,?,?)', [fileNo, kind, m[1]!, buf, u.id])
+    await conn.execute("REPLACE INTO employee_documents (file_no,kind,page_no,storage,b2_key,mime,data,uploaded_by) VALUES (?,?,1,'db',NULL,?,?,?)", [fileNo, kind, m[1]!, buf, u.id])
+    await conn.execute('DELETE FROM employee_documents WHERE file_no=? AND kind=? AND page_no>1', [fileNo, kind])
     await audit(conn, u.id, 'document_save', 'employee', fileNo, `${kind} ${m[1]} ${buf.length} bytes`)
     await conn.commit()
     return { ok: true }

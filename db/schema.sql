@@ -159,10 +159,13 @@ CREATE TABLE IF NOT EXISTS employee_documents (
   kind VARCHAR(20) NOT NULL,
   mime VARCHAR(20) NOT NULL,
   data MEDIUMBLOB NOT NULL,
+  page_no INT NOT NULL DEFAULT 1,
+  storage VARCHAR(8) NOT NULL DEFAULT 'db',
+  b2_key VARCHAR(512) NULL,
   uploaded_by INT NULL,
   batch VARCHAR(20) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_file_kind (file_no, kind)
+  UNIQUE KEY uq_file_kind_page (file_no, kind, page_no)
 );
 CREATE TABLE IF NOT EXISTS payroll_current (
   id INT AUTO_INCREMENT PRIMARY KEY,

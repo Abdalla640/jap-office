@@ -134,21 +134,18 @@ a.card:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(174,144,1,.14)}
 .vp{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px;background:#EDEAE0}.vc{max-width:520px;width:100%}.vc input{width:100%}
 @media(max-width:900px){.a4wrap{padding:6px 0}.a4{margin-inline:0;zoom:var(--z,1)}}
 a.btn{text-decoration:none}
-.ed .tiptap div.sg{display:flex;gap:10mm;margin-top:5mm}
-.ed .tiptap div.sg>div{flex:1;border:1px solid #bbb;min-height:15mm;padding:5px 8px;font-size:11px;color:#444;position:relative}
-.ed .tiptap div.sg b{display:block}
-.ed .tiptap div.sg span{position:absolute;left:8px;bottom:5px;color:#888}
-.ed .tiptap div.sg img.sgst{position:absolute;left:50%;margin-left:-11mm;top:4mm;width:22mm;height:22mm;opacity:.9}
-.ed .tiptap div.eosb{font-size:12px;line-height:1.28}
-.ed .tiptap div.eosb .qr{margin-top:1mm}
-.ed .tiptap div.eosb .qr img{width:19mm;height:19mm}
-.ed .tiptap h2.eost{margin:0 0 2px;font-size:16px;text-align:center}
-.ed .tiptap p.eosh{font-size:12px;margin:6px 0 3px;color:#7a6500;font-weight:bold}
-.ed .tiptap table.eost{width:100%;border-collapse:collapse;margin:0 0 4px}
-.ed .tiptap table.eost td{border:1px solid #bbb;padding:3.5px 7px}
+.ed .tiptap table.sgt{width:100%;border-collapse:collapse;margin-top:3mm;font-size:10.5px;color:#444}
+.ed .tiptap table.sgt td{border:1px solid #bbb;padding:4px 7px;vertical-align:top;width:50%;height:13mm}
+.ed .tiptap table.sgt img.sgst{width:18mm;height:18mm;opacity:.9;display:block;margin:1mm auto}
+.ed .tiptap table.sgt span.sgl{color:#888;font-size:10px}
+.ed .tiptap table.eost{font-size:11.5px;line-height:1.24}
+.ed .tiptap h2.eost{margin:0 0 1px;font-size:15px;text-align:center}
+.ed .tiptap p.eosh{font-size:11.5px;margin:3px 0 2px;color:#7a6500;font-weight:bold}
+.ed .tiptap table.eost{width:100%;border-collapse:collapse;margin:0 0 3px}
+.ed .tiptap table.eost td{border:1px solid #bbb;padding:2.5px 6px}
 .ed .tiptap table.eost td:first-child{width:62%;background:#f7f5ee}
 .ed .tiptap table.eost td:last-child{text-align:right}
-.ed .tiptap table.eost.tot td{font-weight:700;font-size:13px}
+.ed .tiptap table.eost.tot td{font-weight:700;font-size:12px}
 .ed .tiptap p.sig{position:relative;width:fit-content}.ed .tiptap p.sig[dir=rtl]{margin:10mm auto 9mm 0;width:76.8mm;text-align:center}.ed .tiptap p.sig2{margin:0 auto 0 0;width:76.8mm;text-align:center}.ed .tiptap img.stamp{position:absolute;width:30mm;opacity:.6;left:calc(50% - 15mm);top:-5.5mm;z-index:-1;pointer-events:none}.ed .tiptap p.sig[dir=rtl] img.stamp{top:-2.6mm;left:calc(50% - 15mm)}
 .ed .tiptap p.sig{margin-top:16mm}.ed .tiptap td>p{margin:0}
 
@@ -292,3 +289,9 @@ a.btn{text-decoration:none}
 .empv4 .wcard-no2 b{font-size:38px;font-weight:700;letter-spacing:7px}
 .empv4 .wcard-fn2{font-size:20px;font-weight:600}
 .esum{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+/* letter table column resize (approved: every table resizable/editable) */
+.ed .tiptap .tableWrapper{overflow-x:auto}
+.ed .tiptap .column-resize-handle{position:absolute;right:-2px;top:0;bottom:-2px;width:4px;background-color:#b7a550;pointer-events:none;z-index:20}
+.ed .tiptap.resize-cursor{cursor:col-resize}
+.ed .tiptap .selectedCell:after{content:'';position:absolute;inset:0;background:rgba(183,165,80,.18);pointer-events:none;z-index:2}
+.ed .tiptap td,.ed .tiptap th{position:relative}

@@ -86,14 +86,14 @@ function buildBody0(i0: LetterInput): string {
     const gross = Number(e.total_salary || 0)
     const n2 = (v: number) => String(Math.round((v + Number.EPSILON) * 100) / 100)
     const row = (a: string, v: string) => `<tr><td>${a}</td><td>${E(v)}</td></tr>`
-    return `<div class="eosb"><h2 class="eost">End of Service Entitlements Statement</h2>` +
+    return `<h2 class="eost">End of Service Entitlements Statement</h2>` +
       `<p class="eosh">Enter End of Service Details</p>` +
       `<table class="eost"><tbody>${row('Employee', `${nameEn} (${E(e.file_no || '')})`)}${row('Employee Hire Date', dmy(String(e.join_date).slice(0, 10)))}${row('Employee Termination Date', dmy(String(X.end || '').slice(0, 10)))}${row('Unpaid Leave Days', String(Number(X.unpaid || 0)))}${gross ? row('Gross Salary', n2(gross)) : ''}${row('Basic Salary', n2(Number(X.basic || e.basic_salary || 0)))}${ld > 0 ? row('Remaining Leave Days', ld > 60 ? 'capped at 60 days' : String(ld)) : ''}</tbody></table>` +
       `<p class="eosh">Results Details</p>` +
       `<table class="eost"><tbody>${row('Employee Termination Date (After Deducting Unpaid Leave Days)', dmy(r.terminationAfterUnpaid))}${row('Period By Months', n2(r.months))}${row('Period 1', n2(r.period1))}${row('Period 2', n2(r.period2))}${row('Value For Period 1', n2(r.value1))}${row('Value For Period 2', n2(r.value2))}${row('Total Value', n2(r.total))}${row('Maximum End of Service Will Not Exceed: 24 Months X Basic Salary', n2(r.final))}</tbody></table>` +
       `<table class="eost tot"><tbody>${row('FINAL RESULT (provisional, for review)', n2(r.final))}</tbody></table>` +
       (ld > 0 ? `<table class="eost"><tbody>${row(`Remaining Leave Payout: ${lv.days} days (max 60) x Basic Salary x 12 / 365`, n2(lv.amount))}${row('End of Service + Leave Payout (provisional)', (Math.round((r.final + lv.amount) * 100) / 100).toFixed(2))}</tbody></table>` : '') +
-      `<div class="sg"><div><b>Executive Manager Approval</b><img class="sgst" src="/stamp.png"><span>Office Stamp</span></div><div><b>For Office Use: Delivery &amp; Receipt</b></div></div></div>`
+      `<table class="sgt"><tbody><tr><td><b>Executive Manager Approval</b><br><img class="sgst" src="/stamp.png"><br><span class="sgl">Office Stamp</span></td><td><b>For Office Use: Delivery &amp; Receipt</b></td></tr></tbody></table>`
   }
   const e = i.emp, G = Number(e.total_salary) || 0
   const nameEn = E((e.name_en || '').toUpperCase()), nameAr = E(e.name_ar || e.name_en), jobEn = E(e.job_title || ''), nat = E(e.nationality || '')

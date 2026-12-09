@@ -3,7 +3,7 @@ export default defineEventHandler(async (event) => {
   await requireUser(event)
   const [rows] = await db().execute('SELECT * FROM employees WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
   if (!rows[0]) throw createError({ statusCode: 404 })
-  const [docs] = await db().query('SELECT kind, mime, created_at FROM employee_documents WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
+  const [docs] = await db().query('SELECT kind, MAX(mime) mime, MAX(created_at) created_at, MAX(page_no) pages FROM employee_documents WHERE file_no=? GROUP BY kind', [getRouterParam(event, 'fileNo') ?? '']) as any
   const [bank] = await db().query('SELECT iban, swift, payroll_card, source_month, updated_at FROM employee_bank WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
   const [ins] = await db().query('SELECT name, relation, category, dob, nationality, passport, eid FROM insurance_members WHERE file_no=? LIMIT 1', [getRouterParam(event, 'fileNo') ?? '']) as any
   const leaves = await recsFor(db(), getRouterParam(event, 'fileNo') ?? '')

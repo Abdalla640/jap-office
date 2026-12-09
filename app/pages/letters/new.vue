@@ -38,7 +38,7 @@ const rowHits = ref<Record<string, any[]>>({}); let rtm: any
 function rowSearch(k: string, i: number, v: string) { clearTimeout(rtm); rtm = setTimeout(async () => { rowHits.value[k + i] = v.length ? await $fetch<any[]>('/api/employees/pick', { query: { q: v } }) : [] }, 250) }
 function rowPick(i: number, h: any) {
   const r = P[pkey.value].rows[i]; rowHits.value[pkey.value + i] = []; r.q = ''
-  if (type.value === 'covid') Object.assign(r, { n: h.name_en || '', g: h.gender === 'f' ? 'FEMALE' : 'MALE', d: h.dob || '', c: h.nationality || '' })
+  if (type.value === 'covid') Object.assign(r, { n: h.name_en || '', g: h.gender === 'f' ? 'FEMALE' : 'MALE', d: h.dob || '', id: h.emirates_id_no || '', c: h.nationality || '' })
   else { const na = natAr(h.nationality || ''); Object.assign(r, { n: h.name_ar && !hasLatin(h.name_ar) ? h.name_ar : '', nat: hasLatin(na) ? '' : na, pp: h.passport_no || '' }) }
 }
 const addRow = () => { const k = pkey.value; P[k].rows.push(type.value === 'covid' ? { n: '', g: 'MALE', d: '', id: '', c: '' } : { n: '', nat: '', pp: '' }) }
@@ -61,6 +61,13 @@ watch(() => [type.value, emp.value, extra.ltype, extra.start, extra.end], async 
   try { lv.value = await $fetch('/api/leave/check', { query: { file_no: emp.value, ltype: extra.ltype || 'annual', start: extra.start, end: extra.end } }) } catch { lv.value = null }
 })
 const lvBad = computed(() => type.value === 'leave' && !!extra.start && !!extra.end && String(extra.end) < String(extra.start))
+// Travel destination: airports of the picked employee's nationality country (searchable by IATA code or name).
+const aps = ref<any[]>([])
+watch(() => [type.value, emp.value], async () => {
+  aps.value = []
+  if (type.value !== 'leave' || !emp.value) return
+  try { const r = await $fetch<any>('/api/airports', { query: { file_no: emp.value } }); aps.value = r.airports || [] } catch { aps.value = [] }
+})
 const ffields = computed(() => (isForm(type.value) ? FORM_FIELDS[type.value as FormType] : []))
 const hits = ref<any[]>([]); const picked = ref<any>(null); const err = ref(''); const busy = ref(false)
 let tm: any
@@ -171,6 +178,7 @@ async function go() {
           <DatePick v-if="f.kind === 'd'" :model-value="extra[f.key] || null" @update:model-value="(v: string | null) => (extra[f.key] = v || '')" :testid="'x-' + f.key" />
           <select v-else-if="f.kind === 'sel'" v-model="extra[f.key]" :data-testid="'x-' + f.key"><option v-for="o in f.opts" :key="o[0]" :value="o[0]">{{ locale === 'ar' ? o[1] : o[2] }}</option></select>
           <EmpPick v-else-if="f.kind === 'emp'" :model-value="extra[f.key] || ''" @update:model-value="(v: string) => (extra[f.key] = v)" :testid="'x-' + f.key" />
+          <span v-else-if="f.kind === 'airport'"><input v-model="extra[f.key]" list="nat-airports" :data-testid="'x-' + f.key" autocomplete="off" :placeholder="locale === 'ar' ? 'اكتب كود أو اسم المطار' : 'Type the airport code or name'"><datalist id="nat-airports"><option v-for="a in aps" :key="a.iata" :value="(a.city ? a.city + ' - ' : '') + a.name + ' (' + a.iata + ')'" /></datalist></span>
           <input v-else v-model="extra[f.key]" :data-testid="'x-' + f.key" autocomplete="off">
         </template>
         <div v-if="lvBad" class="err" data-testid="lv-order">{{ locale === 'ar' ? 'تاريخ العودة لا يمكن أن يكون قبل تاريخ السفر' : 'The end date cannot be before the start date' }}</div>

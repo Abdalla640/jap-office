@@ -31,7 +31,7 @@ const tick = ref(0)
 const editor = shallowRef<Editor | null>(null)
 let ext = false
 function init() { editor.value = new Editor({
-  extensions: [KeepStamp, StarterKit.configure({ paragraph: false }), P, Img, TS, FontFamily, FontSize, TextAlign.configure({ types: ['heading', 'paragraph'] }), TB.configure({ resizable: false }), TR, TableHeader, TC],
+  extensions: [KeepStamp, StarterKit.configure({ paragraph: false }), P, Img, TS, FontFamily, FontSize, TextAlign.configure({ types: ['heading', 'paragraph'] }), TB.configure({ resizable: true }), TR, TableHeader, TC],
   content: props.modelValue || '<p></p>', editable: !props.disabled,
   onUpdate: ({ editor: ed }) => { if (!ext) emit('update:modelValue', ed.getHTML()) },
   onTransaction: () => { tick.value++ }
