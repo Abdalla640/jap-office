@@ -31,8 +31,9 @@ const SP: Record<FormType, { tm: number, tbm: number, h: number, bh: number, sm:
 }
 export function formCss(pre: string) {
   let c = `${pre} .ftt{text-align:center;margin:0;font-family:Calibri,Carlito,Arial,sans-serif}${pre} .ftt .a{font-size:13pt}${pre} .ftt .e{font-size:9.5pt}`
+  c += `${pre} td{overflow-wrap:anywhere;word-break:break-word}`
   c += `${pre} table.fx{width:88%;border-collapse:collapse;font-family:Calibri,Carlito,Arial,sans-serif;table-layout:fixed;margin-left:auto;margin-right:auto}${pre} table.fx td{border:1px solid #000;text-align:center;vertical-align:middle;font-weight:bold;padding:0 1.5mm}${pre} table.fx td.fv{width:84%}${pre} table.fx td.fl{width:16%;font-size:7.5pt}${pre} table.fx td>p{margin:0}${pre} table.fx tr.big td.fv{font-size:15pt}`
-  c += `${pre} .hl{background-color:#c9c9c9}${pre} p.fsig{position:relative;isolation:isolate;height:52mm;width:61mm;margin-left:0;margin-right:auto;text-align:center;padding-left:29mm;font:bold 10.5pt/8mm Calibri,Carlito,Arial,sans-serif;padding-top:9mm;box-sizing:border-box}${pre} p.fsig .fdate{display:inline-block;margin-top:9mm}${pre} p.fsig img.stamp{position:absolute;left:5mm;top:2mm;width:30mm;opacity:.6;z-index:-1;pointer-events:none}`
+  c += `${pre} .hl{background-color:#c9c9c9}${pre} p.fsig{position:relative;isolation:isolate;height:52mm;width:61mm;margin-left:0;margin-right:auto;text-align:center;font:bold 10.5pt/8mm Calibri,Carlito,Arial,sans-serif;padding-top:11mm;box-sizing:border-box}${pre} p.fsig .fdate{display:inline-block;margin-top:9mm}${pre} p.fsig img.stamp{position:absolute;left:calc(50% - 15mm);top:0;width:30mm;opacity:.6;z-index:-1;pointer-events:none}`
   for (const [k, v] of Object.entries(SP)) {
     c += `${pre} .ftt.${k}.first{margin-top:${v.tm}mm}${pre} table.fx.${k}{margin-top:${v.tbm}mm}${pre} table.fx.${k} td.fv{padding:${v.pad};font-size:${v.fs}}${pre} table.fx.${k} tr{height:${v.h}mm}${pre} table.fx.${k} tr.big{height:${v.bh}mm}${pre} p.fsig.${k}{margin-top:${v.sm + 6}mm}`
   }
@@ -45,7 +46,7 @@ function ftab(rows: (string | number)[][], t: FormType) {
   return `<table class="fx ${t}"><tbody>` + rows.map(r => `<tr${r[3] ? ' class="big"' : ''}><td class="fv" dir="auto">${r[0]}</td><td class="fl" dir="rtl">${r[1]}<br>${r[2]}</td></tr>`).join('') + '</tbody></table>'
 }
 const ftitle = (ar: string, en: string, t: FormType) => `<p class="ftt ${t} first"><strong class="a" dir="rtl">${ar}</strong><br><strong class="e">${en}</strong></p>`
-const fsign = (t: FormType) => `<p class="fsig ${t}" dir="rtl"><img class="stamp" src="/stamp.png">المدير التنفيذي<br>التوقيع:<br><br>التاريخ: ${dubaiToday().split('-').reverse().join('/')}</p>`
+const fsign = (t: FormType) => `<p class="fsig ${t}" dir="rtl"><img class="stamp" src="/stamp.png">المدير التنفيذي<br><br><br>التوقيع:<br>التاريخ: ${dubaiToday().split('-').reverse().join('/')}</p>`
 export function buildForm(t: FormType, e: any, X: Record<string, string>): string {
   const nm = E(String(e.name_en || '').toUpperCase()), na = E(e.name_ar || ''), fn = E(e.file_no), pp = E(e.passport_no || ''), ph = E(X.phone || '')
   const job = e.job_title || ''

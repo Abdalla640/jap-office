@@ -41,7 +41,7 @@ export function buildPaper(t: PaperType, X: PaperInput): string {
       row(`${E(dmy(X.ed))}<br>${nz(X.et)}`, 'زمن الدخول', 'entry TIME') + row(nz(X.aim), 'الهدف من الدخول', 'AIM FROM entry') + row(nz(X.to), 'الجهه المتجه اليها', 'HEADING TO') +
       row(`${nz(X.pn)} ${nz(X.ph)}`, 'رقم الهاتف', 'PHONE NUMBER') + row(`${E(dmy(X.xd))}<br>${nz(X.xt)}`, 'زمن الخروج', 'exit TIME') + row('', 'التوقيع', 'Signature') + '</tbody></table>' +
       '<p dir="rtl" class="pn">ملاحظة/  لا يسمح بدخول الهاتف المتحرك بغرض التصوير</p>' +
-      `<table class="pa0 sg2t"><tbody><tr><td dir="rtl" class="r"><p class="pa sigd"><img class="stamp" src="/stamp.png"><strong>اعتماد المدير التنفيذي</strong><br>التوقيع:<br>التاريخ: ${E(dmy(X.dt))}</p></td><td dir="rtl" class="l"><p class="pa sigd"><strong>المسؤول المناوب بوابة القصر</strong><br>التوقيع:<br>التاريخ: ${E(dmy(X.dt))}</p></td></tr></tbody></table>`
+      `<table class="pa0 sg2t"><tbody><tr><td dir="rtl" class="r"><p class="pa sigd"><img class="stamp" src="/stamp.png"><strong>اعتماد المدير التنفيذي</strong><br><br><br><br>التوقيع:<br>التاريخ: ${E(dmy(X.dt))}</p></td><td dir="rtl" class="l"><p class="pa sigd"><strong>المسؤول المناوب بوابة القصر</strong><br><br><br><br>التوقيع:<br>التاريخ: ${E(dmy(X.dt))}</p></td></tr></tbody></table>`
   }
   if (t === 'visa') {
     const rows: any[] = (X.rows || []).filter((r: any) => String(r.n || '').trim()), n = rows.length
@@ -66,10 +66,11 @@ export function buildPaper(t: PaperType, X: PaperInput): string {
 }
 export function paperCss(pre: string) {
   let c = `${pre} p.ph,${pre} p.pa,${pre} p.pt16,${pre} p.pt18,${pre} p.pcv,${pre} p.pn,${pre} p.pe{margin:0 0 3.5mm;font:inherit;font-size:1em;line-height:1.65}`
+  c += `${pre} td{overflow-wrap:anywhere;word-break:break-word}`
   c += `${pre} p.ph,${pre} p.pcv,${pre} p.pt16,${pre} p.pt18{font-weight:bold}${pre} p.pt18{text-align:center}${pre} p.pa.pgr{font-weight:bold}${pre} p.pj{text-align:justify}${pre} p.pc{text-align:center}${pre} p.pe{font-weight:bold}${pre} p.pn,${pre} p.pq{font-size:.9em}`
   c += `${pre} p.pt{text-align:center;margin:0 0 3mm;font-size:1em}${pre} p.pt .a,${pre} p.pt .e{font:inherit;font-weight:bold;font-size:1.24em;line-height:1.5}`
   c += `${pre} table.pa0{width:100%;border-collapse:collapse}${pre} table.pa0 td{border:0;padding:0;vertical-align:top}${pre} table.pa0 td.r{width:70%}${pre} table.pa0 td.l{width:30%;text-align:left}${pre} table.pa0 td p{margin:0 0 2mm}${pre} table.sg2t td{width:50%;text-align:center}${pre} table.sg2t td.l{text-align:center}`
-  c += `${pre} p.sigd{position:relative;isolation:isolate;font:inherit;font-size:1em;font-weight:bold;line-height:8mm;margin:0;text-align:center}${pre} p.sigd img.stamp{position:absolute;width:30mm;opacity:.6;left:8mm;top:0;z-index:-1;pointer-events:none}`
+  c += `${pre} p.sigd{position:relative;isolation:isolate;font:inherit;font-size:1em;font-weight:bold;line-height:8mm;margin:0;text-align:center;padding-top:11mm}${pre} p.sigd img.stamp{position:absolute;width:30mm;opacity:.6;left:calc(50% - 15mm);top:0;z-index:-1;pointer-events:none}`
   c += `${pre} table.pad{width:100%;margin:0 auto 3mm;border-collapse:collapse;table-layout:fixed}${pre} table.pad td{border:1px solid #000;padding:1.2mm 2mm;text-align:center;vertical-align:middle;font:inherit;font-size:1em;font-weight:bold;line-height:1.4}${pre} table.pad td.fl2{width:22%;font-size:.9em}${pre} table.pad td.fi2{width:30%}${pre} table.pad p{margin:0}`
   c += `${pre} table.pav{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 3.5mm;font:inherit;font-size:1em}${pre} table.pav td{border:1px solid #000;padding:1mm 1.5mm;vertical-align:middle}${pre} table.pav td p{margin:0}${pre} table.pav td.v1{width:53%;text-align:right}${pre} table.pav td.v2{width:22%;text-align:center}${pre} table.pav td.v3{width:25%;text-align:center}${pre} table.pav tr.vh td{text-align:center;font-weight:bold}`
   c += `${pre} table.pac{direction:ltr;width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 5mm}${pre} table.pac td{border:1px solid #000;padding:.8mm 1mm;text-align:center;vertical-align:middle;font:inherit;font-weight:bold;font-size:.83em}${pre} table.pac td p{margin:0}${pre} table.pac tr.ch td{background:#d9d9d9;font-size:.76em}${pre} table.pac td.c1{text-align:left}`
