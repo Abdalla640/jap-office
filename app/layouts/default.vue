@@ -13,7 +13,7 @@ watch(() => route.fullPath, () => { open.value = false })
 async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); await navigateTo(localePath('/login')) }
 </script>
 <template>
-  <div class="mbar"><button data-testid="menu" :aria-label="t('nav.menu')" @click="open = !open"><UIcon name="i-lucide-menu" class="ic" /></button><b>{{ t('app') }}</b><img src="/logo.png" alt="JAP"></div>
+  <div class="mbar"><button data-testid="menu" :aria-label="t('nav.menu')" @click="open = !open"><UIcon name="i-lucide-menu" class="ic" /></button><div class="mbrand"><img src="/logo.png" alt="JAP"><div class="mbrand-t"><b>مكتب قصر جبل علي</b><span dir="ltr">JEBEL ALI PALACE OFFICE</span></div></div></div>
   <div class="scrim" :class="{ open }" data-testid="scrim" @click="open = false" />
   <aside data-testid="sidebar" :class="{ open }">
     <div class="logo"><img src="/logo.png" alt="JAP"></div>

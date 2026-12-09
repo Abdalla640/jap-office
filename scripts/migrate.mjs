@@ -106,6 +106,35 @@ if (i > 0) {
   for (const f of lines) { const d = (f[cI] || '').slice(0, 10); if (f[idI] && /^\d{4}-\d{2}-\d{2}$/.test(d)) { const [r] = await c.query('UPDATE employees SET cancelled_on=? WHERE file_no=? AND cancelled_on IS NULL', [d, String(parseInt(f[idI]))]); n += r.affectedRows } }
   console.log('cancelled_on backfilled:', n)
 }
+// One-time timezone shift (2026-12-09): rows written before the pool ran at +04:00 are UTC wall-clock. Shift all durable
+// display timestamps +4 hours so they read as Dubai time. Runs exactly once (migrate_marks marker), so it MUST run before
+// the new +04:00 app code writes any row — the normal flow (migrate, then restart) guarantees that.
+await c.query('CREATE TABLE IF NOT EXISTS migrate_marks (name VARCHAR(80) PRIMARY KEY, at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)')
+{
+  const [m] = await c.query("SELECT 1 FROM migrate_marks WHERE name='tz_shift_dubai_20261209'")
+  if (!m.length) {
+    const shifts = [
+      ['users', ['created_at']], ['employees', ['created_at']],
+      ['letters', ['created_at', 'updated_at', 'issued_at', 'voided_at']], ['audit_log', ['at']],
+      ['letter_templates', ['created_at']], ['saved_addressees', ['created_at']], ['undo_log', ['created_at']],
+      ['request_events', ['at']], ['employee_documents', ['created_at', 'deleted_at']], ['payroll_current', ['created_at']],
+      ['insurance_members', ['created_at']], ['backup_emails', ['sent_at']], ['payroll_snapshots', ['created_at']],
+      ['salary_history', ['created_at']], ['app_settings', ['updated_at']], ['type_styles', ['updated_at']],
+      ['letterhead_images', ['updated_at']], ['employee_bank', ['updated_at']],
+    ]
+    let total = 0
+    for (const [t, cols] of shifts) {
+      const has = (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, t]))[0].length > 0
+      if (!has) continue
+      for (const col of cols) {
+        const [r] = await c.query(`UPDATE \`${t}\` SET \`${col}\`=\`${col}\` + INTERVAL 4 HOUR WHERE \`${col}\` IS NOT NULL`)
+        total += r.affectedRows || 0
+      }
+    }
+    await c.query("INSERT INTO migrate_marks (name) VALUES ('tz_shift_dubai_20261209')")
+    done.push(`tz_shift_dubai (${total} values)`)
+  }
+}
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}
