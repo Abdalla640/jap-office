@@ -27,7 +27,7 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
     <div class="brandline">{{ locale === 'ar' ? 'الموارد البشرية - مكتب قصر جبل علي' : 'Human Resources - Jebel Ali Palace Office' }}</div>
 
     <template v-if="me">
-      <NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-lucide-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink>
+      <div class="navs"><NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-lucide-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink></div>
     </template>
     <div class="sp" />
     <div v-if="me" class="nav" style="cursor:pointer" @click="logout"><UIcon name="i-lucide-log-out" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>

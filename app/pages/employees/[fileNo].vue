@@ -63,7 +63,7 @@ const timeline = computed(() => {
   if (d.join_date) ev.push({ date: String(d.join_date).slice(0, 10), icon: 'i-lucide-briefcase', text: t('emp.tl_join') })
   for (const k of Object.keys(docMap.value)) ev.push({ date: docMap.value[k].slice(0, 10), icon: 'i-lucide-file-badge', text: t('emp.tl_doc') + ': ' + t('doc.' + k) })
   for (const l of (d.leaves || [])) ev.push({ date: String(l.start_date).slice(0, 10), icon: 'i-lucide-calendar-days', text: t('emp.tl_leave') + ': ' + l.ltype + ' (' + String(l.start_date).slice(0, 10) + ' - ' + String(l.end_date).slice(0, 10) + ')' })
-  for (const l of (d.letters || [])) ev.push({ date: String(l.issued_at || '').slice(0, 10), icon: 'i-lucide-file-text', text: t('emp.tl_letter') + ': ' + (ar ? typeLabel(l.type, 'ar') : l.type) + ' ' + (l.ref_no || ('#' + l.id)) })
+  for (const l of (d.letters || [])) ev.push({ date: String(l.issued_at || '').slice(0, 10), icon: 'i-lucide-file-text', text: t('emp.tl_letter') + ': ' + (ar ? typeLabel(l.type, 'ar') : l.type) + ' ' + (l.ref_no || '—') })
   for (const h of (d.salary_history || [])) ev.push({ date: String(h.effective_from).slice(0, 10), icon: 'i-lucide-banknote', text: t('emp.tl_salary') + ': ' + h.total_salary + (h.reason ? ' - ' + h.reason : '') })
   return ev.filter(e => e.date).sort((a, b) => b.date.localeCompare(a.date))
 })
@@ -191,7 +191,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
     </div>
     <div v-show="tab === 'letters'">
     <details class="card d4sec" open data-testid="emp-letters"><summary><b>{{ t('emp.lettersTitle') }}</b><span class="d4arr">▾</span></summary>
-      <table v-if="(data.letters || []).length" style="margin-top:8px"><tbody><tr v-for="l in data.letters" :key="l.id" data-testid="letter-row"><td><NuxtLink :to="`/${locale}/letters/${l.id}`">{{ l.ref_no || ('#' + l.id) }}</NuxtLink></td><td>{{ typeLabel(l.type, locale) }}</td><td>{{ t('letters.st_' + l.status) !== 'letters.st_' + l.status ? t('letters.st_' + l.status) : l.status }}</td><td dir="ltr">{{ String(l.issued_at || '').slice(0, 10) }}</td></tr></tbody></table>
+      <table v-if="(data.letters || []).length" style="margin-top:8px"><tbody><tr v-for="l in data.letters" :key="l.id" data-testid="letter-row"><td><NuxtLink :to="`/${locale}/letters/${l.id}`">{{ l.ref_no || '—' }}</NuxtLink></td><td>{{ typeLabel(l.type, locale) }}</td><td>{{ t('letters.st_' + l.status) !== 'letters.st_' + l.status ? t('letters.st_' + l.status) : l.status }}</td><td dir="ltr">{{ l.issued_at ? fmtD(String(l.issued_at).slice(0, 10)) : '—' }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="letters-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد خطابات' : 'No letters yet' }}</div>
     </details>
     </div>
