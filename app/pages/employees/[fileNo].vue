@@ -11,13 +11,14 @@ const DOC_KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'i
 const isDriver = computed(() => /driver|سائق/i.test(`${data.value?.job_title || ''} ${data.value?.job_title_ar || ''}`))
 const docKinds = computed(() => DOC_KINDS.filter(k => k !== 'licence' || isDriver.value || !!docMap.value.licence))
 const docMsg = ref('')
+const dragK = ref('')
 // Requests filed for this employee, filed directly from the file (user, Dec 9 2026).
 const { data: reqs, refresh: refreshReqs } = await useFetch<any>('/api/letters', { query: { scope: 'forms', q: String(useRoute().params.fileNo), size: 100 }, headers: useRequestHeaders(['cookie']) })
 const docMap = computed<Record<string, string>>(() => { const m: Record<string, string> = {}; for (const d of (data.value?.documents || [])) m[d.kind] = String(d.created_at); return m })
 const docPages = computed<Record<string, number>>(() => { const m: Record<string, number> = {}; for (const d of (data.value?.documents || [])) m[d.kind] = Number(d.pages || 1); return m })
 const docMime = computed<Record<string, string>>(() => { const m: Record<string, string> = {}; for (const d of (data.value?.documents || [])) m[d.kind] = String(d.mime || ''); return m })
 async function upload(e: any, kind: string) {
-  const f = e.target.files?.[0]; docMsg.value = ''
+  const f = e?.dataTransfer ? e.dataTransfer.files?.[0] : e.target.files?.[0]; docMsg.value = ''
   if (!f) return
   if (f.size > 2_000_000) { docMsg.value = 'invalid_image'; return }
   const r = new FileReader()
@@ -149,7 +150,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
     <div class="d4grid">
       <div class="card" data-testid="doc-card"><b>{{ t('emp.docsTitle') }}</b>
         <div class="d4docs" style="margin-top:8px">
-          <div v-for="k in docKinds" :key="k" class="d4doc" :data-testid="'doc-' + k">
+          <div v-for="k in docKinds" :key="k" class="d4doc" :data-testid="'doc-' + k" :class="{ d4drop: dragK === k }" @dragover.prevent="dragK = k" @dragleave="dragK = ''" @drop.prevent="dragK = ''; upload($event, k)">
             <img v-if="docMap[k] && docMime[k] !== 'application/pdf'" :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" class="d4thumb" alt="" @click="preview(k)"><span v-else-if="docMap[k]" class="d4thumb d4pdf" @click="preview(k)"><UIcon name="i-lucide-file-text" /></span>
             <div class="d4doc-l"><b>{{ t('doc.' + k) }}</b><span class="sub" :class="docMap[k] ? '' : 'd4miss'">{{ docMap[k] ? fmtD(docMap[k].slice(0, 10)) : t('emp.noCard') }}</span><span v-if="docMap[k] && docPages[k] > 1" class="sub" dir="ltr" :data-testid="'doc-pages-' + k"><a v-for="p in docPages[k]" :key="p" :href="`/api/employees/${route.params.fileNo}/documents/${k}?p=${p}`" target="_blank" style="margin-inline-end:6px" :data-testid="'doc-page-' + k + '-' + p">{{ p }}</a></span></div>
             <div class="row" style="gap:6px;flex-shrink:0"><button v-if="docMap[k]" class="btn o s" :data-testid="'doc-view-' + k" @click="preview(k)"><UIcon name="i-lucide-eye" class="ic" />{{ t('doc.view') }}</button><label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label><button v-if="docMap[k] && me?.role === 'office'" class="btn d s" :data-testid="'doc-del-' + k" @click="delDoc(k)">{{ t('emp.del') }}</button></div>

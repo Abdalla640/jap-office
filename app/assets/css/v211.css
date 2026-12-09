@@ -376,3 +376,7 @@ html.dark td{border-bottom-color:var(--line)}
 html.dark tr.c:hover td{background:#1D2531}
 /* Status tag never wraps (Muse re-test) */
 .emp .tag{white-space:nowrap}
+
+/* Drag-drop document upload (his Dec 9 approval, item 11) */
+.d4doc.d4drop{outline:2px dashed var(--gold);outline-offset:2px;border-radius:10px;background:#FBF6E4}
+html.dark .d4doc.d4drop{background:#2E2510}
