@@ -4,6 +4,7 @@ export function db() {
   if (!pool) {
     const c = useRuntimeConfig().db
     pool = mysql.createPool({ host: c.host, port: Number(c.port), user: c.user, password: c.password, database: c.database, dateStrings: true, timezone: '+04:00', waitForConnections: true, connectionLimit: 10 })
+    pool.on('connection', (conn) => { conn.query("SET time_zone = '+04:00'") })
   }
   return pool
 }
