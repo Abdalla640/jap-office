@@ -58,14 +58,18 @@ async function aiAnswer(msg: string): Promise<string | null> {
   const key = process.env.NUXT_GEMINI_API_KEY || process.env.GEMINI_API_KEY || ''
   if (!key) { console.error('gemini: API key is empty') ; return null }
   if (!msg.trim()) return null
-  // One retry after a short pause: free-tier 429/503 bursts are transient and should not
-  // surface as the canned help menu (his "the assistant is dumb" report, Dec 9).
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt) await new Promise(res => setTimeout(res, 1500))
+  // One retry after a short pause, on the LIGHTER model: live logs (Dec 9) showed the canned menu
+  // appears when gemini-3.5-flash 503s under high demand or crosses the timeout. The retry uses
+  // gemini-3.5-flash-lite (confirmed working with his key) with a wider window, so a busy primary
+  // never surfaces as the canned help menu.
+  const MODELS: [string, number][] = [['gemini-3.5-flash', 20000], ['gemini-3.5-flash-lite', 25000]]
+  for (let attempt = 0; attempt < MODELS.length; attempt++) {
+    const [model, budget] = MODELS[attempt]!
+    if (attempt) { console.error('gemini: primary failed, retrying with', model); await new Promise(res => setTimeout(res, 1500)) }
     const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), 20000)
+    const timer = setTimeout(() => ctrl.abort(), budget)
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent', {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       signal: ctrl.signal,
@@ -75,13 +79,13 @@ async function aiAnswer(msg: string): Promise<string | null> {
         generationConfig: { temperature: 0.3, maxOutputTokens: 500 }
       })
     })
-      if (!r.ok) { console.error('gemini: non-ok', r.status, (await r.text()).slice(0, 300)); continue }
+      if (!r.ok) { console.error('gemini: non-ok', model, r.status, (await r.text()).slice(0, 300)); continue }
       const j: any = await r.json()
       const parts = j?.candidates?.[0]?.content?.parts
       const txt = Array.isArray(parts) ? parts.map((p: any) => p?.text || '').join('') : ''
       if (!txt.trim()) { console.error('gemini: empty text', JSON.stringify(j).slice(0, 300)); continue }
       return txt.trim()
-    } catch (e) { console.error('gemini: fetch error', e) } finally { clearTimeout(timer) }
+    } catch (e) { console.error('gemini: fetch error', model, e) } finally { clearTimeout(timer) }
   }
   return null
 }
