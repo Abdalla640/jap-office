@@ -105,9 +105,9 @@ a.card:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(174,144,1,.14)}
  /* employees list: dense table-like rows on phones (no isolated cards) */
  table.emp.cards{width:100%;table-layout:auto;border-collapse:collapse}
  table.emp.cards th,table.emp.cards td{padding:4px 3px!important;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line);vertical-align:middle}
- table.emp.cards th:nth-child(1),table.emp.cards td:nth-child(1){display:none}
- table.emp.cards th:nth-child(5),table.emp.cards td:nth-child(5),table.emp.cards th:nth-child(6),table.emp.cards td:nth-child(6),table.emp.cards th:nth-child(8),table.emp.cards td:nth-child(8){display:none}
- table.emp.cards td:nth-child(2){max-width:92px}
+ table.emp.cards:not(.upref) th:nth-child(1),table.emp.cards:not(.upref) td:nth-child(1){display:none}
+ table.emp.cards:not(.upref) th:nth-child(5),table.emp.cards:not(.upref) td:nth-child(5),table.emp.cards:not(.upref) th:nth-child(6),table.emp.cards:not(.upref) td:nth-child(6),table.emp.cards:not(.upref) th:nth-child(8),table.emp.cards:not(.upref) td:nth-child(8){display:none}
+ table.emp.cards:not(.upref) td:nth-child(2){max-width:92px}
  table.emp.cards td:nth-child(4){max-width:52px}
  table.emp.cards td:nth-child(9){white-space:nowrap;font-size:10px}
  table.emp.cards .av{width:20px;height:20px;font-size:10px;margin-left:4px}
@@ -320,3 +320,5 @@ a.btn{text-decoration:none}
 .emp th{position:relative}
 .emp th .colrz{position:absolute;inset-inline-end:0;top:0;bottom:0;width:9px;cursor:col-resize;touch-action:none}
 .emp th .colrz:hover{background:rgba(180,160,80,.35)}
+/* saved column prefs win over the mobile preset hides */
+table.emp.upref .mhide{display:table-cell!important}

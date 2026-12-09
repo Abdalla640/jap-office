@@ -49,6 +49,31 @@ const page = ref(0); const per = ref(Number((process.client && localStorage.getI
 const pageRows = computed(() => (arch.value?.rows || []).slice(page.value * per.value, page.value * per.value + per.value))
 watch(per, v => { if (process.client) localStorage.setItem('jap.perPage', String(v)); page.value = 0 })
 const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c === 'Stables' ? t('pay.ent_stables') : t('pay.ent_none')
+// User-editable table columns (show/hide, reorder, resize; persisted per user)
+function mkPrefs(key: string, defs: { key: string; label: string }[]) {
+  const tp = useTablePrefs(key, defs)
+  const label = (k: string) => defs.find(c => c.key === k)?.label || k
+  let rz: { key: string; x: number; w: number } | null = null
+  const rzStart = (e: MouseEvent, k: string) => { const th = (e.target as HTMLElement).closest('th'); if (!th) return; rz = { key: k, x: e.clientX, w: th.getBoundingClientRect().width }; e.preventDefault(); e.stopPropagation() }
+  onMounted(() => {
+    tp.load()
+    window.addEventListener('mousemove', (e) => { if (rz) tp.setWidth(rz.key, Math.min(1200, Math.max(50, rz.w + (e.clientX - rz.x) * (document.documentElement.dir === 'rtl' ? -1 : 1)))) })
+    window.addEventListener('mouseup', () => { rz = null })
+  })
+  return { tp, label, rzStart }
+}
+const budDefs = computed(() => [
+  { key: 'month', label: t('pay.month_col') }, { key: 'planned', label: t('pay.planned') }, { key: 'payroll', label: t('pay.payroll') },
+  { key: 'dues', label: t('pay.dues') }, { key: 'actual', label: t('pay.actual') }, { key: 'diff', label: t('pay.diff') }, { key: 'note', label: t('pay.note') }])
+const budTp = mkPrefs('payroll_bud', budDefs.value)
+const curDefs = computed(() => [
+  { key: 'emp', label: t('emp.emp') }, { key: 'channel', label: t('pay.channel') }, { key: 'amount', label: t('pay.amount') },
+  { key: 'days', label: t('pay.days') }, { key: 'remark', label: t('pay.remark') }])
+const curTp = mkPrefs('payroll_cur', curDefs.value)
+const archDefs = computed(() => [
+  { key: 'row', label: t('pay.srcRow') }, { key: 'id', label: t('pay.srcId') }, { key: 'name', label: t('pay.srcName') },
+  { key: 'amount', label: t('pay.srcAmount') }, { key: 'remark', label: t('pay.srcRemark') }])
+const archTp = mkPrefs('payroll_arch', archDefs.value)
 </script>
 <template>
   <div>
@@ -59,19 +84,13 @@ const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c =
       <div class="row" style="margin-bottom:14px;align-items:end">
         <div><label>{{ t('pay.year') }}</label><select v-model="bYear" data-testid="bud-year" @change="() => refBud()"><option v-for="y in bud?.years || []" :key="y" :value="y">{{ y }}</option></select></div>
       </div>
-      <div class="card"><div class="tw"><table>
-        <tr><th>{{ t('pay.month_col') }}</th><th>{{ t('pay.planned') }}</th><th>{{ t('pay.payroll') }}</th><th>{{ t('pay.dues') }}</th><th>{{ t('pay.actual') }}</th><th>{{ t('pay.diff') }}</th><th>{{ t('pay.note') }}</th><th v-if="me?.role === 'office'"></th></tr>
+      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="budDefs" :tp="budTp.tp" /></div><div class="tw"><table class="emp" :class="{ upref: budTp.tp.hasCustom.value }">
+        <tr><th v-for="k in budTp.tp.visibleCols.value" :key="k" :style="budTp.tp.widthOf(k) ? { width: budTp.tp.widthOf(k) + 'px' } : {}">{{ budTp.label(k) }}<span class="colrz" @mousedown="budTp.rzStart($event, k)" @click.stop /></th><th v-if="me?.role === 'office'"></th></tr>
         <tr v-for="m in bud?.months || []" :key="m.month" data-testid="bud-row">
-          <td>{{ new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', { month: 'long' }).format(new Date(m.month + '-02')) }} <span dir="ltr">{{ m.month.slice(0, 4) }}</span></td>
-          <td dir="ltr" data-testid="bud-planned">{{ m.planned === null ? '—' : fmt(m.planned) }}</td>
-          <td dir="ltr" data-testid="bud-payroll">{{ fmt(m.payroll) }}</td>
-          <td dir="ltr" data-testid="bud-dues">{{ fmt(m.dues) }}</td>
-          <td dir="ltr" data-testid="bud-actual">{{ fmt(m.actual) }}</td>
-          <td dir="ltr" data-testid="bud-diff">{{ m.diff === null ? '—' : fmt(m.diff) }}</td>
-          <td>{{ m.note || '—' }}</td>
+          <td v-for="k in budTp.tp.visibleCols.value" :key="k" :data-label="budTp.label(k)" :dir="k === 'month' ? undefined : 'ltr'" :data-testid="k === 'planned' ? 'bud-planned' : k === 'payroll' ? 'bud-payroll' : k === 'dues' ? 'bud-dues' : k === 'actual' ? 'bud-actual' : k === 'diff' ? 'bud-diff' : undefined"><template v-if="k === 'month'">{{ new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', { month: 'long' }).format(new Date(m.month + '-02')) }} <span dir="ltr">{{ m.month.slice(0, 4) }}</span></template><template v-else-if="k === 'planned'">{{ m.planned === null ? '—' : fmt(m.planned) }}</template><template v-else-if="k === 'payroll'">{{ fmt(m.payroll) }}</template><template v-else-if="k === 'dues'">{{ fmt(m.dues) }}</template><template v-else-if="k === 'actual'">{{ fmt(m.actual) }}</template><template v-else-if="k === 'diff'">{{ m.diff === null ? '—' : fmt(m.diff) }}</template><template v-else>{{ m.note || '—' }}</template></td>
           <td v-if="me?.role === 'office'"><button class="btn o s" data-testid="bud-edit" @click="bStart(m)">{{ t('form.editbtn') }}</button> <button v-if="m.planned !== null" class="btn o s" data-testid="bud-del" @click="bDel(m)">{{ t('rep.insDel') }}</button></td>
         </tr>
-        <tr v-if="bEdit" data-testid="bud-form"><td colspan="6">
+        <tr v-if="bEdit" data-testid="bud-form"><td :colspan="Math.max(1, budTp.tp.visibleCols.value.length)">
           <label dir="ltr">{{ bEdit }}</label>
           <label>{{ t('pay.planned') }}</label><input v-model="bPlanned" type="number" min="0" step="0.01" data-testid="bud-f-planned" dir="ltr">
           <label>{{ t('pay.note') }}</label><input v-model="bNote" data-testid="bud-f-note">
@@ -98,13 +117,12 @@ const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c =
         <div class="card kpi ok" data-testid="kpi-all"><span>{{ t('pay.total') }}</span><b>{{ fmt(cur?.totals?.all) }}</b><span>{{ cur?.rows?.length || 0 }} {{ t('pay.lines') }}</span></div>
       </div>
       <div class="row" style="margin-bottom:12px"><span v-for="c in ['all', 'bank', 'prepay', 'cash']" :key="c" class="chip" :class="{ on: chFilter === c }" :data-testid="'chip-' + c" @click="chFilter = c">{{ c === 'all' ? t('emp.all') : chName(c) }}</span></div>
-      <div class="card"><div class="tw"><table>
-        <tr><th>{{ t('emp.emp') }}</th><th>{{ t('pay.channel') }}</th><th>{{ t('pay.amount') }}</th><th>{{ t('pay.days') }}</th><th>{{ t('pay.remark') }}</th><th v-if="canEdit"></th></tr>
+      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="curDefs" :tp="curTp.tp" /></div><div class="tw"><table class="emp" :class="{ upref: curTp.tp.hasCustom.value }">
+        <tr><th v-for="k in curTp.tp.visibleCols.value" :key="k" :style="curTp.tp.widthOf(k) ? { width: curTp.tp.widthOf(k) + 'px' } : {}">{{ curTp.label(k) }}<span class="colrz" @mousedown="curTp.rzStart($event, k)" @click.stop /></th><th v-if="canEdit"></th></tr>
         <tr v-for="r in rowsShown" :key="r.id" data-testid="pay-row">
-          <td>{{ nm(r) }}<div class="sub" dir="ltr">{{ r.employee_id }}<span v-if="/^T/i.test(r.employee_id || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></div></td>
-          <td>{{ chName(r.channel) }}</td><td dir="ltr">{{ fmt(r.amount) }}</td><td>{{ r.days }}</td><td>{{ r.remark }}</td>
+          <td v-for="k in curTp.tp.visibleCols.value" :key="k" :data-label="curTp.label(k)" :dir="k === 'amount' ? 'ltr' : undefined"><template v-if="k === 'emp'">{{ nm(r) }}<div class="sub" dir="ltr">{{ r.employee_id }}<span v-if="/^T/i.test(r.employee_id || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></div></template><template v-else-if="k === 'channel'">{{ chName(r.channel) }}</template><template v-else-if="k === 'amount'">{{ fmt(r.amount) }}</template><template v-else-if="k === 'days'">{{ r.days }}</template><template v-else>{{ r.remark }}</template></td>
           <td v-if="canEdit" style="white-space:nowrap"><template v-if="r.status === 'draft'"><button class="btn o s" data-testid="pay-edit" @click="editRow(r)">{{ t('emp.edit') }}</button> <button class="btn d s" data-testid="pay-del" @click="delRow(r)">{{ t('emp.del') }}</button></template></td></tr>
-        <tr v-if="!rowsShown.length"><td colspan="6" class="sub">{{ t('pay.noRows') }}</td></tr>
+        <tr v-if="!rowsShown.length"><td :colspan="Math.max(1, curTp.tp.visibleCols.value.length + (canEdit ? 1 : 0))" class="sub">{{ t('pay.noRows') }}</td></tr>
       </table></div></div>
       <div v-if="canEdit && month && !cur?.locked" class="card" style="margin-top:14px" data-testid="pay-form">
         <b>{{ editId ? t('pay.editRow') : t('pay.addRow') }}</b>
@@ -130,9 +148,9 @@ const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c =
         <div class="row sub" style="gap:14px"><span>{{ entName(arch.source.entity) }}</span><span>{{ chName(arch.source.channel) }}</span><span>{{ arch.rows?.length }} {{ t('pay.lines') }}</span><span class="tag ok">{{ t('pay.archived') }}</span></div>
         <b dir="auto">{{ arch.source.original_name }}</b><div class="sub" dir="auto">{{ arch.source.source_sheet }}</div>
       </div>
-      <div v-if="arch?.source" class="card"><div class="tw"><table>
-        <tr><th>{{ t('pay.srcRow') }}</th><th>{{ t('pay.srcId') }}</th><th>{{ t('pay.srcName') }}</th><th>{{ t('pay.srcAmount') }}</th><th>{{ t('pay.srcRemark') }}</th></tr>
-        <tr v-for="r in pageRows" :key="r.source_row" data-testid="arch-row"><td dir="ltr">{{ r.source_row }}</td><td dir="ltr">{{ r.employee_id }}</td><td>{{ locale === 'ar' && r.name_ar ? r.name_ar : r.name }}</td><td dir="ltr">{{ r.amount === null ? '' : fmt(r.amount) }}</td><td>{{ r.remark }}</td></tr>
+      <div v-if="arch?.source" class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="archDefs" :tp="archTp.tp" /></div><div class="tw"><table class="emp" :class="{ upref: archTp.tp.hasCustom.value }">
+        <tr><th v-for="k in archTp.tp.visibleCols.value" :key="k" :style="archTp.tp.widthOf(k) ? { width: archTp.tp.widthOf(k) + 'px' } : {}">{{ archTp.label(k) }}<span class="colrz" @mousedown="archTp.rzStart($event, k)" @click.stop /></th></tr>
+        <tr v-for="r in pageRows" :key="r.source_row" data-testid="arch-row"><td v-for="k in archTp.tp.visibleCols.value" :key="k" :data-label="archTp.label(k)" :dir="k === 'row' || k === 'id' || k === 'amount' ? 'ltr' : undefined"><template v-if="k === 'row'">{{ r.source_row }}</template><template v-else-if="k === 'id'">{{ r.employee_id }}</template><template v-else-if="k === 'name'">{{ locale === 'ar' && r.name_ar ? r.name_ar : r.name }}</template><template v-else-if="k === 'amount'">{{ r.amount === null ? '' : fmt(r.amount) }}</template><template v-else>{{ r.remark }}</template></td></tr>
       </table></div>
       <div class="row" style="margin-top:10px;align-items:center"><select v-model.number="per" data-testid="per" style="width:auto;padding:6px"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option><option :value="10000">{{ locale === 'ar' ? 'الكل' : 'All' }}</option></select><button class="btn o s" :disabled="page === 0" @click="page--">{{ t('emp.prev') }}</button><span class="sub">{{ page * per + 1 }}-{{ Math.min(page * per + per, arch.rows.length) }} / {{ arch.rows.length }}</span><button class="btn o s" :disabled="page * per + per >= arch.rows.length" @click="page++">{{ t('emp.next') }}</button></div></div>
       <div v-else class="card sub" data-testid="arch-empty">{{ t('pay.choose') }}</div>
