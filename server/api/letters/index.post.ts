@@ -1,12 +1,13 @@
-import { buildBody } from '../../../shared/letters'
+import { buildBody, isForm } from '../../../shared/letters'
 import { z } from 'zod'
 import { buildPaper, isPaper, type PaperType } from '../../../shared/papers'
-const Body = z.object({ exception: z.string().max(300).optional(), type: z.enum(['salary_en', 'salary_ar', 'exp', 'manual_en', 'manual_ar', 'salary_free_en', 'salary_free_ar', 'passport', 'renewal', 'return', 'cancel', 'leave', 'employment_en', 'employment_ar', 'eos', 'employment_free_en', 'employment_free_ar', 'entry_semi', 'entry_daily', 'covid', 'visa']), paper: z.record(z.string(), z.any()).optional(), template_id: z.number().int().optional(), employee: z.string().max(20).optional(), free: z.object({ name: z.string().trim().min(1).max(200), name_ar: z.string().trim().max(200).optional(), nationality: z.string().trim().max(80).optional(), passport: z.string().trim().max(20).optional(), job: z.string().trim().max(120).optional(), job_ar: z.string().trim().max(120).optional(), join_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), salary: z.number().min(0).max(10000000).optional() }).optional(), addressee: z.enum(['wm', 'gdrfa', 'bank', 'embassy', 'other']).optional(), addresseeOther: z.string().trim().max(200).optional(), passportNo: z.string().trim().max(20).optional(), gender: z.enum(['m', 'f']).optional(), extra: z.record(z.string(), z.string().trim().max(200)).optional() })
+const Body = z.object({ exception: z.string().max(300).optional(), type: z.enum(['salary_en', 'salary_ar', 'exp', 'manual_en', 'manual_ar', 'salary_free_en', 'salary_free_ar', 'passport', 'renewal', 'return', 'cancel', 'leave', 'employment_en', 'employment_ar', 'eos', 'employment_free_en', 'employment_free_ar', 'entry_semi', 'entry_daily', 'covid', 'visa']).optional(), paper: z.record(z.string(), z.any()).optional(), template_id: z.number().int().optional(), employee: z.string().max(20).optional(), free: z.object({ name: z.string().trim().min(1).max(200), name_ar: z.string().trim().max(200).optional(), nationality: z.string().trim().max(80).optional(), passport: z.string().trim().max(20).optional(), job: z.string().trim().max(120).optional(), job_ar: z.string().trim().max(120).optional(), join_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), salary: z.number().min(0).max(10000000).optional() }).optional(), addressee: z.enum(['wm', 'gdrfa', 'bank', 'embassy', 'other']).optional(), addresseeOther: z.string().trim().max(200).optional(), passportNo: z.string().trim().max(20).optional(), gender: z.enum(['m', 'f']).optional(), extra: z.record(z.string(), z.string().trim().max(200)).optional() })
 export default defineEventHandler(async (event) => {
   const u = await requireUser(event, 'office')
   const r = Body.safeParse(await readBody(event))
   if (!r.success) throw createError({ statusCode: 422, statusMessage: 'invalid' })
   const b = r.data
+  if (!b.type) b.type = (b as any).lang === 'en' ? 'manual_en' : 'manual_ar'
   if (isPaper(b.type)) {
     const x = b.paper || {}
     const rows = (a: any) => Array.isArray(a) ? a.filter((r: any) => r && String(r.n || '').trim()) : []
@@ -25,7 +26,10 @@ export default defineEventHandler(async (event) => {
     } catch (e) { try { await conn.rollback() } catch {} throw e } finally { conn.release() }
   }
   let emp: any
-  if (isFree(b.type)) {
+  if (!b.employee && !isFree(b.type)) {
+    if (b.type === 'leave' || b.type === 'eos' || isForm(b.type)) throw createError({ statusCode: 422, statusMessage: 'employee_required' })
+    emp = { file_no: null, name_en: '', name_ar: null, nationality: '', passport_no: '', job_title: '', job_title_ar: null, join_date: null, total_salary: null, passport_expiry: null }
+  } else if (isFree(b.type)) {
     if (!b.free) throw createError({ statusCode: 422, statusMessage: 'invalid' })
     const f = b.free
     emp = { file_no: null, name_en: f.name, name_ar: f.name_ar || null, nationality: f.nationality || '', passport_no: f.passport || '', job_title: f.job || '', job_title_ar: f.job_ar || null, join_date: f.join_date || null, total_salary: f.salary, passport_expiry: null }

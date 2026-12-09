@@ -17,6 +17,7 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
   <div class="scrim" :class="{ open }" data-testid="scrim" @click="open = false" />
   <aside data-testid="sidebar" :class="{ open }">
     <div class="logo"><img src="/logo.png" alt="JAP"></div>
+    <div class="brandline">{{ locale === 'ar' ? 'الموارد البشرية - مكتب قصر جبل علي' : 'Human Resources - Jebel Ali Palace Office' }}</div>
     <NuxtLink :to="switchLocalePath(other)" class="lang-btn" data-testid="lang"><UIcon name="i-lucide-languages" class="ic" />{{ t('lang') }}</NuxtLink>
     <template v-if="me">
       <NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-lucide-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink>

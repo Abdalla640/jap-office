@@ -44,7 +44,9 @@ const aKey = ref(''); const aMonth = ref('')
 const { data: arch, refresh: refArch } = await useFetch<any>('/api/payroll/archive', { query: { key: aKey }, headers: useRequestHeaders(['cookie']) })
 const aMonths = computed<string[]>(() => [...new Set<string>((arch.value?.sources || []).map((s: any) => String(s.month)))].sort().reverse())
 const aOptions = computed<any[]>(() => (arch.value?.sources || []).filter((s: any) => !aMonth.value || s.month === aMonth.value))
-const page = ref(0); const pageRows = computed(() => (arch.value?.rows || []).slice(page.value * 40, page.value * 40 + 40))
+const page = ref(0); const per = ref(Number((process.client && localStorage.getItem('jap.perPage')) || 25))
+const pageRows = computed(() => (arch.value?.rows || []).slice(page.value * per.value, page.value * per.value + per.value))
+watch(per, v => { if (process.client) localStorage.setItem('jap.perPage', String(v)); page.value = 0 })
 const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c === 'Stables' ? t('pay.ent_stables') : t('pay.ent_none')
 </script>
 <template>
@@ -130,7 +132,7 @@ const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c =
         <tr><th>{{ t('pay.srcRow') }}</th><th>{{ t('pay.srcId') }}</th><th>{{ t('pay.srcName') }}</th><th>{{ t('pay.srcAmount') }}</th><th>{{ t('pay.srcRemark') }}</th></tr>
         <tr v-for="r in pageRows" :key="r.source_row" data-testid="arch-row"><td dir="ltr">{{ r.source_row }}</td><td dir="ltr">{{ r.employee_id }}</td><td>{{ locale === 'ar' && r.name_ar ? r.name_ar : r.name }}</td><td dir="ltr">{{ r.amount === null ? '' : fmt(r.amount) }}</td><td>{{ r.remark }}</td></tr>
       </table></div>
-      <div class="row" style="margin-top:10px;align-items:center"><button class="btn o s" :disabled="page === 0" @click="page--">{{ t('emp.prev') }}</button><span class="sub">{{ page * 40 + 1 }}-{{ Math.min(page * 40 + 40, arch.rows.length) }} / {{ arch.rows.length }}</span><button class="btn o s" :disabled="page * 40 + 40 >= arch.rows.length" @click="page++">{{ t('emp.next') }}</button></div></div>
+      <div class="row" style="margin-top:10px;align-items:center"><select v-model.number="per" data-testid="per" style="width:auto;padding:6px"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option><option :value="10000">{{ locale === 'ar' ? 'الكل' : 'All' }}</option></select><button class="btn o s" :disabled="page === 0" @click="page--">{{ t('emp.prev') }}</button><span class="sub">{{ page * per + 1 }}-{{ Math.min(page * per + per, arch.rows.length) }} / {{ arch.rows.length }}</span><button class="btn o s" :disabled="page * per + per >= arch.rows.length" @click="page++">{{ t('emp.next') }}</button></div></div>
       <div v-else class="card sub" data-testid="arch-empty">{{ t('pay.choose') }}</div>
     </template>
   </div>

@@ -19,11 +19,11 @@ export function passportBlocked(emp: any, type: string, newNo?: string) {
   return !/^[A-Z0-9]{6,12}$/.test(String(newNo || '').trim().toUpperCase())
 }
 export async function nextRef(conn: any, year: number, series: 'OUT' | 'IN' = 'OUT') {
+  const mmdd = dubaiToday().slice(5, 7) + dubaiToday().slice(8, 10)
   await conn.execute('INSERT IGNORE INTO letter_counters (series,year,last_no) VALUES (?,?,0)', [series, year])
   await conn.execute('SELECT last_no FROM letter_counters WHERE series=? AND year=? FOR UPDATE', [series, year])
   await conn.execute('UPDATE letter_counters SET last_no=last_no+1 WHERE series=? AND year=?', [series, year])
   const [[r]] = await conn.query('SELECT last_no FROM letter_counters WHERE series=? AND year=?', [series, year]) as any
-  const mmdd = dubaiToday().slice(5, 7) + dubaiToday().slice(8, 10)
   return { serial: Number(r.last_no), ref: refText(year, mmdd, Number(r.last_no), series) }
 }
 export const LETTER_COLS = 'id,ref_no,year,serial,type,lang,employee_file_no,employee_name,addressee,addressee_other,body_html,body_dir,edited_manually,detail,lh_top,lh_foot,status,created_by,created_at,issued_at,voided_at,void_reason,approval'

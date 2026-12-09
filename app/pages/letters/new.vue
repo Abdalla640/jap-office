@@ -12,6 +12,9 @@ const typesList = LETTER_TYPES.filter(x => isReq(x.value) === req && x.value !==
 const { t, locale } = useI18n(); const localePath = useLocalePath()
 const { data: me } = useNuxtData('me')
 const type = ref(''); const emp = ref(''); const empQ = ref(''); const addressee = ref(''); const other = ref(''); const newPp = ref('')
+// Preselect the employee when opened from an employee file (user, Dec 9 2026: requests from inside the file).
+const route = useRoute()
+onMounted(async () => { const e = String(route.query.emp || ''); if (!e) return; try { const hs = await $fetch<any[]>('/api/employees/pick', { query: { q: e, type: type.value } }); const h = (hs || []).find((x: any) => x.file_no === e); if (h) pick(h) } catch {} })
 const gender = ref('')
 const tplId = ref(''); const tpls = ref<any[]>([])
 watch(type, async (v) => { tplId.value = ''; tpls.value = (v === 'manual_en' || v === 'manual_ar') ? await $fetch<any[]>('/api/templates', { query: { type: v } }) : [] })
@@ -68,7 +71,10 @@ const expired = computed(() => !!picked.value && isAddr(type.value) && picked.va
 async function go() {
   if (isPaper(type.value)) return goPaper()
   err.value = ''
-  if (!type.value || (!emp.value && !isFree(type.value)) || (isFree(type.value) && (!free.name || (isFreeSalary(type.value) && !free.salary)))) { err.value = t('letters.need'); return }
+  if (req && (!type.value || (!emp.value && !isFree(type.value)))) { err.value = t('letters.need'); return }
+  if (type.value && isFree(type.value) && (!free.name || (isFreeSalary(type.value) && !free.salary))) { err.value = t('letters.need'); return }
+  if ((type.value === 'leave' || type.value === 'eos') && !emp.value) { err.value = t('letters.need'); return }
+  if (!type.value) type.value = locale.value === 'ar' ? 'manual_ar' : 'manual_en'
   if ((isAddr(type.value) || type.value === 'exp') && !gender.value) { err.value = t('letters.needGender'); return }
   busy.value = true
   try {

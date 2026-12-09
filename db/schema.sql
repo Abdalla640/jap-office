@@ -1,3 +1,9 @@
+CREATE TABLE IF NOT EXISTS app_settings (
+  k VARCHAR(60) NOT NULL PRIMARY KEY,
+  v VARCHAR(300) NOT NULL,
+  updated_by INT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(60) NOT NULL UNIQUE,
@@ -38,6 +44,12 @@ CREATE TABLE IF NOT EXISTS employees (
   status ENUM('active','leave','ended') NOT NULL DEFAULT 'active',
   is_test TINYINT(1) NOT NULL DEFAULT 0,
   cancelled_on DATE NULL,
+  emirates_id_no VARCHAR(40) NULL,
+  notes TEXT NULL,
+  passport_issue VARCHAR(20) NULL,
+  visa_from VARCHAR(20) NULL,
+  phone_dubai VARCHAR(40) NULL,
+  phone_home VARCHAR(40) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS login_attempts (
@@ -51,6 +63,7 @@ CREATE TABLE IF NOT EXISTS letter_counters (
   last_no INT NOT NULL,
   PRIMARY KEY (series, year)
 );
+
 CREATE TABLE IF NOT EXISTS letters (
   id INT AUTO_INCREMENT PRIMARY KEY,
   ref_no VARCHAR(40) NULL UNIQUE,

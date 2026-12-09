@@ -17,6 +17,14 @@ const months = computed(() => Array.from({ length: 12 }, (_, i) => new Intl.Date
 const first = computed(() => new Date(view.y, view.m, 1).getDay())
 const days = computed(() => new Date(view.y, view.m + 1, 0).getDate())
 function pick(d: number) { const v = iso(view.y, view.m, d); if (bad(v)) return; err.value = ''; emit('update:modelValue', v); open.value = false }
+function mask() {
+  const digits = text.value.replace(/\D/g, '').slice(0, 8)
+  let out = digits
+  if (digits.length > 4) out = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`
+  else if (digits.length > 2) out = `${digits.slice(0, 2)}/${digits.slice(2)}`
+  text.value = out
+  if (digits.length === 8) typed()
+}
 function typed() {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.value.trim())
   if (!text.value.trim()) { emit('update:modelValue', null); err.value = ''; return }
@@ -33,8 +41,9 @@ const wk = computed(() => (locale.value === 'ar' ? ['ح', 'ن', 'ث', 'ر', 'خ'
 <template>
   <div style="position:relative">
     <div style="display:flex;gap:6px">
-      <input v-model="text" dir="ltr" inputmode="numeric" :placeholder="placeholder || $t('date.ph')" :data-testid="testid" autocomplete="off" @change="typed">
+      <input v-model="text" dir="ltr" inputmode="numeric" :placeholder="placeholder || $t('date.ph')" :data-testid="testid" autocomplete="off" maxlength="10" @input="mask" @change="typed">
       <button type="button" class="btn o s" :data-testid="(testid || 'dp') + '-btn'" @click="open = !open"><UIcon name="i-lucide-calendar" class="ic" /></button>
+      <button v-if="text" type="button" class="btn o s" :data-testid="(testid || 'dp') + '-clear'" @click="text = ''; err = ''; emit('update:modelValue', null)"><UIcon name="i-lucide-x" class="ic" /></button>
     </div>
     <div v-if="err" data-dp-err style="color:#B3392F;font-size:12px" :data-testid="(testid || 'dp') + '-err'">{{ $t('date.' + err) }}</div>
     <div v-if="open" class="card" style="position:absolute;z-index:30;margin-top:4px;width:260px;padding:10px" dir="ltr" :data-testid="(testid || 'dp') + '-cal'">

@@ -7,8 +7,14 @@ const { data: me } = useNuxtData('me')
 async function saved() { edit.value = false; await refreshNuxtData() }
 async function toggleRenewal() { await $fetch(`/api/employees/${route.params.fileNo}/renewal`, { method: 'PUT', body: { under_renewal: !(data.value as any)?.under_renewal } }); await refresh() }
 const DOC_KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'other']
+// Driving licence card only for drivers (user, Dec 9 2026), but always shown if a scan exists.
+const isDriver = computed(() => /driver|سائق/i.test(`${data.value?.job_title || ''} ${data.value?.job_title_ar || ''}`))
+const docKinds = computed(() => DOC_KINDS.filter(k => k !== 'licence' || isDriver.value || !!docMap.value.licence))
 const docMsg = ref('')
+// Requests filed for this employee, filed directly from the file (user, Dec 9 2026).
+const { data: reqs, refresh: refreshReqs } = await useFetch<any>('/api/letters', { query: { scope: 'forms', q: String(useRoute().params.fileNo), size: 100 }, headers: useRequestHeaders(['cookie']) })
 const docMap = computed<Record<string, string>>(() => { const m: Record<string, string> = {}; for (const d of (data.value?.documents || [])) m[d.kind] = String(d.created_at); return m })
+const docMime = computed<Record<string, string>>(() => { const m: Record<string, string> = {}; for (const d of (data.value?.documents || [])) m[d.kind] = String(d.mime || ''); return m })
 async function upload(e: any, kind: string) {
   const f = e.target.files?.[0]; docMsg.value = ''
   if (!f) return
@@ -20,7 +26,6 @@ async function upload(e: any, kind: string) {
   }
   r.readAsDataURL(f)
 }
-const keys = ['job_title', 'job_title_ar', 'work_place_ar', 'work_place_en', 'nationality', 'gender', 'passport_no', 'total_salary', 'residence_file_no', 'passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'date_of_birth', 'join_date', 'basic_salary', 'status']
 const bankEdit = ref(false); const bankMsg = ref('')
 const bankForm = reactive<Record<string, string>>({ iban: '', swift: '', payroll_card: '' })
 function startBank() { const b = (data.value as any)?.bank || {}; bankForm.iban = b.iban || ''; bankForm.swift = b.swift || ''; bankForm.payroll_card = b.payroll_card || ''; bankMsg.value = ''; bankEdit.value = true }
@@ -30,12 +35,179 @@ async function saveBank() {
   catch { bankMsg.value = t('form.error') }
 }
 const dates = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'date_of_birth', 'join_date']
+// Design variants (user picks, Dec 9 2026): ?d=1 classic / 2 modern / 3 compact
+const d = String(route.query.d || '1')
+const expCls = (v: any) => { if (!v) return ''; const days = Math.floor((new Date(String(v).slice(0, 10)).getTime() - Date.now()) / 86400000); return days < 0 ? 'ex' : days <= 60 ? 'soon' : 'ok' }
+const expFields = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry']
+const grpJob = ['job_title', 'job_title_ar', 'join_date', 'total_salary', 'basic_salary']
+const grpPersonal = ['nationality', 'gender', 'date_of_birth', 'status']
+const grpIds = ['passport_no', 'passport_issue', 'emirates_id_no', 'residence_file_no', 'passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'visa_from', 'phone_dubai', 'phone_home']
+const photoUrl = computed(() => docMap.value.photo ? `/api/employees/${route.params.fileNo}/documents/photo?t=${docMap.value.photo}` : '')
+const fmtD = (v: string) => v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4)
+const nearest = computed(() => { const ds = [data.value?.passport_expiry, data.value?.emirates_id_expiry, data.value?.visa_expiry].filter(Boolean).sort(); return ds[0] ? String(ds[0]).slice(0, 10) : '' })
+// d4 (V211 layout, user Dec 9 2026): inline document preview pane + print-on-white.
+import { LEAVE_ALLOWANCE, usedPaid } from '../../../shared/leave'
+const leaveBal = computed(() => LEAVE_ALLOWANCE - usedPaid((data.value?.leaves || []) as any))
+const notesVal = ref(''); const notesMsg = ref('')
+watchEffect(() => { notesVal.value = String((data.value as any)?.notes || '') })
+async function saveNotes() { notesMsg.value = ''; try { await $fetch(`/api/employees/${route.params.fileNo}`, { method: 'PUT' as any, body: { ...(data.value as any), notes: notesVal.value } }); notesMsg.value = '✓' } catch { notesMsg.value = t('form.error') } }
+function printFrame(html: string) {
+  const f = document.createElement('iframe')
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;visibility:hidden'
+  document.body.appendChild(f)
+  const doc = f.contentDocument!
+  doc.open(); doc.write(html); doc.close()
+  setTimeout(() => { try { f.contentWindow?.focus(); f.contentWindow?.print() } catch {} setTimeout(() => f.remove(), 3000) }, 450)
+}
+// d4: print the employee sheet on a plain white A4 page (user, Dec 9 2026).
+function printSheet() {
+  const d = data.value as any; if (!d) return
+  const ar = locale.value === 'ar'
+  const row = (a: string, b: string) => '<tr><td style="padding:6px 10px;border:1px solid #999;color:#555">' + a + '</td><td style="padding:6px 10px;border:1px solid #999;font-weight:700">' + (b || '—') + '</td></tr>'
+  const rows = [[ar ? 'رقم الملف' : 'File no.', d.file_no], [ar ? 'الاسم' : 'Name', (ar && d.name_ar ? d.name_ar : d.name_en)], [ar ? 'الجنسية' : 'Nationality', d.nationality || ''], [ar ? 'الوظيفة' : 'Job', (ar && d.job_title_ar ? d.job_title_ar : d.job_title) || ''], [ar ? 'مكان العمل' : 'Work place', (ar ? d.work_place_ar || d.work_place_en : d.work_place_en) || ''], [ar ? 'رقم الجواز' : 'Passport no.', d.passport_no || ''], [ar ? 'رقم ملف الإقامة' : 'Residence file no.', d.residence_file_no || ''], [ar ? 'الراتب الأساسي' : 'Basic salary', val('basic_salary')], [ar ? 'الراتب الإجمالي' : 'Total salary', val('total_salary')], [t('bank.iban'), d.bank?.iban || '—']].map(r => row(r[0], r[1])).join('')
+  printFrame('<!doctype html><html dir="' + (ar ? 'rtl' : 'ltr') + '"><head><style>@page{size:A4;margin:15mm}body{margin:0;background:#fff;font-family:sans-serif}h1{font-size:18px}table{border-collapse:collapse;width:100%}</style></head><body><h1>' + (ar ? 'كشف ملف موظف' : 'Employee sheet') + '</h1><table>' + rows + '</table></body></html>')
+}
+// d4: print the work-ID card on white (full page CSS copied so the card renders identically).
+function printEl(tid: string) {
+  const el = document.querySelector('[data-testid="' + tid + '"]'); if (!el) return
+  const css = Array.from(document.styleSheets).map(ss => { try { return Array.from(ss.cssRules).map(r => r.cssText).join('\n') } catch { return '' } }).join('\n')
+  printFrame('<!doctype html><html><head><style>' + css + '</style><style>@page{size:A4;margin:12mm}body{margin:0;background:#fff}.wcard{transform:scale(.8)!important;transform-origin:top left!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + el.outerHTML + '</body></html>')
+}
+const wcw = ref<HTMLElement | null>(null); const wcScale = ref(0.5)
+function wcFit() { const w = wcw.value?.clientWidth || 430; wcScale.value = w / 856 }
+onMounted(() => { wcFit(); window.addEventListener('resize', wcFit) })
+const pvKind = ref('')
+function preview(k: string) { pvKind.value = k }
+const pvUrl = computed(() => pvKind.value ? `/api/employees/${route.params.fileNo}/documents/${pvKind.value}?t=${docMap.value[pvKind.value]}` : '')
+function printDoc() {
+  const k = pvKind.value; if (!k) return
+  const url = `/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap.value[k]}`
+  const f = document.createElement('iframe')
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;visibility:hidden'
+  if (docMime.value[k] === 'application/pdf') { f.src = url } else { f.srcdoc = '<!doctype html><html><head><style>@page{size:A4;margin:12mm}html,body{margin:0;background:#fff}body{display:flex;justify-content:center;align-items:flex-start}img{max-width:100%;max-height:270mm}</style></head><body><img src="' + url + '"></body></html>' }
+  f.onload = () => { try { f.contentWindow?.focus(); f.contentWindow?.print() } catch {} setTimeout(() => f.remove(), 3000) }
+  document.body.appendChild(f)
+}
 const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null || v === undefined || v === '') return '—'; if (dates.includes(k)) { const s = String(v).slice(0, 10); return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) } if (k === 'status') return t('emp.' + v); if (k === 'gender') return t(v === 'f' ? 'emp.female' : 'emp.male'); if (k.endsWith('salary')) return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2 }); return v }
 </script>
 <template>
-  <div v-if="data"><div class="top"><div><h1 data-testid="emp-name">{{ data.file_no }} · {{ locale === 'ar' && data.name_ar ? data.name_ar : data.name_en }}</h1></div><div class="row"><button v-if="data.status === 'ended'" class="btn" data-testid="restore" @click="restore">{{ locale === 'ar' ? 'استرجاع للقوائم' : 'Restore to lists' }}</button><button v-if="me?.role === 'office'" class="btn" data-testid="edit-emp" @click="edit = true"><UIcon name="i-lucide-pencil" class="ic" />{{ t('form.editbtn') }}</button><button v-if="me?.role === 'office'" class="btn o" data-testid="renewal-toggle" @click="toggleRenewal">{{ data.under_renewal ? t('emp.renewalOff') : t('emp.renewalOn') }}</button></div></div>
-    <div class="card"><div v-for="k in keys" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="ltr">{{ val(k) }}</div></div>
-      <div class="dr" data-testid="renewal-row"><div class="l">{{ t('emp.renewalStatus') }}</div><div class="ltr"><span v-if="data.under_renewal" class="tag" style="background:#B8860B;color:#fff" data-testid="renewal-badge">{{ t('emp.underRenewal') }}</span><span v-else>{{ t('emp.nofile') }}</span></div></div></div>
+  <div v-if="data" :class="'empv empv' + d">
+    <div class="card ehdr"><div class="ehdr-photo"><img v-if="photoUrl" :src="photoUrl" alt=""><span v-else>{{ (locale === 'ar' && data.name_ar ? data.name_ar : data.name_en || '?').trim().charAt(0) }}</span></div>
+      <div class="ehdr-main"><h1 data-testid="emp-name">{{ data.file_no }} · {{ locale === 'ar' && data.name_ar ? data.name_ar : data.name_en }}</h1>
+        <div class="sub">{{ [locale === 'ar' && data.job_title_ar ? data.job_title_ar : data.job_title, locale === 'ar' ? data.work_place_ar || data.work_place_en : data.work_place_en, data.nationality].filter(Boolean).join(' · ') || '—' }}</div>
+        <div class="tags"><span class="tag" :class="data.status === 'ended' ? 'tag-ex' : 'tag-ok'" data-testid="emp-status">{{ val('status') }}</span><span v-if="data.under_renewal" class="tag tag-soon" data-testid="renewal-badge">{{ t('emp.underRenewal') }}</span><span v-if="nearest" class="tag" :class="'tag-' + (expCls(nearest) === 'ok' ? 'ok' : expCls(nearest))" dir="ltr" data-testid="emp-nearest">{{ fmtD(nearest) }}</span></div>
+        <div v-if="d === '4'" class="kv4"><span>{{ t('f.basic_salary') }}: <b dir="ltr">{{ val('basic_salary') }}</b></span><span>{{ t('f.total_salary') }}: <b dir="ltr">{{ val('total_salary') }}</b></span></div>
+        <div v-if="d === '4'" class="kv4"><span>{{ t('f.passport_no') }}: <b dir="ltr">{{ val('passport_no') }}</b></span><span>{{ t('f.emirates_id_no') }}: <b dir="ltr">{{ val('emirates_id_no') }}</b></span><span>{{ t('f.residence_file_no') }}: <b dir="ltr">{{ val('residence_file_no') }}</b></span><span>{{ t('bank.iban') }}: <b dir="ltr">{{ data.bank?.iban || data.bank?.payroll_card || '—' }}</b></span></div></div>
+      <div class="row ehdr-actions"><NuxtLink v-if="d === '4'" :to="localePath('/employees')" class="btn o" data-testid="back-list"><UIcon name="i-lucide-arrow-left" class="ic" />{{ t('emp.back') }}</NuxtLink><button v-if="d === '4'" class="btn" data-testid="print-sheet" @click="printSheet"><UIcon name="i-lucide-printer" class="ic" />{{ t('emp.printSheet') }}</button><NuxtLink v-if="d === '4' && (me?.role === 'office' || me?.role === 'manager')" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn o" data-testid="cancel-eos">{{ t('emp.cancelEos') }}</NuxtLink><button v-if="data.status === 'ended'" class="btn" data-testid="restore" @click="restore">{{ locale === 'ar' ? 'استرجاع للقوائم' : 'Restore to lists' }}</button><button v-if="me?.role === 'office'" class="btn" data-testid="edit-emp" @click="edit = true"><UIcon name="i-lucide-pencil" class="ic" />{{ t('form.editbtn') }}</button><button v-if="me?.role === 'office'" class="btn o" data-testid="renewal-toggle" @click="toggleRenewal">{{ data.under_renewal ? t('emp.renewalOff') : t('emp.renewalOn') }}</button></div>
+      <div v-if="d !== '4'" class="esum">
+        <div class="dr"><div class="l">{{ t('f.passport_no') }}</div><div class="v" style="font-weight:600" dir="ltr">{{ val('passport_no') }}</div></div>
+        <div class="dr"><div class="l">{{ t('f.total_salary') }}</div><div class="v" style="font-weight:600" dir="ltr">{{ val('total_salary') }}</div></div>
+        <div class="dr"><div class="l">{{ t('f.residence_file_no') }}</div><div class="v" style="font-weight:600" dir="ltr">{{ val('residence_file_no') }}</div></div>
+        <div class="dr"><div class="l">{{ t('f.basic_salary') }}</div><div class="v" style="font-weight:600" dir="ltr">{{ val('basic_salary') }}</div></div>
+        <div class="dr"><div class="l">{{ t('f.date_of_birth') }}</div><div class="v" style="font-weight:600" dir="ltr">{{ val('date_of_birth') }}</div></div>
+      </div></div>
+    <div class="exps" data-testid="exp-chips"><div v-for="k in expFields" :key="k" class="exp" :class="expCls(data[k])"><div class="l">{{ t('f.' + k) }}</div><div class="v" dir="ltr">{{ val(k) }}</div></div></div>
+    <template v-if="d === '4'">
+    <div class="d4grid">
+      <div class="card" data-testid="doc-card"><b>{{ t('emp.docsTitle') }}</b>
+        <div class="d4docs" style="margin-top:8px">
+          <div v-for="k in docKinds" :key="k" class="d4doc" :data-testid="'doc-' + k">
+            <img v-if="docMap[k] && docMime[k] !== 'application/pdf'" :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" class="d4thumb" alt="" @click="preview(k)"><span v-else-if="docMap[k]" class="d4thumb d4pdf" @click="preview(k)"><UIcon name="i-lucide-file-text" /></span>
+            <div class="d4doc-l"><b>{{ t('doc.' + k) }}</b><span class="sub" :class="docMap[k] ? '' : 'd4miss'">{{ docMap[k] ? fmtD(docMap[k].slice(0, 10)) : t('emp.noCard') }}</span></div>
+            <div class="row" style="gap:6px;flex-shrink:0"><button v-if="docMap[k]" class="btn o s" :data-testid="'doc-view-' + k" @click="preview(k)"><UIcon name="i-lucide-eye" class="ic" />{{ t('doc.view') }}</button><label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label></div>
+          </div>
+        </div>
+        <div v-if="docMsg" class="err" data-testid="doc-err">{{ docMsg }}</div></div>
+      <div class="card d4pv" data-testid="doc-preview">
+        <div class="row" style="justify-content:space-between;align-items:center"><b>{{ pvKind ? t('doc.' + pvKind) : t('emp.preview') }}</b>
+          <div class="row" style="gap:6px"><button v-if="pvKind" class="btn o s" data-testid="pv-print" @click="printDoc"><UIcon name="i-lucide-printer" class="ic" />{{ t('doc.print') }}</button><button v-if="pvKind" class="btn o s" data-testid="pv-close" @click="pvKind = ''">✕</button></div></div>
+        <div v-if="pvKind" class="pv-body"><img v-if="docMime[pvKind] !== 'application/pdf'" :src="pvUrl" data-testid="pv-img" alt=""><iframe v-else :src="pvUrl" data-testid="pv-pdf" style="width:100%;height:100%;border:0" /></div>
+        <div v-else class="sub pv-empty" data-testid="pv-empty">{{ t('emp.pickDoc') }}</div></div>
+    </div>
+    <details class="card d4sec" open data-testid="work-card"><summary><b>{{ t('emp.workCard') }}</b><span class="d4arr">▾</span></summary>
+      <div ref="wcw" class="wcard-wrap" :style="{ height: (540 * wcScale) + 'px' }"><div class="wcard" data-testid="wcard" :style="{ transform: 'scale(' + wcScale + ')' }">
+        <img class="wcard-wm" src="/logo.png" alt="">
+        <div class="wcard-frame"></div>
+        <div class="wcard-t1">JEBEL ALI PALACE OFFICE</div>
+        <div class="wcard-t2">For His Highness Sheikh Saeed Bin Maktoum Bin Rashid Al Maktoum</div>
+        <div class="wcard-line" style="top:104px"></div>
+        <div class="wcard-photo2"><img v-if="photoUrl" :src="photoUrl" alt=""><span v-else>{{ locale === 'ar' ? 'بدون صورة' : 'No photo' }}</span></div>
+        <div class="wcard-info2">
+          <div class="wcard-ar" :style="{ fontSize: ((data.name_ar || '').length > 24 ? '30px' : '36px') }">{{ data.name_ar || '' }}</div>
+          <div class="wcard-en" :style="{ fontSize: ((data.name_en || '').length > 34 ? '17px' : '20px') }">{{ data.name_en || '' }}</div>
+          <div class="wcard-job" :style="{ fontSize: (((locale === 'ar' && data.job_title_ar ? data.job_title_ar : data.job_title) || '').length > 30 ? '20px' : '24px') }">{{ locale === 'ar' && data.job_title_ar ? data.job_title_ar : data.job_title }}</div>
+          <div class="wcard-eid" dir="ltr">EID {{ data.emirates_id_no || data.passport_no || '' }}</div>
+        </div>
+        <div class="wcard-line" style="bottom:92px"></div>
+        <div class="wcard-no2"><span class="wcard-fn">FILE NO.</span><b>{{ data.file_no }}</b><span class="wcard-fn2">رقم الملف</span></div>
+      </div></div>
+      <button class="btn o s" data-testid="wc-print" style="margin-top:8px" @click="printEl('wcard')"><UIcon name="i-lucide-printer" class="ic" />{{ t('doc.print') }}</button>
+    </details>
+    <details class="card d4sec" open data-testid="ins-card"><summary><b>{{ t('emp.insTitle') }}</b><span class="d4arr">▾</span></summary>
+      <template v-if="data.insurance">
+        <div class="dr" style="margin-top:8px"><div class="l">{{ locale === 'ar' ? 'الاسم' : 'Name' }}</div><div class="l" style="font-weight:600">{{ data.insurance.name }}</div></div>
+        <div class="dr"><div class="l">{{ locale === 'ar' ? 'صلة القرابة' : 'Relation' }}</div><div class="l" style="font-weight:600">{{ data.insurance.relation || '—' }}</div></div>
+        <div class="dr"><div class="l">{{ locale === 'ar' ? 'الفئة' : 'Category' }}</div><div class="l" style="font-weight:600">{{ data.insurance.category || '—' }}</div></div>
+        <div class="row" style="margin-top:6px"><button v-if="docMap.insurance" class="btn o s" data-testid="ins-view" @click="preview('insurance')"><UIcon name="i-lucide-eye" class="ic" />{{ t('doc.view') }}</button></div>
+      </template>
+      <div v-else class="sub" style="margin-top:8px">{{ t('emp.nofile') }}</div>
+    </details>
+    <details class="card d4sec" open data-testid="leaves"><summary><b>{{ t('emp.leaveTitle') }}</b><span class="d4arr">▾</span></summary>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><div class="sub">{{ t('emp.leaveBalance') }}: <b dir="ltr" data-testid="leave-bal">{{ leaveBal }}</b></div><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-leave">{{ t('emp.newLeave') }}</NuxtLink></div>
+      <table v-if="(data.leaves || []).length" style="margin-top:8px"><tbody><tr v-for="(l, i) in data.leaves" :key="i" data-testid="leave-row"><td>{{ l.ltype }}</td><td dir="ltr">{{ l.start_date }}</td><td dir="ltr">{{ l.end_date }}</td></tr></tbody></table>
+      <div v-else class="sub" data-testid="leave-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد إجازات' : 'No leaves yet' }}</div>
+    </details>
+    <details class="card d4sec" open data-testid="notes"><summary><b>{{ t('emp.notesTitle') }}</b><span class="d4arr">▾</span></summary>
+      <div v-if="me?.role === 'office'"><textarea v-model="notesVal" data-testid="notes-in" rows="3" style="width:100%;margin-top:8px"></textarea>
+        <div class="row" style="margin-top:6px;align-items:center"><button class="btn s" data-testid="notes-save" @click="saveNotes">{{ t('form.save') }}</button><span v-if="notesMsg" data-testid="notes-ok" style="color:#1E7A3C">{{ notesMsg }}</span></div></div>
+      <div v-else class="sub" style="margin-top:8px;white-space:pre-wrap">{{ data.notes || t('emp.nofile') }}</div>
+    </details>
+    <details class="card d4sec" open data-testid="emp-letters"><summary><b>{{ t('emp.lettersTitle') }}</b><span class="d4arr">▾</span></summary>
+      <table v-if="(data.letters || []).length" style="margin-top:8px"><tbody><tr v-for="l in data.letters" :key="l.id" data-testid="letter-row"><td><NuxtLink :to="`/${locale}/letters/${l.id}`">{{ l.ref_no || ('#' + l.id) }}</NuxtLink></td><td>{{ l.type }}</td><td>{{ l.status }}</td><td dir="ltr">{{ String(l.issued_at || '').slice(0, 10) }}</td></tr></tbody></table>
+      <div v-else class="sub" data-testid="letters-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد خطابات' : 'No letters yet' }}</div>
+    </details>
+    <details class="card d4sec" open data-testid="emp-payroll"><summary><b>{{ t('emp.payTitle') }}</b><span class="d4arr">▾</span></summary>
+      <table v-if="(data.payroll || []).length" style="margin-top:8px"><tbody><tr v-for="(p, i) in data.payroll" :key="i" data-testid="pay-row"><td dir="ltr">{{ p.month }}</td><td dir="ltr">{{ p.channel }}</td><td dir="ltr" style="font-weight:700">{{ p.amount }}</td><td>{{ p.remark }}</td></tr></tbody></table>
+      <div v-else class="sub" data-testid="pay-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رواتب مسجلة' : 'No payroll rows' }}</div>
+    </details>
+    <details class="card d4sec" open data-testid="emp-emails"><summary><b>{{ t('emp.emailsTitle') }}</b><span class="d4arr">▾</span></summary>
+      <table v-if="(data.emails || []).length" style="margin-top:8px"><tbody><tr v-for="(e, i) in data.emails" :key="i" data-testid="email-row"><td dir="ltr">{{ String(e.at || '').slice(0, 16) }}</td><td dir="ltr">{{ e.to_addr }}</td><td>{{ e.subject }}</td></tr></tbody></table>
+      <div v-else class="sub" data-testid="emails-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد رسائل مرسلة' : 'No emails sent' }}</div>
+    </details>
+    <details class="card d4sec" open data-testid="sec-data"><summary><b>{{ locale === 'ar' ? 'البيانات التفصيلية' : 'Full details' }}</b><span class="d4arr">▾</span></summary>
+      <div class="egrid">
+      <div class="card" data-testid="grp-job"><b>{{ locale === 'ar' ? 'العمل والراتب' : 'Job & salary' }}</b><div v-for="k in grpJob" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
+      <div class="card" data-testid="grp-personal"><b>{{ locale === 'ar' ? 'البيانات الشخصية' : 'Personal' }}</b><div v-for="k in grpPersonal" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
+      <div class="card" data-testid="grp-ids"><b>{{ locale === 'ar' ? 'الأوراق والإقامة' : 'IDs & residence' }}</b><div v-for="k in grpIds" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600" :class="dates.includes(k) && expCls(data[k]) ? 'exp-' + expCls(data[k]) : ''">{{ val(k) }}</div></div></div>
+      </div>
+    </details>
+    <details class="card d4sec" open data-testid="bank-card"><summary><b>{{ t('emp.bankTitle') }}</b><span class="d4arr">▾</span></summary>
+      <div class="dr" style="margin-top:8px"><div class="l">{{ t('bank.iban') }}</div><div class="ltr" data-testid="bank-iban" :style="!data.bank?.iban && !data.bank?.payroll_card ? 'color:#B3392F' : ''">{{ data.bank?.iban || t('emp.nofile') }}</div></div>
+      <div class="dr"><div class="l">{{ t('bank.swift') }}</div><div class="ltr" data-testid="bank-swift">{{ data.bank?.swift || t('emp.nofile') }}</div></div>
+      <div class="dr"><div class="l">{{ t('bank.payroll_card') }}</div><div class="ltr" data-testid="bank-cardno" :style="!data.bank?.iban && !data.bank?.payroll_card ? 'color:#B3392F' : ''">{{ data.bank?.payroll_card || t('emp.nofile') }}</div></div>
+      <div v-if="data.bank?.source_month" class="dr"><div class="l">{{ t('bank.source_month') }}</div><div class="ltr" data-testid="bank-src">{{ data.bank.source_month }}</div></div>
+      <div v-if="!data.bank?.iban && !data.bank?.payroll_card" class="err" data-testid="bank-missing" style="margin-top:6px">{{ t('emp.bankMissing') }}</div>
+      <button v-if="me?.role === 'office' && !bankEdit" class="btn o s" data-testid="bank-edit" style="margin-top:8px" @click="startBank"><UIcon name="i-lucide-pencil" class="ic" />{{ t('form.editbtn') }}</button>
+      <div v-if="bankEdit" style="margin-top:8px">
+        <label>{{ t('bank.iban') }}</label><input v-model="bankForm.iban" data-testid="bank-f-iban" dir="ltr">
+        <label>{{ t('bank.swift') }}</label><input v-model="bankForm.swift" data-testid="bank-f-swift" dir="ltr">
+        <label>{{ t('bank.payroll_card') }}</label><input v-model="bankForm.payroll_card" data-testid="bank-f-card" dir="ltr">
+        <div class="row" style="margin-top:8px"><button class="btn s" data-testid="bank-save" @click="saveBank">{{ t('form.save') }}</button><button class="btn o s" data-testid="bank-cancel" @click="bankEdit = false">{{ t('form.cancel') }}</button></div>
+        <div v-if="bankMsg" class="err" data-testid="bank-err">{{ bankMsg }}</div>
+      </div>
+    </details>
+    <details class="card d4sec" open data-testid="reqs"><summary><b>{{ locale === 'ar' ? 'الطلبات' : 'Requests' }}</b><span class="d4arr">▾</span></summary>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-req">{{ locale === 'ar' ? 'طلب جديد' : 'New request' }}</NuxtLink></div>
+      <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ r.type }}</td><td>{{ r.approval || r.status }}</td><td dir="ltr">{{ String(r.created_at || '').slice(0, 10) }}</td></tr></tbody></table>
+      <div v-else class="sub" data-testid="req-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد طلبات' : 'No requests yet' }}</div>
+    </details>
+    </template>
+    <template v-else>
+    <div class="egrid">
+      <div class="card" data-testid="grp-job"><b>{{ locale === 'ar' ? 'العمل والراتب' : 'Job & salary' }}</b><div v-for="k in grpJob" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
+      <div class="card" data-testid="grp-personal"><b>{{ locale === 'ar' ? 'البيانات الشخصية' : 'Personal' }}</b><div v-for="k in grpPersonal" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
+      <div class="card" data-testid="grp-ids"><b>{{ locale === 'ar' ? 'الأوراق والإقامة' : 'IDs & residence' }}</b><div v-for="k in grpIds" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600" :class="dates.includes(k) && expCls(data[k]) ? 'exp-' + expCls(data[k]) : ''">{{ val(k) }}</div></div></div>
+    </div>
     <div class="card" data-testid="bank-card"><b>{{ t('emp.bankTitle') }}</b>
       <div class="dr" style="margin-top:8px"><div class="l">{{ t('bank.iban') }}</div><div class="ltr" data-testid="bank-iban" :style="!data.bank?.iban && !data.bank?.payroll_card ? 'color:#B3392F' : ''">{{ data.bank?.iban || t('emp.nofile') }}</div></div>
       <div class="dr"><div class="l">{{ t('bank.swift') }}</div><div class="ltr" data-testid="bank-swift">{{ data.bank?.swift || t('emp.nofile') }}</div></div>
@@ -53,14 +225,18 @@ const val = (k: string) => { const v = (data.value as any)?.[k]; if (v === null 
     </div>
     <div class="card" data-testid="doc-card"><b>{{ t('emp.docsTitle') }}</b>
       <div class="row" style="flex-wrap:wrap;gap:14px;margin-top:10px;align-items:flex-start">
-        <div v-for="k in DOC_KINDS" :key="k" style="width:180px" :data-testid="'doc-' + k">
+        <div v-for="k in docKinds" :key="k" style="width:180px" :data-testid="'doc-' + k">
           <div class="sub" style="font-weight:700">{{ t('doc.' + k) }}</div>
-          <a v-if="docMap[k]" :href="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" target="_blank" :data-testid="'doc-open-' + k"><img :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" data-testid="doc-img" style="width:180px;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in" alt=""></a>
+          <a v-if="docMap[k]" :href="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" target="_blank" :data-testid="'doc-open-' + k"><img v-if="docMime[k] !== 'application/pdf'" :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" data-testid="doc-img" style="width:180px;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in" alt=""><span v-else data-testid="doc-pdf" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:180px;height:120px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px"><UIcon name="i-lucide-file-text" style="width:32px;height:32px" />PDF</span></a>
           <div v-else class="sub" data-testid="doc-none" style="border:1px dashed var(--border);border-radius:8px;height:60px;display:flex;align-items:center;justify-content:center">{{ t('emp.noCard') }}</div>
           <label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" style="margin-top:6px" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label>
         </div>
       </div>
       <div v-if="docMsg" class="err" data-testid="doc-err">{{ docMsg }}</div></div>
+    <div class="card" data-testid="reqs"><div class="row" style="justify-content:space-between;align-items:center"><b>{{ locale === 'ar' ? 'الطلبات' : 'Requests' }}</b><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-req">{{ locale === 'ar' ? 'طلب جديد' : 'New request' }}</NuxtLink></div>
+      <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ r.type }}</td><td>{{ r.approval || r.status }}</td><td dir="ltr">{{ String(r.created_at || '').slice(0, 10) }}</td></tr></tbody></table>
+      <div v-else class="sub" data-testid="req-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد طلبات' : 'No requests yet' }}</div></div>
+    </template>
     <EmployeeForm v-if="edit" :initial="data" @saved="saved" @close="edit = false" />
   </div>
   <div v-else data-testid="not-found"><div class="top"><div><h1>{{ t('emp.notFound') }}</h1><div class="sub">{{ error?.statusCode === 404 ? route.params.fileNo : '' }}</div></div></div>

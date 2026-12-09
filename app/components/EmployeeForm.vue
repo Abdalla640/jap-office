@@ -3,7 +3,7 @@ const props = defineProps<{ initial?: Record<string, any> | null }>()
 const emit = defineEmits<{ saved: [string], close: [] }>()
 const { t } = useI18n()
 const editing = !!props.initial
-const f = reactive<Record<string, any>>({ file_no: '', name_en: '', name_ar: '', nationality: '', gender: '', job_title: '', job_title_ar: '', work_place_ar: 'قصر جبل علي', work_place_en: 'Jebel Ali Palace', passport_no: '', residence_file_no: '', passport_expiry: null, emirates_id_expiry: null, visa_expiry: null, date_of_birth: null, join_date: null, basic_salary: '', total_salary: '', status: 'active', ...(props.initial || {}) })
+const f = reactive<Record<string, any>>({ file_no: '', name_en: '', name_ar: '', nationality: '', gender: '', job_title: '', job_title_ar: '', work_place_ar: 'قصر جبل علي', work_place_en: 'Jebel Ali Palace', passport_no: '', residence_file_no: '', emirates_id_no: '', passport_expiry: null, emirates_id_expiry: null, visa_expiry: null, date_of_birth: null, join_date: null, basic_salary: '', total_salary: '', status: 'active', ...(props.initial || {}) })
 const errs = ref<Record<string, string[]>>({}); const msg = ref(''); const busy = ref(false)
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' })
 async function save() {

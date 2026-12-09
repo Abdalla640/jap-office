@@ -1,8 +1,15 @@
+import { recsFor } from '../../utils/leave'
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const [rows] = await db().execute('SELECT * FROM employees WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
   if (!rows[0]) throw createError({ statusCode: 404 })
-  const [docs] = await db().query('SELECT kind, created_at FROM employee_documents WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
+  const [docs] = await db().query('SELECT kind, mime, created_at FROM employee_documents WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
   const [bank] = await db().query('SELECT iban, swift, payroll_card, source_month, updated_at FROM employee_bank WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
-  return { ...rows[0], documents: docs, bank: bank[0] || null }
+  const [ins] = await db().query('SELECT name, relation, category, dob, nationality, passport, eid FROM insurance_members WHERE file_no=? LIMIT 1', [getRouterParam(event, 'fileNo') ?? '']) as any
+  const leaves = await recsFor(db(), getRouterParam(event, 'fileNo') ?? '')
+  const fn0 = getRouterParam(event, 'fileNo') ?? ''
+  const [lts] = await db().query('SELECT id, ref_no, type, lang, status, issued_at FROM letters WHERE employee_file_no=? ORDER BY issued_at DESC LIMIT 200', [fn0]) as any
+  const [pay] = await db().query('SELECT s.month, r.amount, r.remark, s.channel FROM payroll_rows r JOIN payroll_sources s ON s.source_key=r.source_key WHERE r.employee_id=? ORDER BY s.month DESC LIMIT 60', [fn0]) as any
+  const [eml] = await db().query('SELECT at, to_addr, subject, status FROM employee_emails WHERE file_no=? ORDER BY at DESC LIMIT 100', [fn0]) as any
+  return { ...rows[0], documents: docs, bank: bank[0] || null, insurance: ins[0] || null, leaves, letters: lts, payroll: pay, emails: eml }
 })

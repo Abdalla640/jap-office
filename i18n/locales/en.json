@@ -84,7 +84,21 @@
     "renewalStatus": "Renewal status",
     "underRenewal": "Under renewal",
     "renewalOn": "Mark under renewal",
-    "renewalOff": "Clear under renewal"
+    "renewalOff": "Clear under renewal",
+    "preview": "Preview",
+    "pickDoc": "Choose a document to preview it here",
+    "printSheet": "Print employee sheet",
+    "cancelEos": "Cancel residence / EOS",
+    "workCard": "Work ID card",
+    "insTitle": "Health insurance",
+    "leaveTitle": "Leaves",
+    "leaveBalance": "Leave balance (days)",
+    "newLeave": "New leave request",
+    "notesTitle": "Notes",
+    "lettersTitle": "Issued letters",
+    "payTitle": "Payroll history",
+    "emailsTitle": "Sent emails",
+    "serial": "#"
   },
   "lang": "العربية",
   "internal": "Internal system · management only",
@@ -108,7 +122,12 @@
     "status": "Status",
     "job_title_ar": "Job title (Arabic, as on the residence)",
     "gender": "Gender",
-    "residence_file_no": "Residence file no."
+    "residence_file_no": "Residence file no.",
+    "emirates_id_no": "Emirates ID no.",
+    "passport_issue": "Passport issue",
+    "visa_from": "Visa from",
+    "phone_dubai": "Phone (Dubai)",
+    "phone_home": "Phone (home)"
   },
   "date": {
     "format": "Use DD/MM/YYYY",
@@ -210,6 +229,8 @@
     "issue": "Issue",
     "issuedOk": "Letter issued",
     "void": "Cancel letter",
+    "del": "Delete",
+    "delConfirm": "Delete letter {ref}? This removes the letter and its reference number.",
     "reason": "Reason",
     "edited": "This letter was edited manually; the edit is saved with it.",
     "needGender": "Choose the gender (he / she) for this certificate"
@@ -354,7 +375,9 @@
     "contract": "Labour contract",
     "offer": "Job offer",
     "licence": "Driving licence",
-    "other": "Other"
+    "other": "Other",
+    "view": "View",
+    "print": "Print"
   },
   "bank": {
     "iban": "Account / IBAN",
@@ -371,8 +394,8 @@
     "notes": "Notes"
   },
   "bk": {
-    "weekly": "Weekly backup email",
-    "weeklySub": "Every Sunday 08:00 Dubai time, to the office mailbox. Logged in the audit.",
+    "weekly": "Monthly backup email",
+    "weeklySub": "On the 10th of each month, 13:00 Dubai time, to the office mailbox. Logged in the audit.",
     "to": "To",
     "lastSent": "Last attempt",
     "nextDue": "Next due",

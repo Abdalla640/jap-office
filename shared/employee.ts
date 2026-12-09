@@ -19,6 +19,12 @@ export const EmployeeInput = z.object({
   basic_salary: opt(z.coerce.number().min(0).max(10000000)),
   total_salary: opt(z.coerce.number().min(0).max(10000000)),
   residence_file_no: opt(z.string().trim().max(40)),
+  emirates_id_no: opt(z.string().trim().max(40)),
+  notes: opt(z.string().max(4000)),
+  passport_issue: opt(z.string().trim().max(20)),
+  visa_from: opt(z.string().trim().max(20)),
+  phone_dubai: opt(z.string().trim().max(40)),
+  phone_home: opt(z.string().trim().max(40)),
   status: z.enum(['active','leave','ended']).default('active')
 })
 export type EmployeeInputT = z.infer<typeof EmployeeInput>

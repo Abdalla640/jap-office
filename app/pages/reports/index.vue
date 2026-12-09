@@ -53,7 +53,7 @@ async function delMember(m: any) {
       <tr class="c" data-testid="ins-row" @click="navigateTo(localePath('/employees/' + r.file_no))">
         <td dir="ltr">{{ r.file_no }}<span v-if="/^T/i.test(r.file_no || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></td>
         <td>{{ nm(r) }}</td>
-        <td><img v-if="r.card_at" :src="`/api/employees/${r.file_no}/documents/insurance`" data-testid="ins-card" style="max-width:120px;max-height:80px;border-radius:6px;border:1px solid var(--border)" alt=""><span v-else class="sub" data-testid="ins-none">{{ t('rep.noCard') }}</span></td>
+        <td><a v-if="r.card_at" :href="`/api/employees/${r.file_no}/documents/insurance`" target="_blank"><img v-if="r.card_mime !== 'application/pdf'" :src="`/api/employees/${r.file_no}/documents/insurance`" data-testid="ins-card" style="max-width:120px;max-height:80px;border-radius:6px;border:1px solid var(--border);cursor:zoom-in" alt=""><span v-else data-testid="ins-pdf" style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--muted);font-size:12px"><UIcon name="i-lucide-file-text" />PDF</span></a><span v-else class="sub" data-testid="ins-none">{{ t('rep.noCard') }}</span></td>
         <td><button v-if="me?.role === 'office'" class="btn o s" data-testid="ins-add" @click.stop="startAdd(r.file_no)">{{ t('rep.insAdd') }}</button></td></tr>
       <tr v-for="m in r.members" :key="'m' + m.id" data-testid="ins-member">
         <td></td><td>{{ m.name }} <span class="sub">{{ m.relation }}</span></td><td dir="ltr" class="sub">{{ [m.category, m.band].filter(Boolean).join(' · ') || '—' }}</td>
