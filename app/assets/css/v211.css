@@ -313,3 +313,6 @@ a.btn{text-decoration:none}
 /* TipTap's editor stylesheet forces white-space:break-spaces on cells, which wraps long values (EID) even when
    they fit on one line. Restore normal wrapping; true one-line overflows are handled by the shrink-to-fit pass. */
 .ed .tiptap td,.ed .tiptap th{white-space:normal}
+/* Form-validation errors: prominent inline banner (Muse, Dec 9 - they were a tiny fixed bottom-left note, and
+   completely hidden on mobile). Inline in the form, red, impossible to miss, visible at any width. */
+.err{display:block;background:#fdf0f0;border:1.5px solid #c0392b;border-radius:10px;color:#8f1d12;padding:10px 14px;font-size:13.5px;font-weight:600;margin:10px 0;line-height:1.6}

@@ -74,6 +74,8 @@ const ffields = computed(() => {
   return fs
 })
 const hits = ref<any[]>([]); const picked = ref<any>(null); const err = ref(''); const busy = ref(false)
+const errBox = ref<HTMLElement | null>(null)
+watch(err, v => { if (v) nextTick(() => errBox.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })) })
 let tm: any
 let skip = false
 watch(empQ, v => { if (skip) { skip = false; return } clearTimeout(tm); picked.value = null; emp.value = ''; tm = setTimeout(async () => { hits.value = v.length ? await $fetch<any[]>('/api/employees/pick', { query: { q: v, type: type.value } }) : [] }, 250) })
@@ -194,7 +196,7 @@ async function go() {
       </template>
       <div v-if="expired" class="note" data-testid="pp-expired"><b>{{ t('letters.ppExpired') }}</b>
         <label>{{ t('letters.newPp') }}</label><input v-model="newPp" data-testid="f-newpp" dir="ltr" autocomplete="off"></div>
-      <div v-if="err" class="note" style="color:var(--bad)" data-testid="err">{{ err }}</div>
+      <div v-if="err" ref="errBox" class="err" data-testid="err">{{ err }}</div>
       <div class="row" style="margin-top:14px"><button class="btn" data-testid="create" :disabled="busy" @click="go">{{ t('letters.create') }}</button></div>
     </div>
   </div>
