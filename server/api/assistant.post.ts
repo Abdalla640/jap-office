@@ -56,7 +56,8 @@ const HELP = 'أستطيع الإجابة فورًا عن: «مين إقامته
 // General questions only: sends the user's typed message (never database rows) to Gemini.
 async function aiAnswer(msg: string): Promise<string | null> {
   const key = process.env.NUXT_GEMINI_API_KEY || process.env.GEMINI_API_KEY || ''
-  if (!key || !msg.trim()) return null
+  if (!key) { console.error('gemini: API key is empty') ; return null }
+  if (!msg.trim()) return null
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 20000)
   try {
@@ -70,12 +71,13 @@ async function aiAnswer(msg: string): Promise<string | null> {
         generationConfig: { temperature: 0.3, maxOutputTokens: 500 }
       })
     })
-    if (!r.ok) return null
+    if (!r.ok) { console.error('gemini: non-ok', r.status, (await r.text()).slice(0, 300)); return null }
     const j: any = await r.json()
     const parts = j?.candidates?.[0]?.content?.parts
     const txt = Array.isArray(parts) ? parts.map((p: any) => p?.text || '').join('') : ''
-    return txt.trim() ? txt.trim() : null
-  } catch { return null } finally { clearTimeout(timer) }
+    if (!txt.trim()) { console.error('gemini: empty text', JSON.stringify(j).slice(0, 300)); return null }
+    return txt.trim()
+  } catch (e) { console.error('gemini: fetch error', e); return null } finally { clearTimeout(timer) }
 }
 
 export default defineEventHandler(async (event) => {
