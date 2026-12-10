@@ -338,6 +338,19 @@ CREATE TABLE IF NOT EXISTS permit_imports (
   UNIQUE KEY uq_permit_ref (ref)
 );
 
+CREATE TABLE IF NOT EXISTS employee_mail_intake (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  source_key CHAR(64) NOT NULL,
+  category VARCHAR(24) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  file_no VARCHAR(20) NULL,
+  received_utc DATETIME NULL,
+  attachment MEDIUMBLOB NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_employee_mail_source (source_key),
+  KEY ix_employee_mail_file (file_no, category, received_utc, id)
+);
+
 CREATE TABLE IF NOT EXISTS office_gmail_oauth_state (
   state_hash CHAR(43) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   session_hash CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

@@ -13,7 +13,7 @@ function fmt(s: string) { const d = new Date(String(s).replace(' ', 'T')); retur
 async function go(n: any) {
   if (!n.read_at) { await $fetch('/api/notices/read', { method: 'POST', body: { id: n.id } }); await refresh() }
   open.value = false
-  if (n.link) await navigateTo(localePath(n.link))
+  if (n.link) { const url = new URL(n.link, 'https://internal.invalid'); if (url.origin === 'https://internal.invalid') await navigateTo(localePath({ path: url.pathname, query: Object.fromEntries(url.searchParams) })) }
 }
 async function readAll() { await $fetch('/api/notices/read', { method: 'POST', body: {} }); await refresh() }
 </script>

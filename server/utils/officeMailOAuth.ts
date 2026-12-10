@@ -1,6 +1,7 @@
-import { createCipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
-export const officeMailAccount = 'office@japalace.com'
+export const officeMailAccount = 'spam7959@gmail.com'
+export const officeMailLabel = 'JAP-Office-Forwarded'
 export const officeMailScope = 'https://www.googleapis.com/auth/gmail.readonly'
 export const officeMailOrigin = 'https://jap-office-production.up.railway.app'
 export const officeMailRedirect = `${officeMailOrigin}/api/office-mail/oauth/callback`
@@ -21,4 +22,13 @@ export function sealOfficeMailToken(value: string, key: Buffer, id: string) {
   cipher.setAAD(Buffer.from(`jap-gmail-v1|${officeMailAccount}|${id}`))
   const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()])
   return `v1.${iv.toString('base64url')}.${cipher.getAuthTag().toString('base64url')}.${ciphertext.toString('base64url')}`
+}
+
+export function openOfficeMailToken(data: string, key: Buffer, id: string) {
+  const [version, iv, tag, encrypted, extra] = data.split('.')
+  if (version !== 'v1' || !iv || !tag || !encrypted || extra) throw new Error('Invalid Gmail grant')
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'))
+  decipher.setAAD(Buffer.from(`jap-gmail-v1|${officeMailAccount}|${id}`))
+  decipher.setAuthTag(Buffer.from(tag, 'base64url'))
+  return Buffer.concat([decipher.update(Buffer.from(encrypted, 'base64url')), decipher.final()]).toString('utf8')
 }

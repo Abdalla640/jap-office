@@ -1,6 +1,6 @@
 import { recsFor } from '../../utils/leave'
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  const user = await requireUser(event)
   const [rows] = await db().execute('SELECT * FROM employees WHERE file_no=?', [getRouterParam(event, 'fileNo') ?? '']) as any
   if (!rows[0]) throw createError({ statusCode: 404 })
   const [docs] = await db().query('SELECT kind, MAX(mime) mime, MAX(created_at) created_at, MAX(page_no) pages FROM employee_documents WHERE file_no=? AND deleted_at IS NULL GROUP BY kind', [getRouterParam(event, 'fileNo') ?? '']) as any
@@ -12,5 +12,6 @@ export default defineEventHandler(async (event) => {
   const [pay] = await db().query('SELECT DISTINCT s.month, r.amount, r.remark, s.channel FROM payroll_rows r JOIN payroll_sources s ON s.source_key=r.source_key WHERE r.employee_id=? ORDER BY s.month DESC LIMIT 60', [fn0]) as any
   const [eml] = await db().query('SELECT at, to_addr, subject, status FROM employee_emails WHERE file_no=? ORDER BY at DESC LIMIT 100', [fn0]) as any
   const [sal] = await db().query('SELECT prev_basic_salary, prev_total_salary, basic_salary, total_salary, effective_from, reason, approved_by, created_at FROM salary_history WHERE file_no=? ORDER BY effective_from DESC, id DESC LIMIT 100', [fn0]) as any
-  return { ...rows[0], documents: docs, bank: bank[0] || null, insurance: ins[0] || null, leaves, letters: lts, payroll: pay, emails: eml, salary_history: sal }
+  const [medicalMail] = user.role === 'office' ? await db().execute("SELECT id,DATE_FORMAT(received_utc + INTERVAL 4 HOUR,'%Y-%m-%d %H:%i') received_dubai FROM employee_mail_intake WHERE file_no=? AND category='medical' AND status='filed' ORDER BY received_utc DESC,id DESC", [fn0]) : [[]]
+  return { ...rows[0], medical_mail: medicalMail, documents: docs, bank: bank[0] || null, insurance: ins[0] || null, leaves, letters: lts, payroll: pay, emails: eml, salary_history: sal }
 })

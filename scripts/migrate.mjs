@@ -210,7 +210,38 @@ await step('permit_imports', async () => (await c.query('SELECT 1 FROM informati
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_permit_ref (ref)
 )`)
-await step('office_gmail_oauth_state', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'office_gmail_oauth_state']))[0].length > 0, `CREATE TABLE office_gmail_oauth_state (
+// One-time approved mappings may be supplied by the office host; do not put HR identifiers in source or logs.
+if (env.JAP_EXISTING_PERMITS_JSON) {
+  const entries = JSON.parse(env.JAP_EXISTING_PERMITS_JSON)
+  if (!Array.isArray(entries) || entries.length > 100 || !entries.every(row => Array.isArray(row) && row.length === 3 && /^\d{10,30}$/.test(row[0]) && /^\d{1,20}$/.test(row[1]) && /^[A-Z0-9]{5,16}$/.test(row[2]))) throw new Error('Invalid existing permit mapping')
+  const keys = new Set(entries.map(row => row[0]))
+  if (keys.size !== entries.length) throw new Error('Duplicate existing permit mapping')
+  await c.beginTransaction()
+  try {
+    for (const [app, fn, pp] of entries) {
+      const [[employee]] = await c.execute('SELECT file_no FROM employees WHERE file_no=? AND UPPER(TRIM(passport_no))=? FOR UPDATE', [fn, pp])
+      if (!employee) throw new Error('Existing permit mapping does not match exactly one employee file')
+      const [[old]] = await c.execute('SELECT status,file_no FROM permit_imports WHERE ref=? FOR UPDATE', ['app-' + app])
+      if (old?.status === 'created' && old.file_no !== fn) throw new Error('Existing permit mapping conflicts with a filed application')
+      await c.execute("INSERT INTO permit_imports (ref,permit_no,status,file_no) VALUES (?,?,'created',?) ON DUPLICATE KEY UPDATE status='created',file_no=VALUES(file_no)", ['app-' + app, app, fn])
+    }
+    await c.commit()
+  } catch (error) { await c.rollback(); throw error }
+  console.log('Existing permit mappings validated:', entries.length)
+}
+await step('employee_mail_intake', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'employee_mail_intake']))[0].length > 0, `CREATE TABLE IF NOT EXISTS employee_mail_intake (
+id INT AUTO_INCREMENT PRIMARY KEY,
+  source_key CHAR(64) NOT NULL,
+  category VARCHAR(24) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  file_no VARCHAR(20) NULL,
+  received_utc DATETIME NULL,
+  attachment MEDIUMBLOB NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_employee_mail_source (source_key),
+  KEY ix_employee_mail_file (file_no, category, received_utc, id)
+)`)
+await c.query(`CREATE TABLE IF NOT EXISTS office_gmail_oauth_state (
   state_hash CHAR(43) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   session_hash CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   user_id INT NOT NULL,
@@ -218,7 +249,7 @@ await step('office_gmail_oauth_state', async () => (await c.query('SELECT 1 FROM
   KEY ix_office_oauth_expiry (expires_at),
   KEY ix_office_oauth_session (session_hash)
 )`)
-await step('office_gmail_grant', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'office_gmail_grant']))[0].length > 0, `CREATE TABLE office_gmail_grant (
+await c.query(`CREATE TABLE IF NOT EXISTS office_gmail_grant (
   id TINYINT UNSIGNED PRIMARY KEY,
   encrypted_refresh_token TEXT NOT NULL,
   authorized_by INT NOT NULL,

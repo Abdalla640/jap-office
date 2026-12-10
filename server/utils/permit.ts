@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const run = promisify(execFile)
 
-export type PermitData = { permit_no: string, issued: string, valid_until: string, uid: string, name_en: string, name_ar: string, nationality: string, passport_no: string, dob: string, profession: string }
+export type PermitData = { app_no: string, permit_no: string, issued: string, valid_until: string, uid: string, name_en: string, name_ar: string, nationality: string, passport_no: string, dob: string, profession: string }
 
 const clean = (s: string) => s.normalize('NFKC').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u3164\u1160]/g, '')
 const isoDate = (s: string, order: 'dmy' | 'ymd') => { const m = s.match(/(\d{1,4})[-/](\d{1,2})[-/](\d{1,4})/); if (!m) return ''; return order === 'dmy' ? `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}` : `${m[1]}-${m[2]!.padStart(2, '0')}-${m[3]!.padStart(2, '0')}` }
@@ -41,8 +41,9 @@ export function parsePermitText(raw: string): PermitData | null {
   const arRow = rest.replace(/:?\s*الاسم الكامل.*$/, '')
   const ar = (arRow.match(/[\u0600-\u06FF][\u0600-\u06FF\s]*/g) || []).join(' ').replace(/\s+/g, ' ').trim()
   if (!name_en || !ar) return null
+  const app = (clean(raw).match(/\b(\d{12,})\/1\b/) || [])[1] || ''
   return {
-    permit_no: permit.m[1]!, issued: issued ? isoDate(issued.m[1]!, 'dmy') : '', valid_until: valid ? isoDate(valid.m[1]!, 'dmy') : '', uid: uid?.m[1] || '',
+    app_no: app, permit_no: permit.m[1]!, issued: issued ? isoDate(issued.m[1]!, 'dmy') : '', valid_until: valid ? isoDate(valid.m[1]!, 'dmy') : '', uid: uid?.m[1] || '',
     name_en, name_ar: ar, nationality: titleCase(nat.m[1]!.trim()), passport_no: pp.m[1]!.toUpperCase(), dob: isoDate(dob.m[1]!, 'dmy'), profession: (job?.m[1] || '').trim().toUpperCase()
   }
 }
@@ -145,6 +146,7 @@ export async function importPermitPdf(pdf: Buffer, ref: string, opts: { userId?:
         if (buf && buf.length < 2_000_000) await conn.execute("INSERT INTO employee_documents (file_no,kind,page_no,storage,b2_key,mime,data,uploaded_by) VALUES (?,?,1,'db',NULL,'image/jpeg',?,?)", [fileNo, kind, buf, opts.userId ?? null])
       }
       await conn.execute("INSERT INTO permit_imports (ref,permit_no,status,file_no) VALUES (?,?,'created',?)", [ref, d.permit_no, fileNo])
+      if (d.app_no) await conn.execute("INSERT INTO permit_imports (ref,permit_no,status,file_no) VALUES (?,?,'created',?) ON DUPLICATE KEY UPDATE status='created', file_no=VALUES(file_no)", [`app-${d.app_no}`, d.permit_no, fileNo])
       await notice(conn, { kind: 'permit_created', title_ar: `تم إنشاء ملف موظف جديد ${fileNo}`, title_en: `New employee file ${fileNo} created`,
         body_ar: `${d.name_ar}. أُنشئ تلقائيًا من تصريح الدخول ${d.permit_no} (صالح حتى ${d.valid_until}، الرقم الموحد ${d.uid}). حُفظت ورقة التصريح في المستندات${photo ? ' والصورة الشخصية مقصوصة من التصريح' : ' ولم تُوجد صورة في التصريح'}. المطلوب من المكتب: الراتب وتاريخ التعيين والهواتف ورقم الهوية.`,
         body_en: `${d.name_en}. Created automatically from entry permit ${d.permit_no} (valid until ${d.valid_until}, UID ${d.uid}). The permit page was saved to the documents${photo ? ' and the photo was cropped from the permit' : ' and no photo was found in the permit'}. Needed from the office: salary, join date, phones and Emirates ID.`, link: `/employees/${fileNo}`, file_no: fileNo })

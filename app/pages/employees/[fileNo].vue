@@ -146,6 +146,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
         <div v-if="pvKind" class="pv-body"><img v-if="docMime[pvKind] !== 'application/pdf'" :src="pvUrl" data-testid="pv-img" alt=""><iframe v-else :src="pvUrl" data-testid="pv-pdf" style="width:100%;height:100%;border:0" /></div>
         <div v-else class="sub pv-empty" data-testid="pv-empty">{{ t('emp.pickDoc') }}</div></div>
     </div>
+    <MedicalMail :items="data.medical_mail || []" :file-no="String(route.params.fileNo)" />
     <details class="card d4sec" open data-testid="work-card"><summary><b>{{ t('emp.workCard') }}</b><span class="d4arr">▾</span></summary>
       <div ref="wcw" class="wcard-wrap" :style="{ height: (540 * wcScale) + 'px' }"><div class="wcard" data-testid="wcard" :style="{ transform: 'scale(' + wcScale + ')' }">
         <img class="wcard-wm" src="/logo.png" alt="">
@@ -284,6 +285,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
         </div>
       </div>
       <div v-if="docMsg" class="err" data-testid="doc-err">{{ docMsg }}</div></div>
+    <MedicalMail :items="data.medical_mail || []" :file-no="String(route.params.fileNo)" />
     <div class="card" data-testid="reqs"><div class="row" style="justify-content:space-between;align-items:center"><b>{{ locale === 'ar' ? 'الطلبات' : 'Requests' }}</b><NuxtLink v-if="me?.role === 'office' || me?.role === 'manager'" :to="`/${locale}/requests/new?emp=${route.params.fileNo}`" class="btn s" data-testid="new-req">{{ locale === 'ar' ? 'طلب جديد' : 'New request' }}</NuxtLink></div>
       <table v-if="(reqs?.rows || []).length" style="margin-top:8px"><tbody><tr v-for="r in (reqs?.rows || [])" :key="r.id" data-testid="req-row"><td><NuxtLink :to="`/${locale}/requests/${r.id}`" data-testid="req-open">{{ r.ref_no || ('#' + r.id) }}</NuxtLink></td><td>{{ r.employee_name }}</td><td>{{ typeLabel(r.type, locale) }}</td><td>{{ r.approval ? aprLabel(r.approval) : t('letters.st_' + r.status) }}</td><td dir="ltr">{{ r.created_at ? fmtD(String(r.created_at).slice(0, 10)) : '' }}</td></tr></tbody></table>
       <div v-else class="sub" data-testid="req-none" style="margin-top:8px">{{ locale === 'ar' ? 'لا توجد طلبات' : 'No requests yet' }}</div></div>

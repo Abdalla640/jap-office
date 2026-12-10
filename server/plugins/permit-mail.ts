@@ -1,11 +1,11 @@
-// Every 15 minutes: read the office mailbox (read-only) for approved entry permits. Production only, and only when the mailbox is connected.
+// Read the office inbox only while the exact Gmail read-only connection is configured.
 export default defineNitroPlugin(() => {
-  if (process.env.JAP_DEV) return
+  if (process.env.JAP_DEV || !mailConfigured()) return
   let busy = false
   const tick = async () => {
-    if (busy || !mailConfigured()) return
+    if (busy) return
     busy = true
-    try { await pollPermitMail() } catch (e) { console.error('permit mail poll failed:', (e as Error).message) } finally { busy = false }
+    try { await pollPermitMail() } catch { console.error('Office email intake did not finish; check the read-only Gmail configuration and service status.') } finally { busy = false }
   }
   setInterval(tick, 15 * 60 * 1000)
   setTimeout(tick, 60 * 1000)
