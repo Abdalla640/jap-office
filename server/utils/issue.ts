@@ -11,7 +11,7 @@ export async function issueLetter(conn: mysql.PoolConnection, u: { id: number },
     if (passportBlocked({ passport_expiry: l.passport_expiry }, l.type, det.passportNo)) { throw createError({ statusCode: 422, statusMessage: 'passport_expired' }) }
     if (!det.font) { const [[sd]] = await conn.query('SELECT font_size, font_family FROM type_styles WHERE type=?', [l.type]) as any; if (sd) { det.font = { size: Number(sd.font_size), family: sd.font_family }; await conn.execute('UPDATE letters SET detail=? WHERE id=?', [JSON.stringify(det), id]) } }
     const yr = Number(dubaiToday().slice(0, 4))
-    const series: 'OUT' | 'IN' = (isForm(l.type) || isPaperIn(l.type) || l.type === 'eos') ? 'IN' : 'OUT'
+    const series: 'OUT' | 'IN' = ((l.type !== 'covid' && isPaperIn(l.type)) || isForm(l.type) || l.type === 'eos') ? 'IN' : 'OUT'
     const { serial, ref } = await nextRef(conn, yr, series)
     await conn.execute('UPDATE letters SET ref_no=?, serial=?, series=?, year=?, status="issued", issued_at=NOW() WHERE id=?', [ref, serial, series, yr, id])
     await audit(conn, u.id, 'letter_issue', 'letter', ref, `${l.type} ${l.employee_file_no || ''}${l.edited_manually ? ' (edited)' : ''}${via ? ' [' + via + ']' : ''}`)
