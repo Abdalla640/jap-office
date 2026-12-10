@@ -22,7 +22,7 @@ useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')d
 const dark = ref(false)
 onMounted(() => { dark.value = localStorage.getItem('jap-dark') === '1' })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }
-const items = [['', 'dashboard', 'dashboard-rounded'], ['/employees', 'employees', 'group-rounded'], ['/letters', 'letters', 'description-rounded'], ['/requests', 'requests', 'assignment-rounded'], ['/eos', 'eos', 'calculate-rounded'], ['/payroll', 'payroll', 'payments-rounded'], ['/papers', 'papers', 'topic-rounded'], ['/insurance', 'insurance', 'health-and-safety-rounded'], ['/reports', 'reports', 'monitoring-rounded'], ['/settings', 'settings', 'settings-rounded'], ['/assistant', 'assistant', 'smart-toy-rounded']]
+const items = [['', 'dashboard', 'dashboard-rounded'], ['/employees', 'employees', 'group-rounded'], ['/letters', 'letters', 'description-rounded'], ['/requests', 'requests', 'assignment-rounded'], ['/eos', 'eos', 'calculate-rounded'], ['/payroll', 'payroll', 'payments-rounded'], ['/insurance', 'insurance', 'health-and-safety-rounded'], ['/reports', 'reports', 'monitoring-rounded'], ['/settings', 'settings', 'settings-rounded'], ['/assistant', 'assistant', 'smart-toy-rounded']]
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
 const open = ref(false)
 watch(() => route.fullPath, () => { open.value = false; nextTick(() => setTimeout(() => fitCells(document), 350)) })
