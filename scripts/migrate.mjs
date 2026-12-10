@@ -210,6 +210,20 @@ await step('permit_imports', async () => (await c.query('SELECT 1 FROM informati
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_permit_ref (ref)
 )`)
+await step('office_gmail_oauth_state', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'office_gmail_oauth_state']))[0].length > 0, `CREATE TABLE office_gmail_oauth_state (
+  state_hash CHAR(43) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+  session_hash CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id INT NOT NULL,
+  expires_at DATETIME NOT NULL,
+  KEY ix_office_oauth_expiry (expires_at),
+  KEY ix_office_oauth_session (session_hash)
+)`)
+await step('office_gmail_grant', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'office_gmail_grant']))[0].length > 0, `CREATE TABLE office_gmail_grant (
+  id TINYINT UNSIGNED PRIMARY KEY,
+  encrypted_refresh_token TEXT NOT NULL,
+  authorized_by INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+)`)
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}
