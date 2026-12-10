@@ -14,6 +14,10 @@ export const InsuranceMember = z.object({
   notes: z.string().trim().max(400).nullish().transform(v => v || '')
 })
 export default defineEventHandler(async (event) => {
+  await requireUser(event, 'office')
+  // Adding insurance members is disabled (his Dec 10 decision: no "add member" — edit/delete of existing members stay).
+  throw createError({ statusCode: 403, statusMessage: 'insurance_add_disabled' })
+  /* eslint-disable no-unreachable */
   const u = await requireUser(event, 'office')
   const fileNo = getRouterParam(event, 'fileNo') ?? ''
   const [[emp]] = await db().execute('SELECT file_no FROM employees WHERE file_no=?', [fileNo]) as any
