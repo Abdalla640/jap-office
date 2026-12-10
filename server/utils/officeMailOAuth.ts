@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
 export const officeMailAccount = 'spam7959@gmail.com'
 export const officeMailLabel = 'JAP-Office-Forwarded'
@@ -31,4 +31,17 @@ export function openOfficeMailToken(data: string, key: Buffer, id: string) {
   decipher.setAAD(Buffer.from(`jap-gmail-v1|${officeMailAccount}|${id}`))
   decipher.setAuthTag(Buffer.from(tag, 'base64url'))
   return Buffer.concat([decipher.update(Buffer.from(encrypted, 'base64url')), decipher.final()]).toString('utf8')
+}
+
+// The start page uses no-referrer. Some browsers then send Origin: null on its form POST.
+// Bind that form to the signed-in JAP session rather than accepting a POST on cookie attributes alone.
+export function officeMailStartProof(key: Buffer, sessionId: string, now = Date.now()) {
+  const expires = String(now + 600_000)
+  const signature = createHmac('sha256', key).update(`jap-oauth-start-v1|${sessionId}|${expires}`).digest('base64url')
+  return `${expires}.${signature}`
+}
+export function officeMailStartProofValid(value: unknown, key: Buffer, sessionId: string, now = Date.now()) {
+  if (!sessionId || typeof value !== 'string' || !/^\d{13}\.[A-Za-z0-9_-]{43}$/.test(value)) return false
+  const expires = Number(value.split('.')[0])
+  return expires >= now && expires <= now + 600_000 && sameOAuthValue(value, officeMailStartProof(key, sessionId, expires - 600_000))
 }
