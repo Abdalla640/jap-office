@@ -8,12 +8,14 @@ export default defineEventHandler(async (event) => {
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
-    const [r] = await conn.execute('UPDATE employee_documents SET deleted_at=NULL, deleted_by=NULL WHERE file_no=? AND kind=? AND deleted_at = (SELECT mx FROM (SELECT MAX(deleted_at) mx FROM employee_documents WHERE file_no=? AND kind=? AND deleted_at IS NOT NULL) t)', [fileNo, kind, fileNo, kind]) as any
-    if (!r.affectedRows) { await conn.rollback(); throw createError({ statusCode: 404, statusMessage: 'not_found' }) }
-    await conn.execute('UPDATE employee_documents SET deleted_at=NOW(), deleted_by=? WHERE file_no=? AND kind=? AND deleted_at IS NULL AND id NOT IN (SELECT id2 FROM (SELECT MAX(id) id2 FROM employee_documents WHERE file_no=? AND kind=? AND deleted_at IS NULL) t2)',
-      [u.id, fileNo, kind, fileNo, kind])
+    // Pick the most recently archived version first; 404 before touching anything if none.
+    const [[arch]] = await conn.execute('SELECT id FROM employee_documents WHERE file_no=? AND kind=? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC LIMIT 1 FOR UPDATE', [fileNo, kind]) as any
+    if (!arch) { await conn.rollback(); throw createError({ statusCode: 404, statusMessage: 'not_found' }) }
+    // Archive the current live version first, then restore — the strict uq_live_doc key never sees two live rows.
+    await conn.execute('UPDATE employee_documents SET deleted_at=NOW(), deleted_by=? WHERE file_no=? AND kind=? AND deleted_at IS NULL', [u.id, fileNo, kind])
+    await conn.execute('UPDATE employee_documents SET deleted_at=NULL, deleted_by=NULL WHERE id=?', [arch.id])
     await audit(conn, u.id, 'document_restore', 'employee', fileNo, kind)
     await conn.commit()
-    return { ok: true, restored: r.affectedRows }
+    return { ok: true, restored: 1 }
   } catch (e) { try { await conn.rollback() } catch {} throw e } finally { conn.release() }
 })

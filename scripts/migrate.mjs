@@ -49,6 +49,12 @@ await step('employee_documents_uq_deleted', async () => {
   const [r] = await c.query(`SELECT COUNT(*) n FROM information_schema.statistics WHERE table_schema=? AND table_name='employee_documents' AND index_name='uq_file_kind_page' AND column_name='deleted_at'`, [db])
   return Number(r[0]?.n) > 0
 }, `ALTER TABLE employee_documents DROP INDEX uq_file_kind_page, ADD UNIQUE KEY uq_file_kind_page (file_no, kind, page_no, deleted_at)`)
+await step('employee_documents_live_uq', async () => hasCol('employee_documents','live_uq'), `ALTER TABLE employee_documents ADD COLUMN live_uq VARCHAR(64) GENERATED ALWAYS AS (IF(deleted_at IS NULL, CONCAT(file_no,'|',kind,'|',page_no), NULL)) VIRTUAL, ALGORITHM=INSTANT`)
+await step('employee_documents_uq_live_doc', async () => hasIdx('employee_documents','uq_live_doc'), `ALTER TABLE employee_documents ADD UNIQUE KEY uq_live_doc (live_uq), ALGORITHM=INPLACE, LOCK=NONE`)
+await step('employee_documents_fkp_nonunique', async () => {
+  const [r] = await c.query(`SELECT COUNT(*) n FROM information_schema.statistics WHERE table_schema=? AND table_name='employee_documents' AND index_name='uq_file_kind_page' AND non_unique=1`, [db])
+  return Number(r[0]?.n) > 0
+}, `ALTER TABLE employee_documents DROP INDEX uq_file_kind_page, ADD KEY uq_file_kind_page (file_no, kind, page_no, deleted_at)`)
 await step('employees_notes', async () => hasCol('employees','notes'), `ALTER TABLE employees ADD COLUMN notes TEXT NULL`)
 await step('employees_passport_issue', async () => hasCol('employees','passport_issue'), `ALTER TABLE employees ADD COLUMN passport_issue VARCHAR(20) NULL`)
 await step('employees_visa_from', async () => hasCol('employees','visa_from'), `ALTER TABLE employees ADD COLUMN visa_from VARCHAR(20) NULL`)
