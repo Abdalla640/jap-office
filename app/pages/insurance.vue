@@ -9,6 +9,7 @@ const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_
 const { data: me } = useNuxtData('me')
 // User-editable table columns (show/hide, reorder, resize; persisted per user)
 const colDefs = computed(() => [
+  { key: 'serial', label: t('emp.serial') },
   { key: 'file', label: t('emp.file') }, { key: 'emp', label: t('emp.emp') },
   { key: 'card', label: t('rep.insCard') }, { key: 'members', label: t('rep.insMembers') }])
 const tp = useTablePrefs('insurance', colDefs.value)
@@ -21,7 +22,7 @@ const cellText = (k: string, r: any): string => {
   if (k === 'card') return r.card_at ? '✓' : t('rep.noCard')
   return String((r.members || []).length)
 }
-function printIns() { printTable({ title: t('nav.insurance'), headers: tp.visibleCols.value.map(colLabel), rows: (data.value || []).map((r: any) => tp.visibleCols.value.map(k => cellText(k, r))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
+function printIns() { printTable({ title: t('nav.insurance'), headers: tp.visibleCols.value.map(colLabel), rows: (data.value || []).map((r: any, ri: number) => tp.visibleCols.value.map(k => k === 'serial' ? String(ri + 1) : cellText(k, r))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
 let rz: { key: string; x: number; w: number } | null = null
 function rzStart(e: MouseEvent, k: string) { const th = (e.target as HTMLElement).closest('th'); if (!th) return; rz = { key: k, x: e.clientX, w: th.getBoundingClientRect().width }; e.preventDefault(); e.stopPropagation() }
 onMounted(() => {
@@ -30,15 +31,16 @@ onMounted(() => {
   window.addEventListener('mouseup', () => { rz = null })
 })
 const editFor = ref(''); const editId = ref(0); const insMsg = ref('')
+// In-page card preview (his Dec 10 decision: full-size lightbox inside the page, never a new tab; PDFs render in the modal too).
+const pv = ref(''); const pvPdf = ref(false)
+function previewCard(r: any) { pv.value = `/api/employees/${r.file_no}/documents/insurance`; pvPdf.value = r.card_mime === 'application/pdf' }
 const mf = reactive<Record<string, any>>({ name: '', relation: '', category: '', band: '', gender: '', dob: null, nationality: '', passport: '', eid: '', job: '', notes: '' })
 const mfReset = () => Object.assign(mf, { name: '', relation: '', category: '', band: '', gender: '', dob: null, nationality: '', passport: '', eid: '', job: '', notes: '' })
-function startAdd(f: string) { editFor.value = f; editId.value = 0; mfReset(); insMsg.value = '' }
 function startEdit(m: any) { editFor.value = m.file_no; editId.value = m.id; Object.assign(mf, { name: m.name, relation: m.relation, category: m.category, band: m.band, gender: m.gender || '', dob: m.dob ? String(m.dob).slice(0, 10) : null, nationality: m.nationality, passport: m.passport, eid: m.eid, job: m.job, notes: m.notes }); insMsg.value = '' }
 async function saveMember() {
   insMsg.value = ''
   try {
-    if (editId.value) await $fetch(`/api/employees/${editFor.value}/insurance/${editId.value}`, { method: 'PUT', body: { ...mf } })
-    else await $fetch(`/api/employees/${editFor.value}/insurance`, { method: 'POST', body: { ...mf } })
+    await $fetch(`/api/employees/${editFor.value}/insurance/${editId.value}`, { method: 'PUT', body: { ...mf } })
     editFor.value = ''; await refresh()
   } catch { insMsg.value = t('form.error') }
 }
@@ -53,14 +55,15 @@ async function delMember(m: any) {
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printIns"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><input v-model="q" class="search" data-testid="ins-search" :placeholder="t('emp.search')" style="margin-bottom:0" @input="search"></div>
     <div class="card"><div class="tw"><table class="emp" :class="{ upref: tp.hasCustom.value }">
       <tr><th v-for="k in tp.visibleCols.value" :key="k" :style="tp.widthOf(k) ? { width: tp.widthOf(k) + 'px' } : {}">{{ colLabel(k) }}<span class="colrz" @mousedown="rzStart($event, k)" @click.stop /></th></tr>
-      <template v-for="r in data" :key="r.file_no">
+      <template v-for="(r, ri) in data" :key="r.file_no">
       <tr class="c" data-testid="ins-row" @click="navigateTo(localePath('/employees/' + r.file_no))">
-        <td v-for="k in tp.visibleCols.value" :key="k" :data-label="colLabel(k)" :dir="k === 'file' ? 'ltr' : undefined"><template v-if="k === 'file'">{{ r.file_no }}<span v-if="/^T/i.test(r.file_no || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></template>
+        <td v-for="k in tp.visibleCols.value" :key="k" :data-label="colLabel(k)" :dir="k === 'file' || k === 'serial' ? 'ltr' : undefined"><template v-if="k === 'serial'"><span data-testid="ins-serial">{{ ri + 1 }}</span></template>
+        <template v-else-if="k === 'file'">{{ r.file_no }}<span v-if="/^T/i.test(r.file_no || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></template>
         <template v-else-if="k === 'emp'">{{ nm(r) }}</template>
-        <template v-else-if="k === 'card'"><a v-if="r.card_at" :href="`/api/employees/${r.file_no}/documents/insurance`" target="_blank"><img v-if="r.card_mime !== 'application/pdf'" :src="`/api/employees/${r.file_no}/documents/insurance`" data-testid="ins-card" style="max-width:120px;max-height:80px;border-radius:6px;border:1px solid var(--border);cursor:zoom-in" alt=""><span v-else data-testid="ins-pdf" style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--muted);font-size:12px"><UIcon name="i-lucide-file-text" />PDF</span></a><span v-else class="sub" data-testid="ins-none">{{ t('rep.noCard') }}</span></template>
-        <template v-else><button v-if="me?.role === 'office'" class="btn o s" data-testid="ins-add" @click.stop="startAdd(r.file_no)">{{ t('rep.insAdd') }}</button></template></td></tr>
+        <template v-else-if="k === 'card'"><button v-if="r.card_at" class="btn o s" style="padding:3px" data-testid="ins-card-view" @click.stop="previewCard(r)"><img v-if="r.card_mime !== 'application/pdf'" :src="`/api/employees/${r.file_no}/documents/insurance`" data-testid="ins-card" style="max-width:120px;max-height:80px;border-radius:6px;display:block;cursor:zoom-in" alt=""><span v-else data-testid="ins-pdf" style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;font-size:12px"><UIcon name="i-lucide-file-text" />PDF</span></button><span v-else class="sub" data-testid="ins-none">{{ t('rep.noCard') }}</span></template>
+        <template v-else></template></td></tr>
       <tr v-for="m in r.members" :key="'m' + m.id" data-testid="ins-member">
-        <td v-for="k in tp.visibleCols.value" :key="k" :data-label="colLabel(k)" :dir="k === 'card' ? 'ltr' : undefined" :class="{ sub: k === 'card' }"><template v-if="k === 'file'"></template><template v-else-if="k === 'emp'">{{ m.name }} <span class="sub">{{ m.relation }}</span></template><template v-else-if="k === 'card'">{{ [m.category, m.band].filter(Boolean).join(' · ') || '—' }}</template>
+        <td v-for="k in tp.visibleCols.value" :key="k" :data-label="colLabel(k)" :dir="k === 'card' ? 'ltr' : undefined" :class="{ sub: k === 'card' }"><template v-if="k === 'file' || k === 'serial'"></template><template v-else-if="k === 'emp'">{{ m.name }} <span class="sub">{{ m.relation }}</span></template><template v-else-if="k === 'card'">{{ [m.category, m.band].filter(Boolean).join(' · ') || '—' }}</template>
         <template v-else><template v-if="me?.role === 'office'"><button class="btn o s" data-testid="ins-edit" @click="startEdit(m)">{{ t('form.editbtn') }}</button> <button class="btn o s" data-testid="ins-del" @click="delMember(m)">{{ t('rep.insDel') }}</button></template></template></td></tr>
       <tr v-if="editFor === r.file_no" data-testid="ins-form"><td :colspan="Math.max(1, tp.visibleCols.value.length)">
         <label>{{ t('insm.name') }}</label><input v-model="mf.name" data-testid="ins-f-name">
@@ -80,5 +83,12 @@ async function delMember(m: any) {
       </template>
       <tr v-if="!data?.length"><td colspan="4">{{ t('emp.none') }}</td></tr>
     </table></div></div>
+    <div v-if="pv" class="mask" data-testid="ins-pv-mask" @click.self="pv = ''">
+      <div class="modal" style="width:auto;max-width:94vw;max-height:94vh;padding:12px">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>{{ t('rep.insCard') }}</b><button class="btn o s" data-testid="ins-pv-close" @click="pv = ''">✕</button></div>
+        <img v-if="!pvPdf" :src="pv" data-testid="ins-pv-img" style="max-width:88vw;max-height:80vh;min-width:min(560px,84vw);border-radius:8px;display:block" alt="">
+        <iframe v-else :src="pv" data-testid="ins-pv-pdf" style="width:82vw;height:80vh;border:0;border-radius:8px;background:#fff" />
+      </div>
+    </div>
   </div>
 </template>

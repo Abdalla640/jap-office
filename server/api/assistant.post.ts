@@ -18,6 +18,22 @@ const cfg = () => ({
 const ar = (d: any) => (d ? new Date(d).toLocaleDateString('en-GB') : '')
 const days = (d: any) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000)
 
+// Real server date/time in Asia/Dubai. The assistant never relies on model knowledge for dates.
+const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const MO = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+function dubaiNow() {
+  const now = new Date()
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(now)
+  const g = (t: string) => parts.find(p => p.type === t)?.value || ''
+  const wdEn = g('weekday')
+  const wd = WD[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(wdEn)] || wdEn
+  const h = Number(g('hour')) % 24
+  const ampm = h < 12 ? 'صباحًا' : 'مساءً'
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  const dateAr = `${wd} ${Number(g('day'))} ${MO[Number(g('month')) - 1]} ${g('year')}`
+  return { dateAr, timeAr: `${h12}:${g('minute')} ${ampm}`, line: `${dateAr}، الساعة ${h12}:${g('minute')} ${ampm} بتوقيت دبي` }
+}
+
 async function answerMessage(msg: string, db: any): Promise<string | null> {
   const m = msg || ''
   const wantsRes = /إقام|اقام|رخصة/.test(m)
@@ -42,6 +58,19 @@ async function answerMessage(msg: string, db: any): Promise<string | null> {
   if (wantsRes) return near('visa_expiry', 'إقامات')
   if (/جواز/.test(m)) return near('passport_expiry', 'جوازات')
   if (/هوية|إماراتية/.test(m)) return near('emirates_id_expiry', 'هويات إماراتية')
+  // Salary by employee name — real query, never invented.
+  if (/راتب|مرتب|salary/i.test(m)) {
+    const nm = m.replace(/راتب|مرتب|salary|كم|موظف|of/gi, '').replace(/^(من هو|مين|ابحث عن|بحث)\s*/, '').trim()
+    if (!nm || nm.length < 2) return 'اسأل بصيغة: «راتب <اسم الموظف>».'
+    const [rows] = await db.query(`SELECT name_ar,name_en,file_no,basic_salary,total_salary FROM employees WHERE name_ar LIKE ? OR name_en LIKE ? OR file_no = ? LIMIT 5`, [`%${nm}%`, `%${nm}%`, nm]) as any
+    if (!rows.length) return `لا يوجد موظف مطابق لـ«${nm}» في النظام.`
+    return rows.map((r: any) => `• ${r.name_ar || r.name_en} (ملف ${r.file_no}): الأساسي ${r.basic_salary ?? '—'}، الإجمالي ${r.total_salary ?? '—'}`).join('\n')
+  }
+  // Today's date / current time — answered from the server clock (Dubai), never from model knowledge.
+  if (/تاريخ|الساع[ةه]|الوقت|كم اليوم|اليوم كم|أي يوم|اي يوم|النهاردة|date today|time now/i.test(m)) {
+    const t = dubaiNow()
+    return `اليوم ${t.dateAr}، والساعة الآن ${t.timeAr} بتوقيت دبي.`
+  }
   const nm = m.replace(/^(من هو|مين|ابحث عن|بحث)\s*/,'').trim()
   if (nm.length >= 3) {
     const [rows] = await db.query(`SELECT name_ar,name_en,file_no,job_title,status FROM employees WHERE name_ar LIKE ? OR name_en LIKE ? OR file_no = ? LIMIT 5`, [`%${nm}%`, `%${nm}%`, nm]) as any
@@ -53,11 +82,19 @@ async function answerMessage(msg: string, db: any): Promise<string | null> {
 
 const HELP = 'أستطيع الإجابة فورًا عن: «مين إقامته بتنتهي قريب؟»، «جوازات تنتهي قريبًا»، «كم عدد الموظفين؟»، «من في إجازة؟»، والبحث باسم أي موظف — ويمكنك إرفاق صورة مستند لاستخراج بياناته.'
 
-// General questions only: sends the user's typed message (never database rows) to Gemini.
-async function aiAnswer(msg: string): Promise<string | null> {
+// General questions only: sends the user's typed message (never database rows) to Gemini,
+// with the real server date/time (Dubai) injected and the last few turns for correction context.
+async function aiAnswer(msg: string, history: { role: string, text: string }[] = []): Promise<string | null> {
   const key = process.env.NUXT_GEMINI_API_KEY || process.env.GEMINI_API_KEY || ''
   if (!key) { console.error('gemini: API key is empty') ; return null }
   if (!msg.trim()) return null
+  const t = dubaiNow()
+  const sys = 'أنت مساعد ذكاء اصطناعي عام (Gemini) داخل نظام مكتب قصر جبل علي. أجب عن أي سؤال يطرحه المستخدم — عامًا كان أو متعلقًا بالعمل — بلغة السؤال نفسها، بوضوح واختصار.\n'
+    + `التاريخ والوقت الحقيقيان الآن: ${t.line}. هذه هي الحقيقة الوحيدة للتاريخ والوقت — استخدمها دائمًا في أي إجابة عن التاريخ أو الوقت أو «اليوم» أو «أمس» أو «غدًا»، وتجاهل أي تاريخ تعرفه من تدريبك.\n`
+    + 'إذا قال المستخدم إن إجابتك السابقة خاطئة (مثل «لا غلط» أو «غلط» أو «بياناتك غلط»)، فاعتذر بجملة قصيرة واحدة ثم أعطِ المعلومة الصحيحة فورًا معتمدًا على الحقائق أعلاه وسياق المحادثة، ولا تكتفِ باعتذار عام ولا تطلب توضيحًا إن كان التصحيح ممكنًا.\n'
+    + 'ليس لديك أي وصول إلى قاعدة بيانات المكتب. أي سؤال عن موظف أو إقامة أو جواز أو راتب أو إجازة محفوظة في النظام: لا تخترع اسمًا أو رقمًا أو مبلغًا أبدًا، وإن لم تكن متأكدًا فقل صراحة إنك غير متأكد ووجّهه لصيغة مدعومة مثل «مين إقامته بتنتهي قريب؟» أو «كم عدد الموظفين؟» أو «راتب <اسم الموظف>» أو اسم الموظف للبحث عنه.'
+  const turns = history.slice(-8).filter(h => h && typeof h.text === 'string' && h.text.trim()).map(h => ({ role: h.role === 'model' ? 'model' : 'user', parts: [{ text: String(h.text).slice(0, 1000) }] }))
+  const contents = [...turns, { role: 'user', parts: [{ text: msg.slice(0, 2000) }] }]
   // One retry after a short pause, on the LIGHTER model: live logs (Dec 9) showed the canned menu
   // appears when gemini-3.5-flash 503s under high demand or crosses the timeout. The retry uses
   // gemini-3.5-flash-lite (confirmed working with his key) with a wider window, so a busy primary
@@ -74,8 +111,8 @@ async function aiAnswer(msg: string): Promise<string | null> {
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       signal: ctrl.signal,
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'أنت مساعد ذكاء اصطناعي عام (Gemini) داخل نظام مكتب قصر جبل علي. أجب عن أي سؤال يطرحه المستخدم — عامًا كان أو متعلقًا بالعمل — بلغة السؤال نفسها، بوضوح واختصار. ليس لديك وصول إلى قاعدة بيانات المكتب ولا تعرف بيانات أي موظف؛ لا تخترع أسماء أو أرقامًا أو تواريخ. إذا سأل تحديدًا عن بيانات موظفين محفوظة في النظام، وجّهه لصيغة مدعومة مثل «مين إقامته بتنتهي قريب؟» أو «كم عدد الموظفين؟» أو اسم الموظف للبحث عنه.' }] },
-        contents: [{ role: 'user', parts: [{ text: msg.slice(0, 2000) }] }],
+        systemInstruction: { parts: [{ text: sys }] },
+        contents,
         generationConfig: { temperature: 0.3, maxOutputTokens: 500 }
       })
     })
@@ -94,15 +131,17 @@ export default defineEventHandler(async (event) => {
   const db = await mysql.createConnection(cfg() as any)
   try {
     const fd = await readMultipartFormData(event).catch(() => null)
-    let msg = '', file: any = null
+    let msg = '', file: any = null, history: { role: string, text: string }[] = []
     if (fd) {
       for (const p of fd) {
         if (p.name === 'message') msg = p.data.toString('utf8')
+        if (p.name === 'history') { try { const h = JSON.parse(p.data.toString('utf8')); if (Array.isArray(h)) history = h.slice(-8) } catch {} }
         if (p.name === 'file' && p.data?.length) file = p
       }
     } else {
       const b = await readBody(event).catch(() => ({})) as any
       msg = b?.message || ''
+      if (Array.isArray(b?.history)) history = b.history.slice(-8)
     }
     let reply = ''
     if (file) {
@@ -123,9 +162,9 @@ export default defineEventHandler(async (event) => {
       } catch {
         reply = 'تعذّرت قراءة المستند، جرّب صورة أوضح.'
       }
-      if (msg.trim()) reply += '\n\n' + ((await answerMessage(msg, db)) ?? (await aiAnswer(msg)) ?? HELP)
+      if (msg.trim()) reply += '\n\n' + ((await answerMessage(msg, db)) ?? (await aiAnswer(msg, history)) ?? HELP)
     } else {
-      reply = (await answerMessage(msg, db)) ?? (await aiAnswer(msg)) ?? HELP
+      reply = (await answerMessage(msg, db)) ?? (await aiAnswer(msg, history)) ?? HELP
     }
     return { reply }
   } finally {

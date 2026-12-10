@@ -18,6 +18,9 @@ async function send() {
   try {
     const fd = new FormData()
     fd.append('message', msg)
+    // Recent turns so corrections like «لا غلط» have context (server caps at 8).
+    const hist = msgs.value.slice(0, -1).slice(-8).map(m => ({ role: m.role === 'bot' ? 'model' : 'user', text: m.text }))
+    if (hist.length) fd.append('history', JSON.stringify(hist))
     if (f) fd.append('file', f)
     const r = await $fetch<any>('/api/assistant', { method: 'POST', body: fd })
     msgs.value.push({ role: 'bot', text: r.reply })
