@@ -255,6 +255,8 @@ await c.query(`CREATE TABLE IF NOT EXISTS office_gmail_grant (
   authorized_by INT NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 )`)
+await step('employees_last_travel_date', async () => hasCol('employees', 'last_travel_date'), `ALTER TABLE employees ADD COLUMN last_travel_date DATE NULL, ALGORITHM=INSTANT`)
+await step('employees_last_return_date', async () => hasCol('employees', 'last_return_date'), `ALTER TABLE employees ADD COLUMN last_return_date DATE NULL, ALGORITHM=INSTANT`)
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}

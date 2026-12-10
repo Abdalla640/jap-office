@@ -142,6 +142,8 @@
     "passport_expiry": "انتهاء الجواز",
     "emirates_id_expiry": "انتهاء الهوية",
     "visa_expiry": "انتهاء الإقامة",
+    "last_travel_date": "آخر سفر",
+    "last_return_date": "آخر رجوع",
     "date_of_birth": "تاريخ الميلاد",
     "join_date": "تاريخ التعيين",
     "work_place_ar": "مكان العمل (عربي)",

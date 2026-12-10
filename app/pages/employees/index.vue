@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nearestAlertExpiry as near } from '../../../shared/expiryAlerts'
 const { t, locale } = useI18n(); const localePath = useLocalePath()
 const route = useRoute()
 const q = ref(''); const qd = ref(''); const status = ref(String(route.query.status || '')); const exp = ref(String(route.query.exp || '')); const page = ref(1)
@@ -11,7 +12,6 @@ watch(per, v => { if (process.client) localStorage.setItem('jap.perPage', String
 const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_en)
 const ph = (r: any) => '/api/employees/' + encodeURIComponent(r.file_no) + '/documents/photo'
 const fmt = (d: string | null) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—')
-const near = (r: any) => [r.passport_expiry, r.emirates_id_expiry, r.visa_expiry].filter(Boolean).sort()[0] || null
 const days = (d: string) => Math.round((new Date(d).getTime() - Date.now()) / 86400000)
 const cls = (d: string | null) => (!d ? 't-gray' : days(d) < 0 ? 't-bad' : days(d) <= 60 ? 't-warn' : 't-ok')
 const stCls = (s: string) => (s === 'active' ? 't-ok' : s === 'leave' ? 't-warn' : 't-gray')

@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS employees (
   visa_from VARCHAR(20) NULL,
   phone_dubai VARCHAR(40) NULL,
   phone_home VARCHAR(40) NULL,
+  last_travel_date DATE NULL,
+  last_return_date DATE NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS login_attempts (

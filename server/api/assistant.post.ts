@@ -57,7 +57,7 @@ async function answerMessage(msg: string, db: any): Promise<string | null> {
   }
   if (wantsRes) return near('visa_expiry', 'إقامات')
   if (/جواز/.test(m)) return near('passport_expiry', 'جوازات')
-  if (/هوية|إماراتية/.test(m)) return near('emirates_id_expiry', 'هويات إماراتية')
+  if (/هوية|إماراتية|emirates\s+id/i.test(m)) return 'انتهاء الهوية الإماراتية غير مشمول في التنبيهات. تاريخ الهوية موجود في بيانات الموظف.'
   // Salary by employee name — real query, never invented.
   if (/راتب|مرتب|salary/i.test(m)) {
     const nm = m.replace(/راتب|مرتب|salary|كم|موظف|of/gi, '').replace(/^(من هو|مين|ابحث عن|بحث)\s*/, '').trim()

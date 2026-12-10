@@ -141,6 +141,8 @@
     "passport_expiry": "Passport expiry",
     "emirates_id_expiry": "Emirates ID expiry",
     "visa_expiry": "Residence expiry",
+    "last_travel_date": "Last travel",
+    "last_return_date": "Last return",
     "date_of_birth": "Date of birth",
     "join_date": "Hire date",
     "work_place_ar": "Work place (Arabic)",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { expiryAlertFields as expFields, nearestAlertExpiry } from '../../../shared/expiryAlerts'
 const route = useRoute(); const { t, locale } = useI18n(); const localePath = useLocalePath()
 const { data, error, refresh } = await useFetch<any>(`/api/employees/${route.params.fileNo}`, { headers: useRequestHeaders(['cookie']) })
 async function restore() { await $fetch(`/api/employees/${route.params.fileNo}/restore`, { method: 'POST' }); await refresh() }
@@ -37,19 +38,18 @@ async function saveBank() {
   try { await $fetch(`/api/employees/${route.params.fileNo}/bank`, { method: 'PUT', body: { ...bankForm } }); bankEdit.value = false; await refresh() }
   catch { bankMsg.value = t('form.error') }
 }
-const dates = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'date_of_birth', 'join_date']
+const dates = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'date_of_birth', 'join_date', 'last_travel_date', 'last_return_date']
 // Design variants (user picks, Dec 9 2026): ?d=1 classic / 2 modern / 3 compact
 const d = String(route.query.d || '1')
 // Employee file tabs (his Dec 9 approval: بيانات / وثائق / إجازات / راتب / خطابات instead of one long page)
 const tab = ref(['data', 'docs', 'leaves', 'pay', 'letters', 'time'].includes(String(route.query.tab)) ? String(route.query.tab) : 'data')
 const expCls = (v: any) => { if (!v) return ''; const days = Math.floor((new Date(String(v).slice(0, 10)).getTime() - Date.now()) / 86400000); return days < 0 ? 'ex' : days <= 60 ? 'soon' : 'ok' }
-const expFields = ['passport_expiry', 'emirates_id_expiry', 'visa_expiry']
 const grpJob = ['job_title', 'job_title_ar', 'join_date', 'total_salary', 'basic_salary']
-const grpPersonal = ['nationality', 'gender', 'date_of_birth', 'status']
+const grpPersonal = ['nationality', 'gender', 'date_of_birth', 'status', 'last_travel_date', 'last_return_date']
 const grpIds = ['passport_no', 'passport_issue', 'emirates_id_no', 'residence_file_no', 'passport_expiry', 'emirates_id_expiry', 'visa_expiry', 'visa_from', 'phone_dubai', 'phone_home']
 const photoUrl = computed(() => docMap.value.photo ? `/api/employees/${route.params.fileNo}/documents/photo?t=${docMap.value.photo}` : '')
 const fmtD = (v: string) => v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4)
-const nearest = computed(() => { const ds = [data.value?.passport_expiry, data.value?.emirates_id_expiry, data.value?.visa_expiry].filter(Boolean).sort(); return ds[0] ? String(ds[0]).slice(0, 10) : '' })
+const nearest = computed(() => nearestAlertExpiry(data.value || {})?.slice(0, 10) || '')
 // d4 (V211 layout, user Dec 9 2026): inline document preview pane + print-on-white.
 import { LEAVE_ALLOWANCE, usedPaid } from '../../../shared/leave'
 import { typeLabel } from '../../../shared/letters'
@@ -223,7 +223,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
       <div class="egrid">
       <div class="card" data-testid="grp-job"><b>{{ locale === 'ar' ? 'العمل والراتب' : 'Job & salary' }}</b><div v-for="k in grpJob" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
       <div class="card" data-testid="grp-personal"><b>{{ locale === 'ar' ? 'البيانات الشخصية' : 'Personal' }}</b><div v-for="k in grpPersonal" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
-      <div class="card" data-testid="grp-ids"><b>{{ locale === 'ar' ? 'الأوراق والإقامة' : 'IDs & residence' }}</b><div v-for="k in grpIds" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600" :class="dates.includes(k) && expCls(data[k]) ? 'exp-' + expCls(data[k]) : ''">{{ val(k) }}</div></div></div>
+      <div class="card" data-testid="grp-ids"><b>{{ locale === 'ar' ? 'الأوراق والإقامة' : 'IDs & residence' }}</b><div v-for="k in grpIds" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600" :class="expFields.some(field => field === k) && expCls(data[k]) ? 'exp-' + expCls(data[k]) : ''">{{ val(k) }}</div></div></div>
       </div>
     </details>
     </div>
@@ -256,7 +256,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
     <div class="egrid">
       <div class="card" data-testid="grp-job"><b>{{ locale === 'ar' ? 'العمل والراتب' : 'Job & salary' }}</b><div v-for="k in grpJob" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
       <div class="card" data-testid="grp-personal"><b>{{ locale === 'ar' ? 'البيانات الشخصية' : 'Personal' }}</b><div v-for="k in grpPersonal" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600">{{ val(k) }}</div></div></div>
-      <div class="card" data-testid="grp-ids"><b>{{ locale === 'ar' ? 'الأوراق والإقامة' : 'IDs & residence' }}</b><div v-for="k in grpIds" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600" :class="dates.includes(k) && expCls(data[k]) ? 'exp-' + expCls(data[k]) : ''">{{ val(k) }}</div></div></div>
+      <div class="card" data-testid="grp-ids"><b>{{ locale === 'ar' ? 'الأوراق والإقامة' : 'IDs & residence' }}</b><div v-for="k in grpIds" :key="k" class="dr"><div class="l">{{ t('f.' + k) }}</div><div class="l" style="font-weight:600" :class="expFields.some(field => field === k) && expCls(data[k]) ? 'exp-' + expCls(data[k]) : ''">{{ val(k) }}</div></div></div>
     </div>
     <div class="card" data-testid="bank-card"><b>{{ t('emp.bankTitle') }}</b>
       <div class="dr" style="margin-top:8px"><div class="l">{{ t('bank.iban') }}</div><div class="ltr" data-testid="bank-iban" :style="!data.bank?.iban && !data.bank?.payroll_card ? 'color:#B3392F' : ''">{{ data.bank?.iban || t('emp.nofile') }}</div></div>
