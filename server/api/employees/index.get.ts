@@ -6,7 +6,8 @@ export default defineEventHandler(async (event) => {
   const q = Q.parse(getQuery(event))
   const where: string[] = ['is_test=0']; const args: any[] = []
   if (q.q) { where.push('(file_no LIKE ? OR name_en LIKE ? OR name_ar LIKE ?)'); const l = `%${q.q}%`; args.push(l, l, l) }
-  if (q.status) { where.push('status=?'); args.push(q.status) }
+  // Ended staff live in the archive: the main list never includes them; they appear only when status=ended is asked for (the archive view).
+  if (q.status) { where.push('status=?'); args.push(q.status) } else where.push("status<>'ended'")
   if (q.exp) {
     const m = nearestExpiryAlertSql
     where.push("status<>'ended'"); where.push(q.exp === 'expired' ? expiredAlertSql : `${m} BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ${Number(q.exp)} DAY)`)
@@ -16,7 +17,8 @@ export default defineEventHandler(async (event) => {
   // Stat cards above the table (his Dec 9 approval: total, active, on leave, expired)
   const sq = async (sql: string) => ((await db().query(sql)) as any)[0][0].c as number
   const stats = {
-    total: await sq("SELECT COUNT(*) c FROM employees WHERE is_test=0"),
+    total: await sq("SELECT COUNT(*) c FROM employees WHERE is_test=0 AND status<>'ended'"),
+    archived: await sq("SELECT COUNT(*) c FROM employees WHERE is_test=0 AND status='ended'"),
     active: await sq("SELECT COUNT(*) c FROM employees WHERE status='active' AND is_test=0"),
     leave: await sq("SELECT COUNT(*) c FROM employees WHERE status='leave' AND is_test=0"),
     expired: await sq(`SELECT COUNT(*) c FROM employees WHERE status<>'ended' AND is_test=0 AND ${expiredAlertSql}`)
