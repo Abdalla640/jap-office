@@ -1,6 +1,6 @@
 // Lock or reopen all rows of a month (مثبّت للمراجعة / مسودة).
-// Lock: office/manager. REOPEN: MANAGER ONLY with a written reason (his Dec 9 14:21 "اوك" on the
-// stricter reopen rule, superseding the earlier office-reopen behavior). A snapshot of the month
+// Lock and reopen: office AND manager (his Dec 9 19:27 point 10 "المكتب هو الأساس" removed the
+// manager-only reopen restriction). Reopen still needs a written reason and a snapshot of the month
 // is kept before BOTH lock and reopen. Reopen is BLOCKED once the bank file was downloaded for
 // the month (payroll_month_state.bank_file_sent). On reopen, untouched draft rows recalculate
 // from the CURRENT employee file salaries (rows with manual days/remark are left as-is).
@@ -13,7 +13,6 @@ export default defineEventHandler(async (event) => {
   const to = b?.lock ? 'locked' : 'draft'
   const reason = String(b?.reason || '').trim().slice(0, 300)
   if (!b?.lock) {
-    if (u.role !== 'manager') throw createError({ statusCode: 403, statusMessage: 'reopen_manager_only' })
     if (!reason) throw createError({ statusCode: 400, statusMessage: 'reopen_reason_required' })
   }
   const conn = await db().getConnection()

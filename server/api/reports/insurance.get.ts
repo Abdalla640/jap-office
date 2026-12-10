@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const fileNos = rows.map((r: any) => r.file_no)
   const byFile: Record<string, any[]> = {}
   if (fileNos.length) {
-    const [members] = await db().query(`SELECT id,file_no,name,relation,category,gender,dob,nationality,passport,eid,job,band,notes FROM insurance_members WHERE file_no IN (${fileNos.map(() => '?').join(',')}) ORDER BY file_no, relation='الموظف' DESC, id`, fileNos) as any
+    const [members] = await db().query(`SELECT id,file_no,name,relation,category,gender,dob,nationality,passport,eid,job,band,notes FROM insurance_members WHERE file_no IN (${fileNos.map(() => '?').join(',')}) ORDER BY CAST(file_no AS UNSIGNED), file_no, relation='الموظف' DESC, id`, fileNos) as any
     for (const m of members) (byFile[m.file_no] = byFile[m.file_no] || []).push(m)
   }
   return rows.map((r: any) => ({ ...r, members: byFile[r.file_no] || [] }))

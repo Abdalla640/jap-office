@@ -45,6 +45,10 @@ await step('employee_documents_b2_key', async () => hasCol('employee_documents',
 await step('employee_documents_uq', async () => hasIdx('employee_documents','uq_file_kind_page'), `ALTER TABLE employee_documents DROP INDEX uq_file_kind, ADD UNIQUE KEY uq_file_kind_page (file_no, kind, page_no)`)
 await step('employee_documents_deleted_at', async () => hasCol('employee_documents','deleted_at'), `ALTER TABLE employee_documents ADD COLUMN deleted_at DATETIME NULL`)
 await step('employee_documents_deleted_by', async () => hasCol('employee_documents','deleted_by'), `ALTER TABLE employee_documents ADD COLUMN deleted_by INT NULL`)
+await step('employee_documents_uq_deleted', async () => {
+  const [r] = await c.query(`SELECT COUNT(*) n FROM information_schema.statistics WHERE table_schema=? AND table_name='employee_documents' AND index_name='uq_file_kind_page' AND column_name='deleted_at'`, [db])
+  return Number(r[0]?.n) > 0
+}, `ALTER TABLE employee_documents DROP INDEX uq_file_kind_page, ADD UNIQUE KEY uq_file_kind_page (file_no, kind, page_no, deleted_at)`)
 await step('employees_notes', async () => hasCol('employees','notes'), `ALTER TABLE employees ADD COLUMN notes TEXT NULL`)
 await step('employees_passport_issue', async () => hasCol('employees','passport_issue'), `ALTER TABLE employees ADD COLUMN passport_issue VARCHAR(20) NULL`)
 await step('employees_visa_from', async () => hasCol('employees','visa_from'), `ALTER TABLE employees ADD COLUMN visa_from VARCHAR(20) NULL`)

@@ -1,5 +1,5 @@
 // Bulk employee-document archive upload. Office only. Files are named <fileNo>_<kind>.<jpg|jpeg|png> (kind optional, defaults to 'other').
-// dry_run: true returns the match report without writing. Apply writes rows tagged with a batch id; the batch can be undone via DELETE /api/documents-bulk/<batch>.
+// dry_run: true returns the match report (ok / duplicate / no_employee / bad file) without writing. Apply SKIPS files whose file_no+kind already has an active document (duplicates are never overwritten; point 5 + 7), writes the rest tagged with a batch id; the batch can be undone via DELETE /api/documents-bulk/<batch>.
 import { randomUUID } from 'node:crypto'
 const KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'other']
 export default defineEventHandler(async (event) => {
@@ -19,16 +19,19 @@ export default defineEventHandler(async (event) => {
     const kind = KINDS.includes(String(m[2] || 'other')) ? String(m[2] || 'other') : 'other'
     const [[emp]] = await db().execute('SELECT file_no FROM employees WHERE file_no=?', [m[1]]) as any
     if (!emp) { bad.push({ name, reason: 'no_employee' }); continue }
+    const [[dupe]] = await db().execute('SELECT id FROM employee_documents WHERE file_no=? AND kind=? AND deleted_at IS NULL LIMIT 1', [m[1], kind]) as any
+    if (dupe) { bad.push({ name, file_no: m[1], kind, reason: 'duplicate' }); continue }
     ok.push({ file_no: m[1], kind, mime: m2[1], buf, name })
   }
-  if (b?.dry_run) return { matched: ok.length, skipped: bad.length, bad: bad.slice(0, 50), sample: ok.slice(0, 10).map(o => ({ file_no: o.file_no, kind: o.kind, name: o.name })) }
+  const dupes = bad.filter(x => x.reason === 'duplicate').length
+  if (b?.dry_run) return { matched: ok.length, skipped: bad.length, duplicates: dupes, bad: bad.slice(0, 50), sample: ok.slice(0, 10).map(o => ({ file_no: o.file_no, kind: o.kind, name: o.name })) }
   const batch = randomUUID().slice(0, 12)
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
-    for (const o of ok) await conn.execute('REPLACE INTO employee_documents (file_no,kind,mime,data,uploaded_by,batch) VALUES (?,?,?,?,?,?)', [o.file_no, o.kind, o.mime, o.buf, u.id, batch])
-    await audit(conn, u.id, 'document_bulk', 'employee', batch, `${ok.length} uploaded, ${bad.length} skipped`)
+    for (const o of ok) await conn.execute('INSERT INTO employee_documents (file_no,kind,page_no,storage,b2_key,mime,data,uploaded_by,batch) VALUES (?,?,1,\'db\',NULL,?,?,?,?)', [o.file_no, o.kind, o.mime, o.buf, u.id, batch])
+    await audit(conn, u.id, 'document_bulk', 'employee', batch, `${ok.length} uploaded, ${bad.length} skipped (${dupes} duplicates)`)
     await conn.commit()
-    return { batch, matched: ok.length, skipped: bad.length, bad: bad.slice(0, 50) }
+    return { batch, matched: ok.length, skipped: bad.length, duplicates: dupes, bad: bad.slice(0, 50) }
   } catch (e) { try { await conn.rollback() } catch {} throw e } finally { conn.release() }
 })

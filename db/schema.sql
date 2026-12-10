@@ -168,7 +168,7 @@ CREATE TABLE IF NOT EXISTS employee_documents (
   deleted_at DATETIME NULL,
   deleted_by INT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_file_kind_page (file_no, kind, page_no)
+  UNIQUE KEY uq_file_kind_page (file_no, kind, page_no, deleted_at)
 );
 CREATE TABLE IF NOT EXISTS payroll_current (
   id INT AUTO_INCREMENT PRIMARY KEY,

@@ -13,7 +13,7 @@ async function save() {
   busy.value = true; errs.value = {}; msg.value = ''
   try {
     const body = { ...f, basic_salary: f.basic_salary === '' ? null : f.basic_salary, total_salary: f.total_salary === '' ? null : f.total_salary }
-    if (editing && salChanged.value) { if (!salEff.value || !salReason.value.trim() || !salAppr.value.trim()) { msg.value = t('form.salaryMeta'); busy.value = false; return } body.salary_effective = salEff.value; body.salary_reason = salReason.value.trim(); body.salary_approved_by = salAppr.value.trim() }
+    if (editing && salChanged.value) { if (!salEff.value || !salReason.value.trim()) { msg.value = t('form.salaryMeta'); busy.value = false; return } body.salary_effective = salEff.value; body.salary_reason = salReason.value.trim(); if (salAppr.value.trim()) body.salary_approved_by = salAppr.value.trim() }
     if (editing) await ($fetch as any)(`/api/employees/${f.file_no}`, { method: 'PUT', body })
     else await ($fetch as any)('/api/employees', { method: 'POST', body })
     emit('saved', f.file_no)

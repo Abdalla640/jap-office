@@ -161,7 +161,7 @@
     "phone_home": "Phone (home)",
     "salary_effective": "Effective from",
     "salary_reason": "Reason for the change",
-    "salary_approved_by": "Approved by (manager)"
+    "salary_approved_by": "Approved by (manager, optional)"
   },
   "date": {
     "format": "Use DD/MM/YYYY",

@@ -162,7 +162,7 @@
     "phone_home": "هاتف بلد الإقامة",
     "salary_effective": "ساري من",
     "salary_reason": "سبب التغيير",
-    "salary_approved_by": "اعتماد المدير"
+    "salary_approved_by": "اعتماد المدير (اختياري)"
   },
   "date": {
     "format": "استخدم الصيغة DD/MM/YYYY",

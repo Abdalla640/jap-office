@@ -142,7 +142,7 @@ function printCur() { printTable({ title: t('nav.payroll') + ' ' + month.value, 
         <label>{{ t('pay.month') }}<input v-model="month" class="search" type="month" list="pay-months" style="width:150px" data-testid="pay-month" @change="refCur()"><datalist id="pay-months"><option v-for="m in cur?.months" :key="m" :value="m" /></datalist></label>
         <a v-if="month" class="btn o" data-testid="pay-csv" :href="`/api/payroll/csv?month=${month}`">{{ t('pay.csv') }}</a>
         <button v-if="canEdit && month && !cur?.locked" class="btn o" data-testid="pay-fill" @click="fillMonth">{{ t('pay.fill') }}</button>
-        <button v-if="canEdit && cur?.rows?.length && (!cur?.locked || me?.role === 'manager')" class="btn o" data-testid="pay-lock" @click="toggleLock">{{ cur?.locked ? t('pay.unlock') : t('pay.lock') }}</button>
+        <button v-if="canEdit && cur?.rows?.length" class="btn o" data-testid="pay-lock" @click="toggleLock">{{ cur?.locked ? t('pay.unlock') : t('pay.lock') }}</button>
         <span v-if="cur?.locked" class="tag ok" data-testid="pay-locked">{{ t('pay.locked') }}</span>
         <span v-if="lockMsg" class="err" data-testid="lock-err">{{ lockMsg }}</span>
         <span v-if="fillMsg" class="tag ok" data-testid="fill-ok">{{ fillMsg }}</span>

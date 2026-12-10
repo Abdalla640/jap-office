@@ -17,7 +17,7 @@ async function pickDocs(e: Event) {
   if (!docFiles.length) return
   try { docs.value = await $fetch('/api/documents-bulk', { method: 'POST', body: { files: docFiles, dry_run: true } }) } catch { err.value = ar.value ? 'فشلت المعاينة' : 'Preview failed' }
 }
-async function applyDocs() { busy.value = true; err.value = ''; try { const r: any = await $fetch('/api/documents-bulk', { method: 'POST', body: { files: docFiles } }); docBatch.value = r.batch; msg.value = (ar.value ? 'تم رفع ' : 'Uploaded ') + r.matched + (ar.value ? ' · تخطي ' : ' · skipped ') + r.skipped; docs.value = null } catch { err.value = ar.value ? 'فشل الرفع، لم يتغير شيء' : 'Upload failed, nothing was changed' } finally { busy.value = false } }
+async function applyDocs() { busy.value = true; err.value = ''; try { const r: any = await $fetch('/api/documents-bulk', { method: 'POST', body: { files: docFiles } }); docBatch.value = r.batch; msg.value = (ar.value ? 'تم رفع ' : 'Uploaded ') + r.matched + (ar.value ? ' · تخطي ' : ' · skipped ') + r.skipped + (r.duplicates ? (ar.value ? ' (منها مكرر ' : ' (of which duplicates ') + r.duplicates + ')' : ''); docs.value = null } catch { err.value = ar.value ? 'فشل الرفع، لم يتغير شيء' : 'Upload failed, nothing was changed' } finally { busy.value = false } }
 async function undoDocs() { busy.value = true; err.value = ''; try { const r: any = await $fetch(`/api/documents-bulk/${docBatch.value}`, { method: 'DELETE' }); msg.value = (ar.value ? 'تم التراجع عن ' : 'Undone ') + r.removed; docBatch.value = '' } catch { err.value = ar.value ? 'فشل التراجع' : 'Undo failed' } finally { busy.value = false } }
 </script>
 <template>
@@ -31,7 +31,7 @@ async function undoDocs() { busy.value = true; err.value = ''; try { const r: an
       <button class="btn" style="margin-top:8px" data-testid="im-apply" :disabled="busy || !prev.new" @click="apply">{{ ar ? 'استيراد' : 'Import' }} {{ prev.new }}</button></div>
     <div class="card" style="margin-top:14px"><b>{{ ar ? 'رفع أرشيف المستندات بالجملة' : 'Bulk document archive upload' }}</b><div class="sub" style="margin-top:4px">{{ ar ? 'سمّ كل ملف برقم الملف ثم نوع المستند: 1234_passport.jpg — المعاينة أولًا، ويمكن التراجع عن الدفعة كاملة.' : 'Name each file with the file number then the document kind: 1234_passport.jpg — preview first, the whole batch can be undone.' }}</div>
       <input type="file" accept="image/jpeg,image/png" multiple data-testid="bulk-file" style="margin-top:8px" @change="pickDocs">
-      <div v-if="docs" data-testid="bulk-prev" style="margin-top:8px"><div>{{ ar ? 'مطابق' : 'Matched' }}: {{ docs.matched }} · {{ ar ? 'متخطى' : 'Skipped' }}: {{ docs.skipped }}</div>
+      <div v-if="docs" data-testid="bulk-prev" style="margin-top:8px"><div>{{ ar ? 'مطابق' : 'Matched' }}: {{ docs.matched }} · {{ ar ? 'متخطى' : 'Skipped' }}: {{ docs.skipped }}<template v-if="docs.duplicates"> · {{ ar ? 'مكرر (لن يُرفع)' : 'Duplicate (will not upload)' }}: {{ docs.duplicates }}</template></div>
         <div v-for="(s, i) in docs.sample" :key="i" class="sub" dir="ltr">{{ s.name }} → {{ s.file_no }} / {{ s.kind }}</div>
         <button class="btn" style="margin-top:8px" data-testid="bulk-apply" :disabled="busy || !docs.matched" @click="applyDocs">{{ ar ? 'رفع' : 'Upload' }} {{ docs.matched }}</button></div>
       <button v-if="docBatch" class="btn d" style="margin-top:8px" data-testid="bulk-undo" :disabled="busy" @click="undoDocs">{{ ar ? 'تراجع عن الدفعة' : 'Undo batch' }}</button></div>

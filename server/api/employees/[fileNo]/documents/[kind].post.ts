@@ -1,4 +1,4 @@
-// Upload or replace an employee document image (insurance card etc.). Office and manager. JPEG or PNG, up to 2 MB. Newest wins. Audit in the same transaction.
+// Upload or replace an employee document image (insurance card etc.). Office and manager. JPEG or PNG, up to 2 MB. Newest wins; the previous version is soft-deleted into the deleted-documents archive (Reports), never hard-deleted (point 5). Audit in the same transaction.
 export default defineEventHandler(async (event) => {
   const u = await requireUser(event)
   const fileNo = getRouterParam(event, 'fileNo') ?? ''
@@ -15,9 +15,10 @@ export default defineEventHandler(async (event) => {
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
-    await conn.execute("REPLACE INTO employee_documents (file_no,kind,page_no,storage,b2_key,mime,data,uploaded_by) VALUES (?,?,1,'db',NULL,?,?,?)", [fileNo, kind, m[1]!, buf, u.id])
-    await conn.execute('DELETE FROM employee_documents WHERE file_no=? AND kind=? AND page_no>1', [fileNo, kind])
-    await audit(conn, u.id, 'document_save', 'employee', fileNo, `${kind} ${m[1]} ${buf.length} bytes`)
+    // Never hard-delete: archive the current version, then insert the new one (point 5)
+    await conn.execute('UPDATE employee_documents SET deleted_at=NOW(), deleted_by=? WHERE file_no=? AND kind=? AND deleted_at IS NULL', [u.id, fileNo, kind])
+    await conn.execute("INSERT INTO employee_documents (file_no,kind,page_no,storage,b2_key,mime,data,uploaded_by) VALUES (?,?,1,'db',NULL,?,?,?)", [fileNo, kind, m[1]!, buf, u.id])
+    await audit(conn, u.id, 'document_save', 'employee', fileNo, `${kind} ${m[1]} ${buf.length} bytes, previous archived`)
     await conn.commit()
     return { ok: true }
   } catch (e) { try { await conn.rollback() } catch {} throw e } finally { conn.release() }

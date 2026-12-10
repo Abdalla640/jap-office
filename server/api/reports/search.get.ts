@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   const q = String(getQuery(event).q || '').trim().slice(0, 100)
   if (!q) return { employees: [], letters: [] }
   const like = `%${q}%`
-  const [emps] = await db().query('SELECT file_no,name_en,name_ar,status FROM employees WHERE file_no LIKE ? OR name_en LIKE ? OR name_ar LIKE ? ORDER BY file_no LIMIT 10', [like, like, like]) as any
+  const [emps] = await db().query('SELECT file_no,name_en,name_ar,status FROM employees WHERE file_no LIKE ? OR name_en LIKE ? OR name_ar LIKE ? ORDER BY CAST(file_no AS UNSIGNED), file_no LIMIT 10', [like, like, like]) as any
   const [recs] = await db().query("SELECT r.employee_file_no f, r.ltype, r.start_date, r.end_date FROM leave_records r JOIN letters l ON l.id=r.letter_id WHERE l.status='issued'") as any
   const by: Record<string, any[]> = {}; for (const r of recs as any[]) (by[r.f] ||= []).push({ ltype: r.ltype, start_date: String(r.start_date).slice(0, 10), end_date: String(r.end_date).slice(0, 10) })
   const [docs] = await db().query('SELECT file_no, COUNT(*) n FROM employee_documents WHERE deleted_at IS NULL GROUP BY file_no') as any

@@ -19,8 +19,9 @@ export default defineEventHandler(async (event) => {
       const eff = String((body as any).salary_effective || '')
       const reason = String((body as any).salary_reason || '').trim()
       const appr = String((body as any).salary_approved_by || '').trim()
-      // Effective date + reason + manager approver are all required (his Dec 9 14:21 approval).
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(eff) || !reason || !appr) { await conn.rollback(); throw createError({ statusCode: 422, statusMessage: 'salary_meta_required' }) }
+      // Effective date + reason required; approver optional (his Dec 9 19:27 point 10 removed the
+      // mandatory-approver restriction; reason + before/after history stay).
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(eff) || !reason) { await conn.rollback(); throw createError({ statusCode: 422, statusMessage: 'salary_meta_required' }) }
       const [locked] = await conn.execute("SELECT 1 FROM payroll_current WHERE status='locked' AND month >= ? LIMIT 1", [eff.slice(0, 7)]) as any
       if (locked[0]) { await conn.rollback(); throw createError({ statusCode: 409, statusMessage: 'salary_closed_month' }) }
     }
