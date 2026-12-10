@@ -1,3 +1,5 @@
+import { oauthHash } from '../../../utils/officeMailOAuth'
+
 export default defineEventHandler(async event => {
   oauthNoCache(event)
   const done = (status: string) => sendRedirect(event, `/api/office-mail/oauth/result?status=${status}`, 303)

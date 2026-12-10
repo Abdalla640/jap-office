@@ -6,7 +6,7 @@ export const officeMailScope = 'https://www.googleapis.com/auth/gmail.readonly'
 export const officeMailOrigin = 'https://jap-office-production.up.railway.app'
 export const officeMailRedirect = `${officeMailOrigin}/api/office-mail/oauth/callback`
 export const officeMailCookie = '__Host-jap-mail-oauth'
-export const officeMailCookieOptions = { httpOnly: true, sameSite: 'lax' as const, secure: true, path: '/', maxAge: 600 }
+export const officeMailCookieOptions = { httpOnly: true, sameSite: 'lax' as const, secure: true, path: '/', maxAge: 600 };
 export const oauthHash = (secret: string) => createHash('sha256').update(secret).digest('base64url')
 export const oauthRandom = () => randomBytes(32).toString('base64url')
 export const oauthNoCache = (event: H3Event) => setResponseHeaders(event, { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' })

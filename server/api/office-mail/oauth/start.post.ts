@@ -1,3 +1,5 @@
+import { oauthHash } from '../../../utils/officeMailOAuth'
+
 export default defineEventHandler(async event => {
   oauthNoCache(event)
   const user = await requireUser(event, 'office')
