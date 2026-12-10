@@ -471,7 +471,8 @@
     "licence": "Driving licence",
     "other": "Other",
     "view": "View",
-    "print": "Print"
+    "print": "Print",
+    "pdf": "Download PDF"
   },
   "bank": {
     "iban": "Account / IBAN",
@@ -517,5 +518,12 @@
     "hintNav": "to navigate",
     "hintOpen": "to open",
     "hintClose": "to close"
+  },
+  "notif": {
+    "title": "Notifications",
+    "readAll": "Mark all as read",
+    "none": "No notifications",
+    "archive": "Full archive ({n})",
+    "recent": "Show recent only"
   }
 }

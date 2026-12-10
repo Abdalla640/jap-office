@@ -315,3 +315,25 @@ CREATE TABLE IF NOT EXISTS employee_emails (
   status VARCHAR(40) NOT NULL DEFAULT '',
   INDEX idx_ee (file_no)
 );
+CREATE TABLE IF NOT EXISTS office_notices (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(40) NOT NULL,
+  title_ar VARCHAR(300) NOT NULL DEFAULT '',
+  title_en VARCHAR(300) NOT NULL DEFAULT '',
+  body_ar TEXT NULL,
+  body_en TEXT NULL,
+  link VARCHAR(200) NOT NULL DEFAULT '',
+  file_no VARCHAR(20) NULL,
+  read_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_notices_created (created_at)
+);
+CREATE TABLE IF NOT EXISTS permit_imports (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ref VARCHAR(190) NOT NULL,
+  permit_no VARCHAR(40) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT '',
+  file_no VARCHAR(20) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_permit_ref (ref)
+);

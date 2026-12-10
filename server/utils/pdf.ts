@@ -14,7 +14,7 @@ export function letterheads(custom: { top?: string, foot?: string } = {}) {
   }
   return { top: custom.top || top, foot: custom.foot || foot, stamp }
 }
-export async function htmlToPdf(html: string): Promise<Buffer> {
+export async function htmlToPdf(html: string, size?: { width: string, height: string }): Promise<Buffer> {
   const exe = process.env.PDF_CHROME_PATH
   let browser: Awaited<ReturnType<typeof chromium.launch>>
   try { browser = await chromium.launch(exe ? { executablePath: exe } : { channel: process.env.PW_CHANNEL || 'chrome' }) } catch {
@@ -26,6 +26,6 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
     await page.evaluate('document.fonts.ready')
     await page.evaluate(`(${fitCells.toString()})(document)`)
     if (html.includes('data-pg="1"')) { await page.evaluate(`(d => { const f = (${splitPages.toString()}); const secs = d.querySelectorAll('.pgsec'); if (secs.length) secs.forEach(s => { if (s.querySelector('.pg[data-pg="1"]')) f(s) }); else f(d) })(document)`) }
-    return Buffer.from(await page.pdf({ format: 'A4', printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } }))
+    return Buffer.from(await page.pdf({ ...(size ? { width: size.width, height: size.height } : { format: 'A4' as const }), printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } }))
   } finally { await browser.close() }
 }

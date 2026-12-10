@@ -188,6 +188,28 @@ await step('payroll_snapshots_reason', async () => await hasCol('payroll_snapsho
 await step('salary_history_prev_basic', async () => await hasCol('salary_history', 'prev_basic_salary'), "ALTER TABLE salary_history ADD COLUMN prev_basic_salary DECIMAL(12,2) NULL AFTER file_no")
 await step('salary_history_prev_total', async () => await hasCol('salary_history', 'prev_total_salary'), "ALTER TABLE salary_history ADD COLUMN prev_total_salary DECIMAL(12,2) NULL AFTER prev_basic_salary")
 await step('salary_history_approved_by', async () => await hasCol('salary_history', 'approved_by'), "ALTER TABLE salary_history ADD COLUMN approved_by VARCHAR(100) NOT NULL DEFAULT '' AFTER reason")
+await step('office_notices', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'office_notices']))[0].length > 0, `CREATE TABLE office_notices (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(40) NOT NULL,
+  title_ar VARCHAR(300) NOT NULL DEFAULT '',
+  title_en VARCHAR(300) NOT NULL DEFAULT '',
+  body_ar TEXT NULL,
+  body_en TEXT NULL,
+  link VARCHAR(200) NOT NULL DEFAULT '',
+  file_no VARCHAR(20) NULL,
+  read_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_notices_created (created_at)
+)`)
+await step('permit_imports', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'permit_imports']))[0].length > 0, `CREATE TABLE permit_imports (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ref VARCHAR(190) NOT NULL,
+  permit_no VARCHAR(40) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT '',
+  file_no VARCHAR(20) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_permit_ref (ref)
+)`)
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}

@@ -163,7 +163,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
         <div class="wcard-line" style="bottom:92px"></div>
         <div class="wcard-no2"><span class="wcard-fn">FILE NO.</span><b>{{ data.file_no }}</b><span class="wcard-fn2">رقم الملف</span></div>
       </div></div>
-      <button class="btn o s" data-testid="wc-print" style="margin-top:8px" @click="printEl('wcard')"><UIcon name="i-lucide-printer" class="ic" />{{ t('doc.print') }}</button>
+      <button class="btn o s" data-testid="wc-print" style="margin-top:8px" @click="printEl('wcard')"><UIcon name="i-lucide-printer" class="ic" />{{ t('doc.print') }}</button><a class="btn o s" data-testid="wc-pdf" style="margin-top:8px;margin-inline-start:6px;text-decoration:none" :href="`/api/employees/${route.params.fileNo}/work-card?lang=${locale}`" download><UIcon name="i-lucide-download" class="ic" />{{ t('doc.pdf') }}</a>
     </details>
     <details class="card d4sec" open data-testid="ins-card"><summary><b>{{ t('emp.insTitle') }}</b><span class="d4arr">▾</span></summary>
       <template v-if="data.insurance">
