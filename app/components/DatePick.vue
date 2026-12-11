@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One date picker for every field. English digits, DD/MM/YYYY, calendar list, min/max rules.
-const props = defineProps<{ modelValue?: string | null, min?: string, max?: string, testid?: string, placeholder?: string }>()
-const emit = defineEmits<{ 'update:modelValue': [string | null] }>()
+const props = defineProps<{ modelValue?: string | null, min?: string, max?: string, testid?: string, placeholder?: string, valid?: boolean, reportValidity?: boolean }>()
+const emit = defineEmits<{ 'update:modelValue': [string | null], 'update:valid': [boolean] }>()
 const { locale } = useI18n()
 const open = ref(false); const text = ref(''); const err = ref('')
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -10,13 +10,24 @@ const now = new Date()
 const view = reactive({ y: now.getFullYear(), m: now.getMonth() })
 function sync(v?: string | null) { if (v) { view.y = +v.slice(0, 4); view.m = +v.slice(5, 7) - 1 } }
 watch(() => props.modelValue, v => { text.value = toText(v); sync(v) }, { immediate: true })
+// Opt-in validity signal (item 13, EOS only, requires report-validity): false whenever the displayed text differs from the committed model
+// (partial or invalid typing), true when they match (including both empty). Parents that do not listen are unaffected.
+watch([text, () => props.modelValue], () => { if (props.reportValidity) emit('update:valid', text.value === toText(props.modelValue)) }, { immediate: true })
 const years = computed(() => { const a = props.min ? +props.min.slice(0, 4) : 1950, b = props.max ? +props.max.slice(0, 4) : now.getFullYear() + 15; return Array.from({ length: b - a + 1 }, (_, i) => b - i) })
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`
 const bad = (v: string) => (props.min && v < props.min ? 'min' : props.max && v > props.max ? 'max' : '')
 const months = computed(() => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { month: 'long' }).format(new Date(2026, i, 1))))
 const first = computed(() => new Date(view.y, view.m, 1).getDay())
 const days = computed(() => new Date(view.y, view.m + 1, 0).getDate())
-function pick(d: number) { const v = iso(view.y, view.m, d); if (bad(v)) return; err.value = ''; emit('update:modelValue', v); open.value = false }
+function pick(d: number) {
+  const v = iso(view.y, view.m, d); if (bad(v)) return
+  err.value = ''; emit('update:modelValue', v)
+  // Opt-in (item 13, EOS): also resync the displayed text locally. When the picked date equals the
+  // committed model (e.g. recovering from invalid/partial typing), no prop change fires, so without
+  // this the box would keep showing the invalid text after the calendar closes.
+  if (props.reportValidity) text.value = toText(v)
+  open.value = false
+}
 function mask() {
   const digits = text.value.replace(/\D/g, '').slice(0, 8)
   let out = digits
