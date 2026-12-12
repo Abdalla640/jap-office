@@ -1,4 +1,7 @@
 export default defineEventHandler(async (event) => {
+  await requireUser(event, 'office')
+  setHeader(event, 'cache-control', 'private, no-store')
+  setHeader(event, 'x-content-type-options', 'nosniff')
   const id = getRouterParam(event, 'id')
   const q = getQuery(event)
   const [[r]] = await db().query('SELECT * FROM hr_documents WHERE id=?', [id]) as any
