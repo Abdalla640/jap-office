@@ -22,11 +22,11 @@ useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')d
 const dark = ref(false)
 onMounted(() => { dark.value = localStorage.getItem('jap-dark') === '1' })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }
-const items = [['', 'dashboard', 'dashboard-rounded'], ['/employees', 'employees', 'group-rounded'], ['/letters', 'letters', 'description-rounded'], ['/requests', 'requests', 'assignment-rounded'], ['/eos', 'eos', 'calculate-rounded'], ['/payroll', 'payroll', 'payments-rounded'], ['/insurance', 'insurance', 'health-and-safety-rounded'], ['/reports', 'reports', 'monitoring-rounded'], ['/settings', 'settings', 'settings-rounded'], ['/assistant', 'assistant', 'smart-toy-rounded']]
+const items = [['', 'dashboard', 'dashboard-rounded'], ['/employees', 'employees', 'group-rounded'], ['/letters', 'letters', 'description-rounded'], ['/requests', 'requests', 'assignment-rounded'], ['/eos', 'eos', 'calculate-rounded'], ['/payroll', 'payroll', 'payments-rounded'], ['/insurance', 'insurance', 'health-and-safety-rounded'], ['/reports', 'reports', 'monitoring-rounded'], ['/settings', 'settings', 'settings-rounded']]
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
 const open = ref(false)
 // Clear localized tab title per section (no staff identifiers), matching the nav items.
-const titleMap: [string, string][] = [['', 'dashboard'], ['/employees', 'employees'], ['/letters', 'letters'], ['/requests', 'requests'], ['/eos', 'eos'], ['/payroll', 'payroll'], ['/insurance', 'insurance'], ['/reports', 'reports'], ['/settings', 'settings'], ['/assistant', 'assistant'], ['/leave', 'leave'], ['/papers', 'papers'], ['/hr-documents', 'hrdocs']]
+const titleMap: [string, string][] = [['', 'dashboard'], ['/employees', 'employees'], ['/letters', 'letters'], ['/requests', 'requests'], ['/eos', 'eos'], ['/payroll', 'payroll'], ['/insurance', 'insurance'], ['/reports', 'reports'], ['/settings', 'settings'], ['/leave', 'leave'], ['/papers', 'papers'], ['/hr-documents', 'hrdocs']]
 const headTitle = computed(() => {
   const base = route.path.replace(/\/$/, '')
   const m = titleMap.find(([p]) => (p === '' ? base === '/' + locale.value : base.startsWith('/' + locale.value + p)))
