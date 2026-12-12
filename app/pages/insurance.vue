@@ -33,7 +33,8 @@ onMounted(() => {
 const editFor = ref(''); const editId = ref(0); const insMsg = ref('')
 // In-page card preview (his Dec 10 decision: full-size lightbox inside the page, never a new tab; PDFs render in the modal too).
 const pv = ref(''); const pvPdf = ref(false)
-function previewCard(r: any) { pv.value = `/api/employees/${r.file_no}/documents/insurance`; pvPdf.value = r.card_mime === 'application/pdf' }
+const cardUrl = (r: any) => `/api/employees/${encodeURIComponent(r.file_no)}/documents/insurance`
+function previewCard(r: any) { pv.value = cardUrl(r); pvPdf.value = r.card_mime === 'application/pdf' }
 const mf = reactive<Record<string, any>>({ name: '', relation: '', category: '', band: '', gender: '', dob: null, nationality: '', passport: '', eid: '', job: '', notes: '' })
 const mfReset = () => Object.assign(mf, { name: '', relation: '', category: '', band: '', gender: '', dob: null, nationality: '', passport: '', eid: '', job: '', notes: '' })
 function startEdit(m: any) { editFor.value = m.file_no; editId.value = m.id; Object.assign(mf, { name: m.name, relation: m.relation, category: m.category, band: m.band, gender: m.gender || '', dob: m.dob ? String(m.dob).slice(0, 10) : null, nationality: m.nationality, passport: m.passport, eid: m.eid, job: m.job, notes: m.notes }); insMsg.value = '' }
@@ -50,10 +51,33 @@ async function delMember(m: any) {
 }
 </script>
 <template>
-  <div>
+  <div class="phone-other-scope">
     <div class="top"><div><h1><UIcon name="i-lucide-heart-pulse" class="ic" />{{ t('nav.insurance') }}</h1></div></div>
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printIns"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><input v-model="q" class="search" data-testid="ins-search" :placeholder="t('emp.search')" style="margin-bottom:0" @input="search"></div>
-    <div class="card"><div class="tw"><table class="emp" :class="{ upref: tp.hasCustom.value }">
+        <div class="phone-tools" style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printIns"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><input v-model="q" class="search" data-testid="ins-search" :placeholder="t('emp.search')" style="margin-bottom:0" @input="search"></div>
+    <section class="phone-only phone-cards">
+      <article v-for="r in data" :key="r.file_no" class="phone-card" data-testid="phone-ins-row">
+        <NuxtLink :to="localePath('/employees/' + r.file_no)" class="phone-card-title">{{ nm(r) }} <bdi>{{ r.file_no }}</bdi></NuxtLink>
+        <dl v-if="r.card_at" class="phone-card-facts">
+          <div><dt>{{ locale === 'ar' ? 'شركة التأمين' : 'Insurer' }}</dt><dd>{{ locale === 'ar' ? 'غير مسجلة' : 'Not recorded' }}</dd></div>
+          <div><dt>{{ locale === 'ar' ? 'تاريخ انتهاء التأمين' : 'Policy expiry' }}</dt><dd>{{ locale === 'ar' ? 'غير مسجل' : 'Not recorded' }}</dd></div>
+        </dl>
+        <div v-if="r.card_at" class="phone-card-actions">
+          <button type="button" class="btn o" data-testid="phone-ins-view" @click="previewCard(r)"><UIcon name="i-lucide-file-text" class="ic" />{{ t('rep.viewDoc') }}</button>
+          <a class="btn o" :href="cardUrl(r)" download data-testid="phone-ins-download"><UIcon name="i-lucide-download" class="ic" />{{ locale === 'ar' ? 'تنزيل البطاقة' : 'Download card' }}</a>
+        </div>
+        <div v-else>{{ t('rep.noCard') }}</div>
+        <details v-if="r.members.length" :open="editFor === r.file_no || undefined">
+          <summary>{{ t('rep.insMembers') }} ({{ r.members.length }})</summary>
+          <div v-for="m in r.members" :key="m.id" class="phone-member">
+            <b v-if="m.name !== nm(r)">{{ m.name }}</b><div>{{ m.relation }}</div><bdi>{{ [m.category, m.band].filter(Boolean).join(' · ') }}</bdi>
+            <div v-if="me?.role === 'office'" class="phone-card-actions"><button type="button" class="btn o" @click="startEdit(m)">{{ t('form.editbtn') }}</button><button type="button" class="btn d" @click="delMember(m)">{{ t('rep.insDel') }}</button></div>
+          </div>
+          <div v-if="editFor === r.file_no" class="phone-ins-form"><InsuranceMemberForm :model-value="mf" :ins-msg="insMsg" @save="saveMember" @cancel="editFor = ''" /></div>
+        </details>
+      </article>
+      <div v-if="!data?.length" class="phone-card">{{ t('emp.none') }}</div>
+    </section>
+    <div class="card desktop-only"><div class="tw"><table class="emp" :class="{ upref: tp.hasCustom.value }"><tbody>
       <tr><th v-for="k in tp.visibleCols.value" :key="k" :style="tp.widthOf(k) ? { width: tp.widthOf(k) + 'px' } : {}">{{ colLabel(k) }}<span class="colrz" @mousedown="rzStart($event, k)" @click.stop /></th></tr>
       <template v-for="(r, ri) in data" :key="r.file_no">
       <tr class="c" data-testid="ins-row" @click="navigateTo(localePath('/employees/' + r.file_no))">
@@ -66,23 +90,11 @@ async function delMember(m: any) {
         <td v-for="k in tp.visibleCols.value" :key="k" :data-label="colLabel(k)" :dir="k === 'card' ? 'ltr' : undefined" :class="{ sub: k === 'card' }"><template v-if="k === 'file' || k === 'serial'"></template><template v-else-if="k === 'emp'">{{ m.name }} <span class="sub">{{ m.relation }}</span></template><template v-else-if="k === 'card'">{{ [m.category, m.band].filter(Boolean).join(' · ') || '—' }}</template>
         <template v-else><template v-if="me?.role === 'office'"><button class="btn o s" data-testid="ins-edit" @click="startEdit(m)">{{ t('form.editbtn') }}</button> <button class="btn o s" data-testid="ins-del" @click="delMember(m)">{{ t('rep.insDel') }}</button></template></template></td></tr>
       <tr v-if="editFor === r.file_no" data-testid="ins-form"><td :colspan="Math.max(1, tp.visibleCols.value.length)">
-        <label>{{ t('insm.name') }}</label><input v-model="mf.name" data-testid="ins-f-name">
-        <label>{{ t('insm.relation') }}</label><input v-model="mf.relation" data-testid="ins-f-relation" dir="rtl">
-        <label>{{ t('insm.category') }}</label><input v-model="mf.category" data-testid="ins-f-category" dir="ltr">
-        <label>{{ t('insm.band') }}</label><input v-model="mf.band" data-testid="ins-f-band" dir="ltr">
-        <label>{{ t('f.gender') }}</label><select v-model="mf.gender" data-testid="ins-f-gender"><option value="">—</option><option value="m">{{ t('emp.male') }}</option><option value="f">{{ t('emp.female') }}</option></select>
-        <label>{{ t('f.date_of_birth') }}</label><DatePick v-model="mf.dob" testid="ins-f-dob" />
-        <label>{{ t('f.nationality') }}</label><input v-model="mf.nationality" data-testid="ins-f-nationality">
-        <label>{{ t('f.passport_no') }}</label><input v-model="mf.passport" data-testid="ins-f-passport" dir="ltr">
-        <label>{{ t('insm.eid') }}</label><input v-model="mf.eid" data-testid="ins-f-eid" dir="ltr">
-        <label>{{ t('f.job_title') }}</label><input v-model="mf.job" data-testid="ins-f-job">
-        <label>{{ t('insm.notes') }}</label><input v-model="mf.notes" data-testid="ins-f-notes">
-        <div class="row" style="margin-top:8px"><button class="btn s" data-testid="ins-save" @click="saveMember">{{ t('form.save') }}</button><button class="btn o s" data-testid="ins-cancel" @click="editFor = ''">{{ t('form.cancel') }}</button></div>
-        <div v-if="insMsg" class="err" data-testid="ins-err">{{ insMsg }}</div>
+        <InsuranceMemberForm :model-value="mf" :ins-msg="insMsg" @save="saveMember" @cancel="editFor = ''" />
       </td></tr>
       </template>
       <tr v-if="!data?.length"><td colspan="4">{{ t('emp.none') }}</td></tr>
-    </table></div></div>
+    </tbody></table></div></div>
     <div v-if="pv" class="mask" data-testid="ins-pv-mask" @click.self="pv = ''">
       <div class="modal" style="width:auto;max-width:94vw;max-height:94vh;padding:12px">
         <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>{{ t('rep.insCard') }}</b><button class="btn o s" data-testid="ins-pv-close" @click="pv = ''">✕</button></div>

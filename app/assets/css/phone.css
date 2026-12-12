@@ -38,3 +38,113 @@
   .phone-header { -webkit-tap-highlight-color: transparent }
 }
 @media print { .phone-header { display: none !important } }
+
+/* Other office pages only. This leaves the reviewed header and payroll rules above unchanged. */
+.phone-only { display: none }
+@media screen and (max-width: 820px) {
+  .office-main:has(> :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope)) { width: 100%; min-width: 0 }
+  .office-main:has(> :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope)) > .mask { z-index: 80 }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .btn, .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .chip { min-height: 44px; font-size: 14px }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .chip { display: inline-flex; align-items: center }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .btn { justify-content: center; white-space: normal; word-break: normal }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .top .row .btn { flex: 0 0 auto }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .sub { font-size: 14px; line-height: 1.45 }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) input:not([type=checkbox]):not([type=radio]), .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) select { min-height: 44px; min-width: 0; max-width: 100% }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .top :is(h1, .sub) { overflow-wrap: break-word; word-break: normal }
+  .phone-only { display: block }
+  .desktop-only { display: none !important }
+  .phone-tools { display: flex; flex-direction: column; align-items: stretch !important; gap: 8px !important }
+  .phone-tools :is(input.search, select.search), .phone-filter select.search { width: 100% !important }
+  .phone-filter { width: 100%; display: flex; flex-wrap: wrap; gap: 8px }
+  .phone-cards { display: grid; gap: 10px }
+  .phone-card {
+    display: block; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--card, #fff); color: var(--ink); font-size: 14px; line-height: 1.45;
+    white-space: normal; overflow-wrap: break-word; word-break: normal;
+  }
+  .phone-card > * + * { margin-block-start: 8px }
+  .phone-card .tag { font-size: 14px }
+  .phone-card-title { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 700 }
+  a.phone-card-title, a.phone-card { text-decoration: none; color: inherit }
+  .phone-card-actions { display: flex; flex-wrap: wrap; gap: 8px }
+  .phone-card-actions > * { flex: 1 1 auto }
+  .phone-card-facts { display: grid; gap: 5px }
+  .phone-card-facts > div { display: grid; gap: 2px }
+  .phone-card-facts dt { color: var(--mut) }
+  .phone-card-facts dd { margin: 0 }
+  .phone-card summary { min-height: 44px; align-content: center; cursor: pointer }
+  .phone-check { display: flex; align-items: center; gap: 8px; min-height: 44px }
+  .phone-check input { width: 22px; height: 22px }
+  html.dark .phone-card { background: #171E29 }
+}
+
+@media print { .phone-only { display: none !important } }
+@media screen and (max-width: 820px) {
+  .phone-employees .stats4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .phone-employees .stats4 .kpi { min-width: 0 }
+  .phone-employees .stats4 .kpi span { font-size: 14px }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .phone-show-pagination { display: block !important }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .phone-pagination { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .phone-pagination .pg { padding: 6px }
+  .phone-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+  .phone-member { padding-block: 8px; border-top: 1px solid var(--line) }
+  .phone-ins-form label { display: block; margin-block-start: 10px }
+}
+@media screen and (max-width: 820px) {
+  .phone-dash-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .phone-dash-stats .kpi { min-width: 0 }
+  .phone-dash-stats .kpi:last-child { grid-column: 1 / -1 }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .kpi span { font-size: 14px; line-height: 1.45; word-break: normal }
+  .phone-settings .phone-settings-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px }
+  .phone-settings .phone-settings-links .card { min-width: 0 !important; overflow: visible; overflow-wrap: break-word }
+  .phone-settings .phone-settings-links .sub { white-space: normal }
+  .phone-stack-table.tw { overflow: visible }
+  .phone-stack-table :is(table,tbody) { display: block; width: 100% }
+  .phone-stack-table tr { display: block; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+  .phone-stack-table tr:last-child { border-bottom: 0 }
+  .phone-stack-table tr.phone-table-head { display: none }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .phone-stack-table :is(td,th) {
+    display: block; text-align: start; border: 0; font-size: 14px !important; padding: 3px 0;
+    white-space: normal !important; overflow-wrap: break-word; word-break: normal;
+  }
+  .phone-stack-table td:first-child:not(:only-child) { font-weight: 700; font-size: 16px !important }
+  .phone-stack-table .phone-field { font-size: 14px; color: var(--mut) }
+  .phone-reports .phone-rep-pager { flex-wrap: wrap }
+  .phone-eos .card { overflow: visible }
+  .phone-eos label { display: block; margin-block: 10px 4px; font-size: 14px }
+  .phone-eos .hits button { min-height: 44px; width: 100%; text-align: start }
+  .phone-eos [data-testid="eos-result"] .tw { overflow: visible }
+  .phone-eos [data-testid="eos-result"] table { table-layout: fixed }
+  .phone-eos [data-testid="eos-result"] td { font-size: 14px !important; white-space: normal !important; padding: 8px 4px; overflow-wrap: break-word }
+  .phone-eos [data-testid="eos-result"] td:nth-child(2) { width: 36%; direction: ltr; text-align: center; white-space: nowrap !important }
+  .phone-eos [data-testid="eos-result"] tr:last-child b { font-size: 16px }
+}
+@media screen and (max-width: 820px) {
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .tcols-menu { inset-inline-start: 0; inset-inline-end: auto; max-width: calc(100vw - 24px) }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .tcols-row { min-height: 44px; font-size: 14px }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .tcols-mv { width: 44px; height: 44px }
+  .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .tcols-row input { width: 22px; height: 22px }
+  html:not(.dark) .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .card.kpi.bad b { color: #a23027 }
+  html:not(.dark) .office-main :is(.phone-employees,.empv,.dv,.phone-letters,.phone-reports,.phone-eos,.phone-settings,.phone-other-scope) .card.kpi.warn b { color: #775d09 }
+  .phone-settings .phone-settings-links { margin-block-start: 10px }
+}
+
+
+@media screen and (max-width: 820px) {
+  .phone-eos [data-testid$="-cal"], .phone-reports [data-testid$="-cal"] {
+    width: min(352px, calc(100vw - 28px)) !important;
+    padding: 6px !important;
+  }
+  .phone-eos [data-day], .phone-reports [data-day] { min-height: 44px; min-width: 0; font-size: 14px }
+  .phone-eos :is(.hint, [data-dp-err]), .phone-reports [data-dp-err] { font-size: 14px !important }
+  .office-main .empv :is(a[data-testid="req-open"], a[data-testid="doc-open-insurance"], summary) {
+    display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-size: 14px;
+  }
+  .office-main .empv summary { display: list-item; align-content: center }
+}
+
+@media screen and (max-width: 820px) {
+  .phone-eos { position: relative; z-index: 1 }
+  .phone-eos [data-testid="f-end-cal"] { background: #fff }
+  html.dark .phone-eos [data-testid="f-end-cal"] { background: #171e29 }
+}

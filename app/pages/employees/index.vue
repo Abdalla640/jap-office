@@ -53,7 +53,7 @@ onMounted(() => {
 })
 </script>
 <template>
-  <div :class="'elv elv' + d">
+  <div class="phone-employees" :class="'elv elv' + d">
     <div class="top"><div><h1><UIcon name="i-lucide-users" class="ic" />{{ t('emp.title') }}</h1><div class="sub" data-testid="total">{{ t('emp.total') }}: {{ data?.total }}</div></div>
       <div class="row"><TableCols :cols="colDefs" :tp="tp" /><button class="btn o" data-testid="tbl-print" @click="printEmps"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button><a class="btn o" href="/api/employees/export" data-testid="export-xlsx"><UIcon name="i-lucide-file-spreadsheet" class="ic" />{{ t('emp.export') }}</a><button v-if="me?.role === 'office'" class="btn" data-testid="new-emp" @click="showForm = true"><UIcon name="i-lucide-user-plus" class="ic" />{{ t('form.newbtn') }}</button><input v-model="qd" class="search" :placeholder="t('emp.search')" data-testid="search" autocomplete="off"></div></div>
     <div v-if="stats" class="stats4" data-testid="emp-stats">
@@ -64,17 +64,35 @@ onMounted(() => {
     </div>
     <div v-if="exp" class="chips"><span class="chip on" data-testid="exp-filter" @click="exp = ''">{{ t('emp.filter') }}: {{ t('dash.' + (exp === 'expired' ? 'expired' : 'expiring' + exp)) }} ✕</span></div>
     <div class="chips"><span v-for="c in chips" :key="c[0]" class="chip" :class="{ on: status === c[0] }" :data-testid="'chip-' + (c[0] || 'all')" @click="status = c[0] ?? ''">{{ t('emp.' + c[1]) }}</span></div>
-    <div v-if="d === '2'" class="ecards"><div v-for="r in data?.rows" :key="r.file_no" class="ecard" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">
+    <div v-if="d === '2'" class="ecards desktop-only"><div v-for="r in data?.rows" :key="r.file_no" class="ecard" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">
       <div class="ecard-top"><span class="av"><img v-if="r.has_photo" :src="ph(r)" loading="lazy" alt="">{{ r.has_photo ? '' : nm(r)[0] }}</span><div><b>{{ nm(r) }}</b><div class="sub" dir="ltr">{{ r.file_no }} <span v-if="/^T/i.test(r.file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span></div></div></div>
       <div class="ecard-mid"><span>{{ locale === 'ar' ? r.job_title_ar || r.job_title : r.job_title }}</span><span class="sub">{{ locale === 'ar' ? r.work_place_ar : r.work_place_en }}</span></div>
       <div class="ecard-bot"><span class="tag" :class="cls(near(r))" dir="ltr" :data-testid="'docs-' + r.file_no">{{ fmt(near(r)) }}</span><span class="tag" :class="stCls(r.status)">{{ t('emp.' + r.status) }}</span></div></div>
       <div v-if="!data?.rows?.length" class="card"><div class="empty"><div class="eic">🔍</div><b>{{ t('emp.none') }}</b></div></div></div>
-    <div v-show="d !== '2'" class="card" style="padding:0"><div class="tw"><table class="emp cards" :class="{ upref: tp.hasCustom.value }" :style="tp.hasCustom.value ? 'table-layout:fixed' : ''">
+    <section class="phone-only phone-cards">
+      <article v-for="r in data?.rows" :key="r.file_no" class="phone-card" data-testid="phone-emp-row">
+        <NuxtLink :to="localePath('/employees/' + r.file_no)" class="phone-card-title">
+          <span class="av"><img v-if="r.has_photo" :src="ph(r)" loading="lazy" alt="">{{ r.has_photo ? '' : nm(r)?.[0] }}</span><span>{{ nm(r) }}</span>
+        </NuxtLink>
+        <div class="phone-meta"><bdi>{{ r.file_no }}</bdi> <span v-if="/^T/i.test(r.file_no || '')" class="tag t-warn">TEST</span> <span class="tag" :class="stCls(r.status)">{{ t('emp.' + r.status) }}</span></div>
+        <div v-if="r.job_title || r.job_title_ar">{{ r.job_title }}</div>
+        <div>{{ locale === 'ar' ? r.work_place_ar : r.work_place_en }}</div>
+        <details><summary>{{ locale === 'ar' ? 'تفاصيل المستندات والموظف' : 'Document and employee details' }}</summary>
+          <dl class="phone-card-facts">
+            <div><dt>{{ t('emp.nationality') }}</dt><dd>{{ r.nationality || '—' }}</dd></div>
+            <div><dt>{{ t('emp.nearest') }}</dt><dd><bdi>{{ fmt(near(r)) }}</bdi></dd></div>
+            <div><dt>{{ t('emp.docs') }}</dt><dd>{{ t('docs.' + docs(r)) }}</dd></div>
+          </dl>
+        </details>
+      </article>
+      <div v-if="!pending && !data?.rows?.length" class="phone-card">{{ t('emp.none') }}</div>
+    </section>
+    <div :class="{ 'phone-show-pagination': d === '2' }" v-show="d !== '2'" class="card phone-pagination" style="padding:0"><div class="tw desktop-only"><table class="emp cards" :class="{ upref: tp.hasCustom.value }" :style="tp.hasCustom.value ? 'table-layout:fixed' : ''"><tbody>
       <tr><th v-for="k in tp.visibleCols.value" :key="k" :data-testid="k === 'serial' ? 'serial-h' : undefined" :style="tp.widthOf(k) ? { width: tp.widthOf(k) + 'px' } : {}">{{ colLabel(k) }}<span class="colrz" @mousedown="rzStart($event, k)" @click.stop /></th></tr>
       <tr v-for="(r, ri) in data?.rows" :key="r.file_no" class="c" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">
         <td v-for="k in tp.visibleCols.value" :key="k" :data-label="colLabel(k)" :dir="k === 'serial' ? 'ltr' : undefined" :data-testid="k === 'serial' ? 'serial' : k === 'docs' ? 'docs-' + r.file_no : undefined" :style="k === 'status' ? 'white-space:nowrap' : ''"><template v-if="k === 'serial'">{{ (page - 1) * per + ri + 1 }}</template><template v-else-if="k === 'name'"><span class="av"><img v-if="r.has_photo" :src="ph(r)" loading="lazy" alt="">{{ r.has_photo ? '' : nm(r)[0] }}</span>{{ nm(r) }}</template><template v-else-if="k === 'file'">{{ r.file_no }} <span v-if="/^T/i.test(r.file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span></template><template v-else-if="k === 'job'">{{ r.job_title }}</template><template v-else-if="k === 'place'">{{ locale === 'ar' ? r.work_place_ar : r.work_place_en }}</template><template v-else-if="k === 'nationality'">{{ r.nationality }}</template><template v-else-if="k === 'nearest'"><span class="tag" :class="cls(near(r))" dir="ltr">{{ fmt(near(r)) }}</span></template><template v-else-if="k === 'docs'">{{ t('docs.' + docs(r)) }}</template><template v-else><span class="tag" :class="stCls(r.status)">{{ t('emp.' + r.status) }}</span></template></td></tr>
       <template v-if="pending"><tr v-for="i in 8" :key="'sk' + i"><td :colspan="Math.max(1, tp.visibleCols.value.length)"><span class="skl" :style="{ width: (35 + ((i * 17) % 55)) + '%' }"></span></td></tr></template><tr v-else-if="!data?.rows?.length"><td :colspan="Math.max(1, tp.visibleCols.value.length)"><div class="empty"><div class="eic">🔍</div><b>{{ t('emp.none') }}</b></div></td></tr>
-    </table></div>
+    </tbody></table></div>
     <select v-model.number="per" data-testid="per" style="width:auto;padding:6px"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option><option :value="10000">{{ locale === 'ar' ? 'الكل' : 'All' }}</option></select> <div class="pg"><button class="btn o s" :disabled="page <= 1" @click="page--">{{ t('emp.prev') }}</button><span>{{ page }} / {{ pages }}</span><button class="btn o s" :disabled="page >= pages" @click="page++">{{ t('emp.next') }}</button></div></div>
     <EmployeeForm v-if="showForm" @saved="saved" @close="showForm = false" />
   </div>

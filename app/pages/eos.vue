@@ -37,7 +37,7 @@ async function createLetter() { creating.value = true; try { const res = await $
 const localePath = useLocalePath()
 </script>
 <template>
-  <div><div class="top"><div><h1><UIcon name="i-lucide-calculator" class="ic" />{{ ar ? 'نهاية الخدمة' : 'End of service' }}</h1><div class="sub">{{ ar ? 'حسب ملف حساب نهاية الخدمة المعتمد. بدل الإجازات على الراتب الأساسي، بحد أقصى 60 يومًا.' : 'By the approved end-of-service calculator. Leave encashment on basic, capped at 60 days.' }}</div></div></div>
+  <div class="phone-eos"><div class="top"><div><h1><UIcon name="i-lucide-calculator" class="ic" />{{ ar ? 'نهاية الخدمة' : 'End of service' }}</h1><div class="sub">{{ ar ? 'حسب ملف حساب نهاية الخدمة المعتمد. بدل الإجازات على الراتب الأساسي، بحد أقصى 60 يومًا.' : 'By the approved end-of-service calculator. Leave encashment on basic, capped at 60 days.' }}</div></div></div>
     <div class="card">
       <div class="row" style="margin-bottom:12px;gap:6px" data-testid="eos-mode">
         <button class="btn" :class="{on: mode==='auto'}" data-testid="eos-mode-auto" @click="mode='auto'">{{ ar ? 'تلقائي' : 'Automatic' }}</button>
@@ -56,7 +56,7 @@ const localePath = useLocalePath()
       <div v-if="mode==='manual' && !r && !err" class="hint" data-testid="eos-manual-hint">{{ ar ? 'تظهر النتيجة بعد الضغط على «احسب» فقط' : 'The result appears only after pressing Calculate' }}</div>
       <div class="row" style="margin-top:14px"><button v-if="r && r.final" class="btn" data-testid="eos-letter" :disabled="creating" @click="createLetter">{{ ar ? 'إنشاء خطاب التسوية' : 'Create settlement letter' }}</button></div>
     </div>
-    <div v-if="r" class="card" data-testid="eos-result"><div class="tw"><table>
+    <div v-if="r" class="card" data-testid="eos-result"><div class="tw"><table><tbody>
       <tr><td>{{ ar ? 'تاريخ التعيين' : 'Hire date' }}</td><td dir="ltr" data-testid="eos-hire">{{ r.employee.join_date.split('-').reverse().join('/') }}</td></tr>
       <tr><td>{{ ar ? 'نهاية الخدمة بعد خصم بدون راتب' : 'End date after unpaid days' }}</td><td dir="ltr">{{ r.terminationAfterUnpaid.split('-').reverse().join('/') }}</td></tr>
       <tr><td>{{ ar ? 'المدة بالأشهر' : 'Service months' }}</td><td data-testid="eos-months">{{ r.months }}</td></tr>
@@ -68,7 +68,7 @@ const localePath = useLocalePath()
         <tr><td>{{ ar ? `بدل إجازات (${r.leave.days} يوم × ${fm(r.leave.daily)})` : `Leave encashment (${r.leave.days} days x ${fm(r.leave.daily)})` }}</td><td data-testid="eos-leave">{{ fm(r.leave.amount) }}</td></tr>
         <tr><td><b>{{ ar ? 'الإجمالي' : 'Total' }}</b></td><td><b data-testid="eos-grand">{{ fm(r.grand) }}</b></td></tr>
       </template>
-    </table></div></div>
+    </tbody></table></div></div>
   </div>
 </template>
 

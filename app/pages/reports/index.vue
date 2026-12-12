@@ -23,50 +23,50 @@ const restoreDoc = async (d: any) => { await $fetch('/api/documents-archive/rest
 const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_en)
 </script>
 <template>
-  <div>
+  <div class="phone-reports">
     <div class="top"><div><h1><UIcon name="i-lucide-bar-chart-3" class="ic" />{{ t('nav.reports') }}</h1></div></div>
     <h3><UIcon name="i-lucide-search" class="ic" />{{ t('rep.gsTitle') }}</h3>
     <input v-model="gs" class="search wide" data-testid="gs-search" :placeholder="t('rep.gsPh')" :aria-label="t('rep.gsPh')" style="margin-bottom:12px" @input="gsSearch"><span class="search-hint" data-testid="gs-search-hint">{{ t('rep.gsPh') }}</span>
-    <div v-if="gsRes" class="card" data-testid="gs-res"><div class="tw"><table>
+    <div v-if="gsRes" class="card" data-testid="gs-res"><div class="tw phone-stack-table"><table><tbody>
       <tr v-for="e in gsRes.employees" :key="'e' + e.file_no" class="c" data-testid="gs-emp" @click="navigateTo(localePath('/employees/' + e.file_no))">
         <td dir="ltr">{{ e.file_no }}<span v-if="/^T/i.test(e.file_no || '')" class="tag bad" style="margin-inline-start:6px">TEST</span></td><td>{{ nm(e) }}</td><td>{{ t('rep.employee') }}</td><td>{{ t('rep.balance') }}: {{ e.balance }}</td><td>{{ t('rep.docs') }}: {{ e.docs }}</td></tr>
       <tr v-for="r in gsRes.letters" :key="'l' + r.id" class="c" data-testid="gs-letter" @click="goRow(r)">
         <td dir="ltr">{{ r.employee_file_no || '—' }}</td><td>{{ r.employee_name }}</td><td>{{ typeLabel(r.type, locale) }}</td><td dir="ltr" colspan="2"><b>{{ r.ref_no || t('letters.noref') }}</b></td></tr>
       <tr v-if="!gsRes.employees.length && !gsRes.letters.length"><td colspan="5" class="sub">{{ t('emp.none') }}</td></tr>
-    </table></div></div>
+    </tbody></table></div></div>
     <h3 style="margin-top:22px"><UIcon name="i-lucide-folder-open" class="ic" />{{ t('rep.earchTitle') }}</h3>
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+    <div class="row phone-tools" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       <select v-model="dKind" class="search" style="width:auto" data-testid="rep-kind"><option value="">{{ t('emp.all') }}</option><option v-for="k in earch?.kinds || []" :key="k" :value="k">{{ t('doc.' + k) }}</option></select>
       <DatePick v-model="dFrom" testid="rep-from" :placeholder="t('rep.from')" />
       <DatePick v-model="dTo" testid="rep-to" :placeholder="t('rep.to')" />
       <span class="sub" data-testid="rep-count">{{ t('emp.total') }}: {{ earch?.total ?? 0 }}</span>
     </div>
-    <div class="card"><div class="tw"><table>
-      <tr><th>{{ t('emp.emp') }}</th><th>{{ t('rep.docType') }}</th><th>{{ t('rep.docDate') }}</th></tr>
+    <div class="card"><div class="tw phone-stack-table"><table><tbody>
+      <tr class="phone-table-head"><th>{{ t('emp.emp') }}</th><th>{{ t('rep.docType') }}</th><th>{{ t('rep.docDate') }}</th></tr>
       <tr v-for="d in earch?.rows || []" :key="d.file_no + d.kind" class="c" data-testid="earch-row" @click="navigateTo(localePath('/employees/' + d.file_no))">
         <td>{{ nm(d) }} <span dir="ltr" class="sub">{{ d.file_no }}</span></td><td>{{ t('doc.' + d.kind) }}</td><td dir="ltr">{{ fmtD(d.created_at) }}</td></tr>
       <tr v-if="!(earch?.rows || []).length"><td colspan="3" class="sub">{{ t('rep.noDocs') }}</td></tr>
-    </table></div>
-    <div style="display:flex;align-items:center;gap:10px;padding:8px">
+    </tbody></table></div>
+    <div class="phone-rep-pager" style="display:flex;align-items:center;gap:10px;padding:8px">
       <select v-model.number="dPer" data-testid="rep-per" style="width:auto;padding:6px"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option></select>
       <div class="pg"><button class="btn o s" data-testid="rep-prev" :disabled="dPage <= 1" @click="dPage--">{{ t('emp.prev') }}</button><span data-testid="rep-page">{{ dPage }} / {{ dPages }}</span><button class="btn o s" data-testid="rep-next" :disabled="dPage >= dPages" @click="dPage++">{{ t('emp.next') }}</button></div>
     </div></div>
     <h3 style="margin-top:22px"><UIcon name="i-lucide-archive" class="ic" />{{ t('rep.archTitle') }}</h3>
-    <div class="card"><div class="tw"><table>
-      <tr><th>{{ t('emp.file') }}</th><th>{{ t('emp.emp') }}</th><th>{{ t('rep.cancelledOn') }}</th></tr>
+    <div class="card"><div class="tw phone-stack-table"><table><tbody>
+      <tr class="phone-table-head"><th>{{ t('emp.file') }}</th><th>{{ t('emp.emp') }}</th><th>{{ t('rep.cancelledOn') }}</th></tr>
       <tr v-for="e in archived?.rows" :key="e.file_no" class="c" data-testid="arch-row" @click="navigateTo(localePath('/employees/' + e.file_no))">
         <td dir="ltr">{{ e.file_no }}<span v-if="/^T/i.test(e.file_no || '')" class="tag bad" style="margin-inline-start:6px">TEST</span></td><td>{{ nm(e) }}</td><td dir="ltr">{{ fmtD(e.cancelled_on) }}</td></tr>
       <tr v-if="!archived?.rows?.length"><td colspan="3" class="sub">{{ t('emp.none') }}</td></tr>
-    </table></div></div>
+    </tbody></table></div></div>
     <template v-if="isOffice">
     <h3 style="margin-top:22px"><UIcon name="i-lucide-trash-2" class="ic" />{{ t('rep.delArchTitle') }}</h3>
-    <div class="card" data-testid="del-arch"><div class="tw"><table>
-      <tr><th>{{ t('emp.emp') }}</th><th>{{ t('rep.docType') }}</th><th>{{ t('rep.deletedOn') }}</th><th>{{ t('rep.deletedBy') }}</th><th></th></tr>
+    <div class="card" data-testid="del-arch"><div class="tw phone-stack-table"><table><tbody>
+      <tr class="phone-table-head"><th>{{ t('emp.emp') }}</th><th>{{ t('rep.docType') }}</th><th>{{ t('rep.deletedOn') }}</th><th>{{ t('rep.deletedBy') }}</th><th></th></tr>
       <tr v-for="d in delArch" :key="d.file_no + d.kind" data-testid="del-arch-row">
         <td>{{ nm(d) }} <span dir="ltr" class="sub">{{ d.file_no }}</span></td><td>{{ t('doc.' + d.kind) }}</td><td dir="ltr">{{ fmtD(d.deleted_at) }}</td><td>{{ d.deleted_by_name || '—' }}</td>
         <td><a class="btn o s" :href="'/api/employees/' + d.file_no + '/documents/' + d.kind + '?archived=1'" target="_blank" data-testid="del-arch-view">{{ t('rep.viewDoc') }}</a> <button class="btn o s" data-testid="del-arch-restore" @click="restoreDoc(d)">{{ t('rep.restore') }}</button></td></tr>
       <tr v-if="!delArch?.length"><td colspan="5" class="sub">{{ t('rep.delArchNone') }}</td></tr>
-    </table></div></div>
+    </tbody></table></div></div>
     </template>
   </div>
 </template>
