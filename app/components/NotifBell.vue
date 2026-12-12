@@ -19,7 +19,7 @@ async function readAll() { await $fetch('/api/notices/read', { method: 'POST', b
 </script>
 <template>
   <div class="nb" data-testid="notif-bell">
-    <button class="nb-btn" data-testid="notif-btn" :aria-label="t('notif.title')" @click="open = !open"><UIcon name="i-lucide-bell" class="ic" /><span v-if="unread" class="nb-badge" data-testid="notif-count">{{ unread > 99 ? '99+' : unread }}</span></button>
+    <button class="nb-btn" data-testid="notif-btn" :aria-label="t('notif.title')"  :aria-expanded="open" @click="open = !open"><UIcon name="i-lucide-bell" class="ic" /><span v-if="unread" class="nb-badge" data-testid="notif-count">{{ unread > 99 ? '99+' : unread }}</span></button>
     <div v-if="open" class="nb-back" @click="open = false" />
     <div v-if="open" class="nb-panel" data-testid="notif-panel">
       <div class="nb-head"><b>{{ t('notif.title') }}</b><span class="nb-sp" /><button v-if="unread" class="nb-link" data-testid="notif-readall" @click="readAll">{{ t('notif.readAll') }}</button></div>

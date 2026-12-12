@@ -38,24 +38,30 @@ onMounted(() => { setTimeout(() => fitCells(document), 350); window.addEventList
 async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); await navigateTo(localePath('/login')) }
 </script>
 <template>
-  <div class="mbar"><button data-testid="menu" :aria-label="t('nav.menu')" @click="open = !open"><UIcon name="i-material-symbols-menu-rounded" class="ic" /></button><div class="mbrand"><img src="/logo.png" alt="JAP"><div class="mbrand-t"><b>مكتب قصر جبل علي</b><span dir="ltr">JEBEL ALI PALACE OFFICE</span></div></div></div>
+  <header class="phone-header">
+    <button type="button" class="phone-menu" data-testid="menu" :aria-label="t('nav.menu')" :aria-expanded="open" aria-controls="office-navigation" @click="open = !open" @keydown.esc="open = false"><UIcon name="i-material-symbols-menu-rounded" class="ic" /></button>
+    <div class="gbar"><GlobalSearch /></div>
+    <NotifBell v-if="me?.role === 'office'" />
+  </header>
   <div class="scrim" :class="{ open }" data-testid="scrim" @click="open = false" />
-  <aside data-testid="sidebar" :class="{ open }">
+  <aside id="office-navigation" data-testid="sidebar" :class="{ open }">
     <div class="logo"><img src="/logo.png" alt="JAP"></div>
     <div class="brandline">{{ locale === 'ar' ? 'الموارد البشرية - مكتب قصر جبل علي' : 'Human Resources - Jebel Ali Palace Office' }}</div>
 
     <template v-if="me">
-      <div class="navs"><NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-material-symbols-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink></div>
+      <div class="navs"><NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" @click="open = false" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-material-symbols-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink></div>
     </template>
     <div class="sp" />
     <div class="side-foot"><div v-if="me" class="nav" style="cursor:pointer" :data-tip="t('nav.logout')" @click="logout"><UIcon name="i-material-symbols-logout-rounded" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
     <div class="user">{{ t('internal') }}</div>
     <div class="side-tools"><button class="icbtn" data-testid="sb-toggle" :data-tip="t('nav.collapse')" @click="sbToggle"><UIcon name="i-lucide-panel-left" class="ic" /></button><NuxtLink :to="switchLocalePath(other)" class="icbtn" data-testid="lang" :data-tip="t('lang')"><b>{{ locale === 'ar' ? 'EN' : 'ع' }}</b></NuxtLink><button class="icbtn" data-testid="font-toggle" :data-tip="t('font.label') + ': ' + fontName" @click="fntToggle"><UIcon name="i-lucide-type" class="ic" /></button><button class="icbtn" data-testid="dark-toggle" :data-tip="dark ? t('lightMode') : t('darkMode')" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" /></button></div></div>
   </aside>
-  <NotifBell v-if="me?.role === 'office'" />
-  <main><div class="gbar"><GlobalSearch /></div><slot /><div class="wm">{{ t('rights') }}</div></main>
+  <main class="office-main"><slot /><div class="wm">{{ t('rights') }}</div></main>
 </template>
 
 <style scoped>
 main :deep(.top) { padding-inline-end: 60px }
+@media screen and (max-width: 820px) {
+  main :deep(.top) { padding-inline-end: 0 }
+}
 </style>

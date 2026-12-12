@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { typeLabel } from '../../shared/letters'
 const { t, locale } = useI18n()
+const phonePlaceholder = computed(() => locale.value === 'ar' ? 'بحث في المكتب' : 'Search the office')
 const localePath = useLocalePath()
 const q = ref('')
 const res = ref<any>(null)
@@ -40,9 +41,9 @@ function navKeys(e: KeyboardEvent) {
   <div class="gsw">
     <div class="gsbar" data-testid="gs-bar" @focusin="barFocus = true" @focusout="barFocus = false">
       <UIcon name="i-lucide-search" class="ic" />
-      <input v-model="q" data-testid="gs-input" :placeholder="t('gs.placeholder')" @keydown="navKeys">
+      <input v-model="q" data-testid="gs-input" type="search" :aria-label="t('gs.placeholder')" :placeholder="phonePlaceholder" @keydown="navKeys">
       <kbd dir="ltr">Ctrl K</kbd>
-      <div v-if="barFocus && (res || loading)" class="gsdrop" data-testid="gs-drop">
+      <div v-if="barFocus && (res || loading)" class="gsdrop" data-testid="gs-drop" @mousedown.prevent>
         <GsResults :groups="groups" :idx="idx" :loading="loading" :empty="empty" @pick="go" />
       </div>
     </div>

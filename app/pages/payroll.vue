@@ -168,13 +168,21 @@ function printCur() { if (!loaded.value) return; printTable({ title: t('nav.payr
         <div class="card kpi ok" data-testid="kpi-all"><span>{{ t('pay.total') }}</span><b>{{ !loaded || noDraft ? '—' : fmt(cur?.totals?.all) }}</b><span>{{ !loaded || noDraft ? '—' : (cur?.rows?.length || 0) + ' ' + t('pay.lines') }}</span></div>
       </div>
       <div class="row" style="margin-bottom:12px"><span v-for="c in ['all', 'bank', 'prepay', 'cash']" :key="c" class="chip" :class="{ on: chFilter === c }" :data-testid="'chip-' + c" @click="chFilter = c">{{ c === 'all' ? t('emp.all') : chName(c) }}</span></div>
-      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="curDefs" :tp="curTp.tp" /><button v-if="loaded" class="btn o" data-testid="tbl-print" @click="printCur"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button></div><div class="tw"><table class="emp" :class="{ upref: curTp.tp.hasCustom.value }">
+      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols class="pay-desktop" :cols="curDefs" :tp="curTp.tp" /><button v-if="loaded" class="btn o" data-testid="tbl-print" @click="printCur"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button></div><div class="tw pay-desktop"><table class="emp" :class="{ upref: curTp.tp.hasCustom.value }">
         <tr><th v-for="k in curTp.tp.visibleCols.value" :key="k" :style="curTp.tp.widthOf(k) ? { width: curTp.tp.widthOf(k) + 'px' } : {}">{{ curTp.label(k) }}<span class="colrz" @mousedown="curTp.rzStart($event, k)" @click.stop /></th><th v-if="canEdit"></th></tr>
         <template v-if="loaded"><tr v-for="r in rowsShown" :key="r.id" data-testid="pay-row">
           <td v-for="k in curTp.tp.visibleCols.value" :key="k" :data-label="curTp.label(k)" :dir="k === 'amount' ? 'ltr' : undefined"><template v-if="k === 'emp'">{{ nm(r) }}<div class="sub" dir="ltr">{{ r.employee_id }}<span v-if="/^T/i.test(r.employee_id || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></div></template><template v-else-if="k === 'channel'">{{ chName(r.channel) }}</template><template v-else-if="k === 'amount'">{{ fmt(r.amount) }}</template><template v-else-if="k === 'days'">{{ r.days }}</template><template v-else>{{ r.remark }}</template></td>
           <td v-if="canEdit" style="white-space:nowrap"><template v-if="r.status === 'draft'"><button class="btn o s" data-testid="pay-edit" @click="editRow(r)">{{ t('emp.edit') }}</button> <button class="btn d s" data-testid="pay-del" @click="delRow(r)">{{ t('emp.del') }}</button></template></td></tr></template>
         <template v-if="loaded"><tr v-if="!rowsShown.length"><td :colspan="Math.max(1, curTp.tp.visibleCols.value.length + (canEdit ? 1 : 0))" class="sub">{{ t('pay.noRows') }}</td></tr></template>
-      </table></div></div>
+      </table></div>
+      <div v-if="loaded" class="pay-mobile" data-testid="pay-mobile-list">
+        <article v-for="r in rowsShown" :key="r.id" class="pay-mobile-card" data-testid="pay-mobile-card">
+          <div class="pay-mobile-primary"><strong dir="auto">{{ nm(r) }}</strong><b class="pay-mobile-amount" :aria-label="t('pay.amount') + ': ' + fmt(r.amount)"><span dir="ltr">{{ fmt(r.amount) }}</span> <small>{{ locale === 'ar' ? 'درهم' : 'AED' }}</small></b></div>
+          <div class="pay-mobile-secondary"><span>{{ chName(r.channel) }}</span><span class="pay-mobile-note" dir="auto">{{ r.remark || '—' }}</span></div>
+          <div class="pay-mobile-tools"><span dir="ltr">{{ r.employee_id }} <span v-if="/^T/i.test(r.employee_id || '')">TEST</span></span><span v-if="r.days !== null && r.days !== undefined && r.days !== ''">{{ t('pay.days') }}: {{ r.days }}</span><div v-if="canEdit && r.status === 'draft'" class="pay-mobile-actions"><button class="btn o s" data-testid="pay-mobile-edit" @click="editRow(r)">{{ t('emp.edit') }}</button><button class="btn d s" data-testid="pay-mobile-del" @click="delRow(r)">{{ t('emp.del') }}</button></div></div>
+        </article>
+          <div v-if="!rowsShown.length" class="sub">{{ t('pay.noRows') }}</div>
+      </div></div>
       <div v-if="canEdit && loaded && selMonth && !cur?.locked" class="card" style="margin-top:14px" data-testid="pay-form">
         <b>{{ editId ? t('pay.editRow') : t('pay.addRow') }}</b>
         <div class="row" style="align-items:end;margin-top:8px">
@@ -199,12 +207,38 @@ function printCur() { if (!loaded.value) return; printTable({ title: t('nav.payr
         <div class="row sub" style="gap:14px"><span>{{ entName(arch.source.entity) }}</span><span>{{ chName(arch.source.channel) }}</span><span>{{ arch.rows?.length }} {{ t('pay.lines') }}</span><span class="tag ok">{{ t('pay.archived') }}</span></div>
         <b dir="auto">{{ arch.source.original_name }}</b><div class="sub" dir="auto">{{ arch.source.source_sheet }}</div>
       </div>
-      <div v-if="arch?.source" class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="archDefs" :tp="archTp.tp" /></div><div class="tw"><table class="emp" :class="{ upref: archTp.tp.hasCustom.value }">
+      <div v-if="arch?.source" class="card"><div class="row pay-desktop" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="archDefs" :tp="archTp.tp" /></div><div class="tw pay-desktop"><table class="emp" :class="{ upref: archTp.tp.hasCustom.value }">
         <tr><th v-for="k in archTp.tp.visibleCols.value" :key="k" :style="archTp.tp.widthOf(k) ? { width: archTp.tp.widthOf(k) + 'px' } : {}">{{ archTp.label(k) }}<span class="colrz" @mousedown="archTp.rzStart($event, k)" @click.stop /></th></tr>
         <tr v-for="r in pageRows" :key="r.source_row" data-testid="arch-row"><td v-for="k in archTp.tp.visibleCols.value" :key="k" :data-label="archTp.label(k)" :dir="k === 'row' || k === 'id' || k === 'amount' ? 'ltr' : undefined"><template v-if="k === 'row'">{{ r.source_row }}</template><template v-else-if="k === 'id'">{{ r.employee_id }}</template><template v-else-if="k === 'name'">{{ locale === 'ar' && r.name_ar ? r.name_ar : r.name }}</template><template v-else-if="k === 'amount'">{{ r.amount === null ? '' : fmt(r.amount) }}</template><template v-else>{{ r.remark }}</template></td></tr>
       </table></div>
+      <div class="pay-mobile" data-testid="arch-mobile-list">
+        <article v-for="r in pageRows" :key="r.source_row" class="pay-mobile-card" data-testid="arch-mobile-card">
+          <div class="pay-mobile-primary"><strong dir="auto">{{ locale === 'ar' && r.name_ar ? r.name_ar : r.name }}</strong><b v-if="r.amount !== null" class="pay-mobile-amount" :aria-label="t('pay.amount') + ': ' + fmt(r.amount)"><span dir="ltr">{{ fmt(r.amount) }}</span> <small>{{ locale === 'ar' ? 'درهم' : 'AED' }}</small></b></div>
+          <div class="pay-mobile-secondary"><span>{{ chName(arch.source.channel) }}</span><span class="pay-mobile-note" dir="auto">{{ r.remark || '—' }}</span></div>
+          <div class="pay-mobile-tools"><span>{{ t('pay.srcRow') }} <b dir="ltr">{{ r.source_row }}</b></span><span v-if="r.employee_id" dir="ltr">{{ r.employee_id }}</span></div>
+        </article>
+      </div>
       <div class="row" style="margin-top:10px;align-items:center"><select v-model.number="per" data-testid="per" style="width:auto;padding:6px"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option><option :value="10000">{{ locale === 'ar' ? 'الكل' : 'All' }}</option></select><button class="btn o s" :disabled="page === 0" @click="page--">{{ t('emp.prev') }}</button><span class="sub">{{ page * per + 1 }}-{{ Math.min(page * per + per, arch.rows.length) }} / {{ arch.rows.length }}</span><button class="btn o s" :disabled="page * per + per >= arch.rows.length" @click="page++">{{ t('emp.next') }}</button></div></div>
       <div v-else class="card sub" data-testid="arch-empty">{{ t('pay.choose') }}</div>
     </template>
   </div>
 </template>
+
+<style scoped>
+.pay-mobile { display:none }
+@media (max-width: 640px) and (orientation: portrait) {
+  .pay-desktop { display:none!important }
+  .pay-mobile { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0 }
+  .pay-mobile-card { min-width:0; border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--card,#fff) }
+  .pay-mobile-primary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 10px; align-items:start; font-size:16px; line-height:1.45 }
+  .pay-mobile-primary strong,.pay-mobile-note { min-width:0; word-break:normal; overflow-wrap:break-word }
+  .pay-mobile-amount { font-variant-numeric:tabular-nums; font-size:17px; text-align:end; min-width:0 }
+  .pay-mobile-amount span { display:inline-block; white-space:nowrap }
+  .pay-mobile-amount small { display:inline-block; font-size:12px; color:var(--mut) }
+  .pay-mobile-secondary { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:6px 10px; font-size:14px; line-height:1.55; margin-top:6px; color:var(--mut) }
+  .pay-mobile-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; font-size:12px; margin-top:8px; color:var(--mut) }
+  .pay-mobile-actions { display:flex; flex-wrap:wrap; gap:6px; margin-inline-start:auto }
+  .pay-mobile-actions .btn { min-height:44px; min-width:44px }
+  .pay-mobile-note { white-space:pre-wrap }
+}
+</style>
