@@ -285,7 +285,8 @@
     "stepType": "Type",
     "stepData": "Details",
     "stepPreview": "Preview",
-    "pvHint": "The preview updates as you type"
+    "pvHint": "The preview updates as you type",
+    "delete": "Delete"
   },
   "act": {
     "letterhead_save": "Letterhead image replaced",
@@ -393,7 +394,9 @@
     "deletedBy": "By",
     "restore": "Restore",
     "restored": "Restored",
-    "viewDoc": "View"
+    "viewDoc": "View",
+    "from": "From date",
+    "to": "To date"
   },
   "pay": {
     "sub": "Draft preparation only - no payments are sent and the original bank files are not changed",
@@ -459,7 +462,10 @@
     "fill": "Fill from employee files",
     "fillDone": "{n} rows added from employee files",
     "fillConfirm": "Fill this month's draft from the employee files (current salary + bank)?",
-    "fillLocked": "Month is locked - reopen it first"
+    "fillLocked": "Month is locked - reopen it first",
+    "noDraft": "No payroll draft for this month ({month}). Pick another month or create the draft.",
+    "loading": "Loading…",
+    "loadError": "Could not load payroll. Try again."
   },
   "doc": {
     "photo": "Personal photo",

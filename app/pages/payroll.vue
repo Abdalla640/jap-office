@@ -17,8 +17,16 @@ async function bSave() {
 async function bDel(m: any) { if (!confirm(t('pay.delConfirmB'))) return; await $fetch(`/api/payroll/budget/${m.month}`, { method: 'DELETE' }); await refBud() }
 // current
 const month = ref('')
-const { data: cur, refresh: refCur } = await useFetch<any>('/api/payroll', { query: { month }, headers: useRequestHeaders(['cookie']) })
-watch(() => cur.value?.month, m => { if (m && !month.value) month.value = m })
+// Default view: current Dubai month (explicit TZ keeps SSR/client identical). Existing drafts stay one pick away in the datalist.
+const nowDubaiMonth = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' }).slice(0, 7)
+const selMonth = computed(() => month.value || nowDubaiMonth)
+const { data: cur, refresh: refCur, status: curStatus, error: curErr } = await useFetch<any>('/api/payroll', { query: computed(() => ({ month: selMonth.value })), headers: useRequestHeaders(['cookie']) })
+// Distinct states: loading, failed fetch, and true empty (no draft). Empty never masquerades as zero amounts,
+// and a failed/pending load never exposes stale rows, totals, export or mutation controls.
+const loaded = computed(() => curStatus.value === 'success' && !curErr.value)
+const noDraft = computed(() => loaded.value && !(cur.value?.rows || []).length)
+// Month switch never carries an edit target or stale form into another month's draft.
+watch(selMonth, () => { editId.value = 0; form.value = { ...blank }; msg.value = ''; lockMsg.value = ''; fillMsg.value = '' })
 const chFilter = ref('all')
 const chName = (c: string) => t('pay.ch_' + c)
 const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_en) || r.employee_id
@@ -29,10 +37,11 @@ const blank = { employee_id: '', channel: 'bank', amount: '', days: '', remark: 
 const form = ref<any>({ ...blank }); const editId = ref(0); const msg = ref('')
 const empVal = computed({ get: () => form.value.employee_id, set: v => { form.value.employee_id = String(v).split(' - ')[0] } })
 async function save() {
+  if (!loaded.value) return
   msg.value = ''
   try {
     if (editId.value) await $fetch(`/api/payroll/${editId.value}`, { method: 'PUT', body: { ...form.value, amount: Number(form.value.amount) } })
-    else await $fetch('/api/payroll', { method: 'POST', body: { ...form.value, month: month.value, amount: Number(form.value.amount) } })
+    else await $fetch('/api/payroll', { method: 'POST', body: { ...form.value, month: selMonth.value, amount: Number(form.value.amount) } })
     form.value = { ...blank }; editId.value = 0; await refCur()
   } catch (e: any) { const c = e?.data?.statusMessage || 'error'; msg.value = te('pay.err_' + c) ? t('pay.err_' + c) : c }
 }
@@ -40,6 +49,7 @@ function editRow(r: any) { editId.value = r.id; form.value = { employee_id: r.em
 async function delRow(r: any) { if (!confirm(t('pay.delConfirm'))) return; await $fetch(`/api/payroll/${r.id}`, { method: 'DELETE' }); await refCur() }
 const lockMsg = ref('')
 async function toggleLock() {
+  if (!loaded.value) return
   lockMsg.value = ''
   const unlocking = !!cur.value?.locked
   let reason = ''
@@ -47,7 +57,7 @@ async function toggleLock() {
     reason = (window.prompt(t('pay.reopenReason')) || '').trim()
     if (!reason) return
   }
-  try { await $fetch('/api/payroll/lock', { method: 'POST', body: { month: month.value, lock: !cur.value?.locked, reason } }); await refCur() }
+  try { await $fetch('/api/payroll/lock', { method: 'POST', body: { month: selMonth.value, lock: !cur.value?.locked, reason } }); await refCur() }
   catch (e: any) {
     const c = e?.data?.statusMessage || ''
     lockMsg.value = c === 'reopen_manager_only' || c === 'manager_only' ? t('pay.unlockMgr')
@@ -58,9 +68,10 @@ async function toggleLock() {
 }
 const fillMsg = ref('')
 async function fillMonth() {
+  if (!loaded.value) return
   fillMsg.value = ''; lockMsg.value = ''
   if (!confirm(t('pay.fillConfirm'))) return
-  try { const r: any = await $fetch('/api/payroll/fill', { method: 'POST', body: { month: month.value } }); fillMsg.value = t('pay.fillDone', { n: r.added }); await refCur() }
+  try { const r: any = await $fetch('/api/payroll/fill', { method: 'POST', body: { month: selMonth.value } }); fillMsg.value = t('pay.fillDone', { n: r.added }); await refCur() }
   catch (e: any) { lockMsg.value = e?.data?.statusMessage === 'month_locked' ? t('pay.fillLocked') : t('form.error') }
 }
 // archive
@@ -106,7 +117,7 @@ const curCell = (k: string, r: any): string => {
   if (k === 'days') return String(r.days || '')
   return r.remark || ''
 }
-function printCur() { printTable({ title: t('nav.payroll') + ' ' + month.value, headers: curTp.tp.visibleCols.value.map(curTp.label), rows: rowsShown.value.map((r: any) => curTp.tp.visibleCols.value.map(k => curCell(k, r))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
+function printCur() { if (!loaded.value) return; printTable({ title: t('nav.payroll') + ' ' + selMonth.value, headers: curTp.tp.visibleCols.value.map(curTp.label), rows: rowsShown.value.map((r: any) => curTp.tp.visibleCols.value.map(k => curCell(k, r))), dir: locale.value === 'ar' ? 'rtl' : 'ltr' }) }
 </script>
 <template>
   <div>
@@ -139,27 +150,32 @@ function printCur() { printTable({ title: t('nav.payroll') + ' ' + month.value, 
 
     <template v-if="tab === 'cur'">
       <div class="row" style="margin-bottom:14px;align-items:end">
-        <label>{{ t('pay.month') }}<input v-model="month" class="search" type="month" list="pay-months" style="width:150px" data-testid="pay-month" @change="refCur()"><datalist id="pay-months"><option v-for="m in cur?.months" :key="m" :value="m" /></datalist></label>
-        <a v-if="month" class="btn o" data-testid="pay-csv" :href="`/api/payroll/csv?month=${month}`">{{ t('pay.csv') }}</a>
-        <button v-if="canEdit && month && !cur?.locked" class="btn o" data-testid="pay-fill" @click="fillMonth">{{ t('pay.fill') }}</button>
-        <button v-if="canEdit && cur?.rows?.length" class="btn o" data-testid="pay-lock" @click="toggleLock">{{ cur?.locked ? t('pay.unlock') : t('pay.lock') }}</button>
+        <label>{{ t('pay.month') }}<input :value="selMonth" class="search" type="month" list="pay-months" style="width:150px" data-testid="pay-month" @change="month = ($event.target as HTMLInputElement).value"><datalist id="pay-months"><option v-for="m in cur?.months" :key="m" :value="m" /></datalist></label>
+        <a v-if="loaded && selMonth" class="btn o" data-testid="pay-csv" :href="`/api/payroll/csv?month=${selMonth}`">{{ t('pay.csv') }}</a>
+        <button v-if="canEdit && loaded && selMonth && !cur?.locked" class="btn o" data-testid="pay-fill" @click="fillMonth">{{ t('pay.fill') }}</button>
+        <button v-if="canEdit && loaded && cur?.rows?.length" class="btn o" data-testid="pay-lock" @click="toggleLock">{{ cur?.locked ? t('pay.unlock') : t('pay.lock') }}</button>
         <span v-if="cur?.locked" class="tag ok" data-testid="pay-locked">{{ t('pay.locked') }}</span>
         <span v-if="lockMsg" class="err" data-testid="lock-err">{{ lockMsg }}</span>
         <span v-if="fillMsg" class="tag ok" data-testid="fill-ok">{{ fillMsg }}</span>
       </div>
+      <div style="margin-bottom:16px">
+        <div v-if="curStatus === 'pending'" class="card" data-testid="pay-loading">{{ t('pay.loading') }}</div>
+        <div v-else-if="curErr" class="card err" data-testid="pay-loaderr">{{ t('pay.loadError') }}</div>
+        <div v-else-if="noDraft" class="card" style="border-style:dashed" data-testid="pay-nodraft">{{ t('pay.noDraft', { month: selMonth }) }}</div>
+      </div>
       <div class="row" style="margin-bottom:16px">
-        <div v-for="c in ['bank', 'prepay', 'cash']" :key="c" class="card kpi" :data-testid="'kpi-' + c"><span>{{ chName(c) }}</span><b>{{ fmt(cur?.totals?.[c]) }}</b></div>
-        <div class="card kpi ok" data-testid="kpi-all"><span>{{ t('pay.total') }}</span><b>{{ fmt(cur?.totals?.all) }}</b><span>{{ cur?.rows?.length || 0 }} {{ t('pay.lines') }}</span></div>
+        <div v-for="c in ['bank', 'prepay', 'cash']" :key="c" class="card kpi" :data-testid="'kpi-' + c"><span>{{ chName(c) }}</span><b>{{ !loaded || noDraft ? '—' : fmt(cur?.totals?.[c]) }}</b></div>
+        <div class="card kpi ok" data-testid="kpi-all"><span>{{ t('pay.total') }}</span><b>{{ !loaded || noDraft ? '—' : fmt(cur?.totals?.all) }}</b><span>{{ !loaded || noDraft ? '—' : (cur?.rows?.length || 0) + ' ' + t('pay.lines') }}</span></div>
       </div>
       <div class="row" style="margin-bottom:12px"><span v-for="c in ['all', 'bank', 'prepay', 'cash']" :key="c" class="chip" :class="{ on: chFilter === c }" :data-testid="'chip-' + c" @click="chFilter = c">{{ c === 'all' ? t('emp.all') : chName(c) }}</span></div>
-      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="curDefs" :tp="curTp.tp" /><button class="btn o" data-testid="tbl-print" @click="printCur"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button></div><div class="tw"><table class="emp" :class="{ upref: curTp.tp.hasCustom.value }">
+      <div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><TableCols :cols="curDefs" :tp="curTp.tp" /><button v-if="loaded" class="btn o" data-testid="tbl-print" @click="printCur"><UIcon name="i-lucide-printer" class="ic" />{{ t('tbl.print') }}</button></div><div class="tw"><table class="emp" :class="{ upref: curTp.tp.hasCustom.value }">
         <tr><th v-for="k in curTp.tp.visibleCols.value" :key="k" :style="curTp.tp.widthOf(k) ? { width: curTp.tp.widthOf(k) + 'px' } : {}">{{ curTp.label(k) }}<span class="colrz" @mousedown="curTp.rzStart($event, k)" @click.stop /></th><th v-if="canEdit"></th></tr>
-        <tr v-for="r in rowsShown" :key="r.id" data-testid="pay-row">
+        <template v-if="loaded"><tr v-for="r in rowsShown" :key="r.id" data-testid="pay-row">
           <td v-for="k in curTp.tp.visibleCols.value" :key="k" :data-label="curTp.label(k)" :dir="k === 'amount' ? 'ltr' : undefined"><template v-if="k === 'emp'">{{ nm(r) }}<div class="sub" dir="ltr">{{ r.employee_id }}<span v-if="/^T/i.test(r.employee_id || '')" class="tag bad" data-testid="test-badge" style="margin-inline-start:6px">TEST</span></div></template><template v-else-if="k === 'channel'">{{ chName(r.channel) }}</template><template v-else-if="k === 'amount'">{{ fmt(r.amount) }}</template><template v-else-if="k === 'days'">{{ r.days }}</template><template v-else>{{ r.remark }}</template></td>
-          <td v-if="canEdit" style="white-space:nowrap"><template v-if="r.status === 'draft'"><button class="btn o s" data-testid="pay-edit" @click="editRow(r)">{{ t('emp.edit') }}</button> <button class="btn d s" data-testid="pay-del" @click="delRow(r)">{{ t('emp.del') }}</button></template></td></tr>
-        <tr v-if="!rowsShown.length"><td :colspan="Math.max(1, curTp.tp.visibleCols.value.length + (canEdit ? 1 : 0))" class="sub">{{ t('pay.noRows') }}</td></tr>
+          <td v-if="canEdit" style="white-space:nowrap"><template v-if="r.status === 'draft'"><button class="btn o s" data-testid="pay-edit" @click="editRow(r)">{{ t('emp.edit') }}</button> <button class="btn d s" data-testid="pay-del" @click="delRow(r)">{{ t('emp.del') }}</button></template></td></tr></template>
+        <template v-if="loaded"><tr v-if="!rowsShown.length"><td :colspan="Math.max(1, curTp.tp.visibleCols.value.length + (canEdit ? 1 : 0))" class="sub">{{ t('pay.noRows') }}</td></tr></template>
       </table></div></div>
-      <div v-if="canEdit && month && !cur?.locked" class="card" style="margin-top:14px" data-testid="pay-form">
+      <div v-if="canEdit && loaded && selMonth && !cur?.locked" class="card" style="margin-top:14px" data-testid="pay-form">
         <b>{{ editId ? t('pay.editRow') : t('pay.addRow') }}</b>
         <div class="row" style="align-items:end;margin-top:8px">
           <label v-if="!editId" style="flex:1;min-width:180px">{{ t('emp.emp') }}<EmpPick v-model="empVal" testid="pay-emp" /></label>
