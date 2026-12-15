@@ -4,7 +4,7 @@ const { t, locale } = useI18n(); const localePath = useLocalePath(); const switc
 const f = reactive({ username: '', password: '', remember: false }); const err = ref('')
 useHead({ htmlAttrs: { lang: locale, dir: computed(() => (locale.value === 'ar' ? 'rtl' : 'ltr')) } })
 async function go() { err.value = ''
-  try { await $fetch('/api/auth/login', { method: 'POST', body: f }); await refreshNuxtData('me'); const me = await $fetch<any>('/api/auth/me').catch(() => null); await navigateTo(localePath(me?.role === 'manager' ? '/manager' : '/')) } catch (e: any) { err.value = e?.statusCode === 401 ? t('login.error') : e?.statusCode === 429 ? t('login.locked') : t('login.server') } }
+  try { await $fetch('/api/auth/login', { method: 'POST', body: f }); clearNuxtData(); await refreshNuxtData('me'); const me = await $fetch<any>('/api/auth/me').catch(() => null); await navigateTo(localePath(me?.role === 'manager' ? '/manager' : '/')) } catch (e: any) { err.value = e?.statusCode === 401 ? t('login.error') : e?.statusCode === 429 ? t('login.locked') : t('login.server') } }
 </script>
 <template>
   <div class="gate"><div class="bx">

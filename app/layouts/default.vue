@@ -16,7 +16,8 @@ onMounted(() => { try { fnt.value = Math.min(FONTS.length - 1, parseInt(localSto
 const route = useRoute()
 const other = computed(() => (locale.value === 'ar' ? 'en' : 'ar'))
 useHead({ htmlAttrs: { lang: locale, dir: computed(() => (locale.value === 'ar' ? 'rtl' : 'ltr')) } })
-const { data: me } = await useFetch('/api/auth/me', { key: 'me' })
+const { data: me, refresh: refreshMe } = await useFetch('/api/auth/me', { key: 'me', getCachedData: (k, nuxt) => import.meta.server ? undefined : nuxt.payload.data[k] })
+onMounted(() => refreshMe())
 // Dark mode (his Dec 9 list, item 4): per-device toggle in sidebar
 useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')document.documentElement.classList.add('dark')}catch(e){}try{var F=['','fnt-plex','fnt-tajawal','fnt-dubai'],i=parseInt(localStorage.getItem('jap-font')||'0')||0;if(F[i])document.documentElement.classList.add(F[i])}catch(e){}" }] })
 const dark = ref(false)

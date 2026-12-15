@@ -6,7 +6,8 @@ import { typeLabel } from '../../shared/letters'
 const { locale } = useI18n(); const localePath = useLocalePath()
 const ar = computed(() => locale.value === 'ar')
 const L = (a: string, e: string) => (ar.value ? a : e)
-const { data, error } = await useFetch<any>('/api/manager/dashboard', { headers: useRequestHeaders(['cookie']) })
+const { data, error, refresh } = await useFetch<any>('/api/manager/dashboard', { headers: useRequestHeaders(['cookie']), key: 'manager-dashboard', getCachedData: () => undefined })
+onMounted(() => { if (error.value || !data.value) refresh() })
 const today = new Date().toLocaleDateString('en-GB')
 const fmtD = (d: string) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—'
 const fmtN = (n: any) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
