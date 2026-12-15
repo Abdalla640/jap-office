@@ -128,6 +128,10 @@ async function aiAnswer(msg: string, history: { role: string, text: string }[] =
 }
 
 export default defineEventHandler(async (event) => {
+  // Signed-in users only (office or manager): answers include salaries and passport
+  // matching, and general questions spend the office Gemini quota. Checked before
+  // opening the DB connection or reading the uploaded file.
+  await requireUser(event)
   const db = await mysql.createConnection(cfg() as any)
   try {
     const fd = await readMultipartFormData(event).catch(() => null)
@@ -144,6 +148,8 @@ export default defineEventHandler(async (event) => {
       if (Array.isArray(b?.history)) history = b.history.slice(-8)
     }
     let reply = ''
+    // Cap the OCR upload (there was no limit before): a document photo is far below this.
+    if (file && file.data.length > 10_000_000) throw createError({ statusCode: 413, statusMessage: 'file_too_large' })
     if (file) {
       try {
         const { createWorker } = await import('tesseract.js')

@@ -5,8 +5,8 @@ export default defineEventHandler(async (event) => {
   if (q.length < 2) return { employees: [], letters: [], payroll: [] }
   const like = `%${q}%`
   const [employees] = await db().query(
-    `SELECT file_no,name_ar,name_en,job_title,status FROM employees WHERE name_ar LIKE ? OR name_en LIKE ? OR file_no LIKE ? OR passport_no LIKE ? ORDER BY status='ended', file_no LIMIT 6`,
-    [like, like, like, like]) as any
+    `SELECT file_no,name_ar,name_en,job_title,status FROM employees WHERE name_ar LIKE ? OR name_en LIKE ? OR file_no LIKE ? OR passport_no LIKE ? OR job_title LIKE ? OR job_title_ar LIKE ? ORDER BY status='ended', file_no LIMIT 6`,
+    [like, like, like, like, like, like]) as any
   const [letters] = await db().query(
     `SELECT id,ref_no,type,employee_name,status,approval FROM letters WHERE ref_no LIKE ? OR employee_name LIKE ? OR employee_file_no LIKE ? ORDER BY id DESC LIMIT 6`,
     [like, like, like]) as any

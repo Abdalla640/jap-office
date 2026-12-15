@@ -8,6 +8,7 @@ export function fitCells(root: ParentNode) {
   const doc = (root as Document).nodeType === 9 ? (root as Document) : (root as HTMLElement).ownerDocument
   let style = doc.getElementById('fitcells-css') as HTMLStyleElement | null
   if (!style) { style = doc.createElement('style'); style.id = 'fitcells-css'; doc.head.appendChild(style) }
+  style.textContent = '' // clear stale shrink rules before measuring
   const MIN = 0.55 // never shrink below 55% of the cell's own font size
   const rules: string[] = []
   const scope = (el: HTMLElement) => {
@@ -27,6 +28,7 @@ export function fitCells(root: ParentNode) {
   const cells = root.querySelectorAll('td, th')
   for (const td of Array.from(cells) as HTMLElement[]) {
     if (td.querySelector('input, select, textarea, img, table')) continue
+    if ((td as HTMLElement).closest('table.emp')) continue // list tables: mobile CSS owns sizing; never shrink to ~6px
     const oneToken = !/\s/.test((td.textContent || '').trim())
     td.style.whiteSpace = 'nowrap'
     const sw = td.scrollWidth, cw = td.clientWidth

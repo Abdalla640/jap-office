@@ -14,5 +14,8 @@ export default defineEventHandler(async (event) => {
   const page = Math.max(1, Number(q.page) || 1), size = Math.min(10000, Math.max(1, Number(q.size) || 25))
   const [[t]] = await db().query(`SELECT COUNT(*) c FROM letters ${w}`, args) as any
   const [rows] = await db().query(`SELECT id,ref_no,type,lang,employee_file_no,employee_name,status,approval,created_at,issued_at FROM letters ${w} ORDER BY id DESC LIMIT ? OFFSET ?`, [...args, size, (page - 1) * size]) as any
-  return { total: t.c, page, rows }
+  const scopeW = q.scope === 'forms' ? `WHERE type IN (${FORMS})` : q.scope === 'letters' ? `WHERE type NOT IN (${FORMS})` : ''
+  const [[c]] = await db().query(`SELECT COUNT(*) total, SUM(status='issued') issued, SUM(status='draft') draft, SUM(status='voided') voided FROM letters ${scopeW}`) as any
+  const counts = { total: Number(c.total || 0), issued: Number(c.issued || 0), draft: Number(c.draft || 0), voided: Number(c.voided || 0) }
+  return { total: t.c, page, rows, counts }
 })

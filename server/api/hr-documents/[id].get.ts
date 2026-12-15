@@ -1,4 +1,6 @@
+// Office and manager only (requireUser without a role, same pattern as the rest of the API).
 export default defineEventHandler(async (event) => {
+  await requireUser(event)
   const id = getRouterParam(event, 'id')
   const q = getQuery(event)
   const [[r]] = await db().query('SELECT * FROM hr_documents WHERE id=?', [id]) as any

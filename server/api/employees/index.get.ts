@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   await requireUser(event)
   const q = Q.parse(getQuery(event))
   const where: string[] = ['is_test=0']; const args: any[] = []
-  if (q.q) { where.push('(file_no LIKE ? OR name_en LIKE ? OR name_ar LIKE ?)'); const l = `%${q.q}%`; args.push(l, l, l) }
+  if (q.q) { where.push('(file_no LIKE ? OR name_en LIKE ? OR name_ar LIKE ? OR job_title LIKE ? OR job_title_ar LIKE ?)'); const l = `%${q.q}%`; args.push(l, l, l, l, l) }
   // Ended staff live in the archive: the main list never includes them; they appear only when status=ended is asked for (the archive view).
   if (q.status) { where.push('status=?'); args.push(q.status) } else where.push("status<>'ended'")
   if (q.exp) {
@@ -23,6 +23,6 @@ export default defineEventHandler(async (event) => {
     leave: await sq("SELECT COUNT(*) c FROM employees WHERE status='leave' AND is_test=0"),
     expired: await sq(`SELECT COUNT(*) c FROM employees WHERE status<>'ended' AND is_test=0 AND ${expiredAlertSql}`)
   }
-  const [rows] = await db().query(`SELECT file_no,name_en,name_ar,nationality,job_title,work_place_ar,work_place_en,passport_expiry,emirates_id_expiry,visa_expiry,status,cancelled_on,EXISTS(SELECT 1 FROM employee_documents ed WHERE ed.file_no=employees.file_no AND ed.kind='photo' AND ed.deleted_at IS NULL) AS has_photo FROM employees ${w} ORDER BY CAST(file_no AS UNSIGNED), file_no LIMIT ? OFFSET ?`, [...args, q.size, (q.page - 1) * q.size]) as any
+  const [rows] = await db().query(`SELECT file_no,name_en,name_ar,nationality,job_title,job_title_ar,work_place_ar,work_place_en,passport_expiry,emirates_id_expiry,visa_expiry,status,cancelled_on,EXISTS(SELECT 1 FROM employee_documents ed WHERE ed.file_no=employees.file_no AND ed.kind='photo' AND ed.deleted_at IS NULL) AS has_photo FROM employees ${w} ORDER BY CAST(file_no AS UNSIGNED), file_no LIMIT ? OFFSET ?`, [...args, q.size, (q.page - 1) * q.size]) as any
   return { total: t.c, page: q.page, size: q.size, rows , stats }
 })
