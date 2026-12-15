@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import { createHash } from 'node:crypto'
 import { formCss } from '../../shared/forms'
+import { letterSpaceCss } from '../../shared/letterSpaces'
 import { splitPages } from '../../shared/pagesplit'
 import { fontCss } from '../../shared/fonts'
 import { isPaper, isPaperIn, paperHasDate } from '../../shared/papers'
@@ -48,6 +49,7 @@ body{font-family:"Times New Roman",Times,"Noto Naskh Arabic","Noto Sans Arabic",
 .h{position:absolute;top:0;left:0;width:210mm}.ft{position:absolute;bottom:0;left:0;width:210mm}
 .meta{position:absolute;top:44mm;left:19mm;right:19mm;font-weight:bold;font-size:13px;line-height:1.6;display:flex;justify-content:space-between}
 .b{position:absolute;top:62mm;left:19mm;right:19mm;line-height:1.65;font-size:var(--fs,14.5px);font-family:var(--ff,inherit)}
+${letterSpaceCss('.b')}
 .b{isolation:isolate}.b p{margin:0 0 3.5mm}.b td>p{margin:0}.b p.sig{position:relative;margin-top:16mm;width:fit-content}.b p.sig[dir=rtl]{margin:10mm auto 9mm 0;width:76.8mm;text-align:center}.b p.sig2{margin:0 auto 0 0;width:76.8mm;text-align:center}.b img.stamp{position:absolute;width:30mm;opacity:.6;left:calc(50% - 15mm);top:-5.5mm;z-index:-1;pointer-events:none}.b p.sig[dir=rtl] img.stamp{top:-2.6mm;left:calc(50% - 15mm)}.b table{border-collapse:collapse}.b td,.b th{padding:1.4mm 3mm 1.4mm 0;vertical-align:top;border:1px solid #999}
 .b table.plain td,.b table.plain th{border:0}.b table.plain{width:100%}
 .b table.plain td:nth-child(2):not(:last-child){width:5mm}

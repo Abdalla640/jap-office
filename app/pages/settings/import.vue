@@ -13,7 +13,7 @@ const docs = ref<any>(null); const docBatch = ref(''); let docFiles: any[] = []
 async function pickDocs(e: Event) {
   docs.value = null; err.value = ''; docBatch.value = ''; docFiles = []
   const list = Array.from((e.target as HTMLInputElement).files || []).slice(0, 200)
-  for (const f of list) { const data = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(f) }); docFiles.push({ name: f.name, data }) }
+  for (const f of list) { const raw = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(f) }); const mime = /\.pdf$/i.test(f.name) ? 'application/pdf' : /\.png$/i.test(f.name) ? 'image/png' : 'image/jpeg'; docFiles.push({ name: f.name, data: raw.replace(/^data:[^;]*;base64,/, `data:${mime};base64,`) }) }
   if (!docFiles.length) return
   try { docs.value = await $fetch('/api/documents-bulk', { method: 'POST', body: { files: docFiles, dry_run: true } }) } catch { err.value = ar.value ? 'فشلت المعاينة' : 'Preview failed' }
 }
@@ -29,8 +29,8 @@ async function undoDocs() { busy.value = true; err.value = ''; try { const r: an
         <div v-for="(n, k) in prev.fields" :key="k" class="sub">{{ k }}: {{ n }}</div></div>
       <div class="tw" style="margin-top:8px"><table><tr><th>File no.</th><th>Name</th><th>Job</th><th>Nationality</th></tr><tr v-for="r in prev.sample" :key="r.file_no" data-testid="im-row"><td>{{ r.file_no }}</td><td>{{ r.name_en }}</td><td>{{ r.job_title }}</td><td>{{ r.nationality }}</td></tr></table></div>
       <button class="btn" style="margin-top:8px" data-testid="im-apply" :disabled="busy || !prev.new" @click="apply">{{ ar ? 'استيراد' : 'Import' }} {{ prev.new }}</button></div>
-    <div class="card" style="margin-top:14px"><b>{{ ar ? 'رفع أرشيف المستندات بالجملة' : 'Bulk document archive upload' }}</b><div class="sub" style="margin-top:4px">{{ ar ? 'سمّ كل ملف برقم الملف ثم نوع المستند: 1234_passport.jpg — المعاينة أولًا، ويمكن التراجع عن الدفعة كاملة.' : 'Name each file with the file number then the document kind: 1234_passport.jpg — preview first, the whole batch can be undone.' }}</div>
-      <input type="file" accept="image/jpeg,image/png" multiple data-testid="bulk-file" style="margin-top:8px" @change="pickDocs">
+    <div class="card" style="margin-top:14px"><b>{{ ar ? 'رفع أرشيف المستندات بالجملة' : 'Bulk document archive upload' }}</b><div class="sub" style="margin-top:4px">{{ ar ? 'سمّ كل ملف برقم الملف ثم نوع المستند: 1234_passport.jpg أو 1234_residence.pdf (حتى 2 ميجا للملف، والصورة الشخصية صورة فقط) — المعاينة أولًا، ويمكن التراجع عن الدفعة كاملة.' : 'Name each file with the file number then the document kind: 1234_passport.jpg or 1234_residence.pdf (up to 2 MB per file; the personal photo must be an image) — preview first, the whole batch can be undone.' }}</div>
+      <input type="file" accept="image/jpeg,image/png,application/pdf,.pdf" multiple data-testid="bulk-file" style="margin-top:8px" @change="pickDocs">
       <div v-if="docs" data-testid="bulk-prev" style="margin-top:8px"><div>{{ ar ? 'مطابق' : 'Matched' }}: {{ docs.matched }} · {{ ar ? 'متخطى' : 'Skipped' }}: {{ docs.skipped }}<template v-if="docs.duplicates"> · {{ ar ? 'مكرر (لن يُرفع)' : 'Duplicate (will not upload)' }}: {{ docs.duplicates }}</template></div>
         <div v-for="(s, i) in docs.sample" :key="i" class="sub" dir="ltr">{{ s.name }} → {{ s.file_no }} / {{ s.kind }}</div>
         <button class="btn" style="margin-top:8px" data-testid="bulk-apply" :disabled="busy || !docs.matched" @click="applyDocs">{{ ar ? 'رفع' : 'Upload' }} {{ docs.matched }}</button></div>

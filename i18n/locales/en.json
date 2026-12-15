@@ -356,7 +356,22 @@
     "redo": "Redo",
     "stamp": "Stamp: size and position",
     "delCol": "Delete column",
-    "delRow": "Delete row"
+    "delRow": "Delete row",
+    "strike": "Strikethrough",
+    "hr": "Horizontal line",
+    "color": "Text colour",
+    "highlight": "Highlight",
+    "lineSpacing": "Line spacing",
+    "spaceBefore": "Space before",
+    "spaceAfter": "Space after",
+    "indent": "Increase indent",
+    "outdent": "Decrease indent",
+    "firstLine": "First-line indent",
+    "bigSpace": "Big space",
+    "blankLine": "Blank line",
+    "clear": "Clear formatting",
+    "heading": "Heading",
+    "words": "words"
   },
   "verify": {
     "title": "Verify a letter",

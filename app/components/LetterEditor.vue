@@ -1,47 +1,27 @@
 <!-- TipTap (ProseMirror) editor placed INSIDE the A4 letter. The office edits the page itself; the HTML is saved with the letter. -->
 <script setup lang="ts">
 import { Editor, EditorContent } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
-import TextAlign from '@tiptap/extension-text-align'
-import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
-import { TextStyle, FontFamily, FontSize } from '@tiptap/extension-text-style'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import Image from '@tiptap/extension-image'
-import { Extension } from '@tiptap/core'
-import { Plugin } from '@tiptap/pm/state'
 import { formCss } from '../../shared/forms'
+import { letterExtensions, LETTER_PARSE_OPTIONS } from './letterEditorExtensions'
+import { compactBlockWhitespace, letterSpaceCss } from '../../shared/letterSpaces'
 const { t } = useI18n()
 const props = defineProps<{ modelValue: string, dir: 'rtl' | 'ltr', disabled?: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void, (e: 'update:dir', v: 'rtl' | 'ltr'): void }>()
-const dirAttr = { default: null, parseHTML: (el: HTMLElement) => el.getAttribute('dir'), renderHTML: (a: any) => (a.dir ? { dir: a.dir } : {}) }
-const clsAttr = { default: null, parseHTML: (el: HTMLElement) => el.getAttribute('class'), renderHTML: (a: any) => (a.class ? { class: a.class } : {}) }
-const P = Paragraph.extend({ addAttributes() { return { ...this.parent?.(), dir: dirAttr, class: clsAttr } } })
-const styleAttr = { default: null, parseHTML: (el: HTMLElement) => el.getAttribute('style'), renderHTML: (a: any) => (a.style ? { style: a.style } : {}) }
-const Img = Image.extend({ addAttributes() { return { ...this.parent?.(), class: clsAttr, style: styleAttr } } }).configure({ inline: true })
-// Column widths the user drags in the editor (his Dec 9 ask: any table in any letter resizable). colwidth alone is ProseMirror-internal; also emit it as style width so the saved letter page and PDF keep the widths.
-const cwAttr = { default: null,
-  parseHTML: (el: HTMLElement) => { const cw = el.getAttribute('colwidth'); if (cw) return cw.split(',').map((w: string) => parseInt(w, 10)); const m = /^([\d.]+)px$/.exec((el.style?.width || '').trim()); return m ? [parseInt(m[1]!, 10)] : null },
-  renderHTML: (a: any) => (a.colwidth ? { colwidth: a.colwidth.join(','), style: `width:${a.colwidth[0]}px` } : {}) }
-const TC = TableCell.extend({ addAttributes() { return { ...this.parent?.(), colwidth: cwAttr, dir: dirAttr, class: clsAttr } } })
-const TH = TableHeader.extend({ addAttributes() { return { ...this.parent?.(), colwidth: cwAttr, class: clsAttr } } })
-const TR = TableRow.extend({ addAttributes() { return { ...this.parent?.(), class: clsAttr } } })
-const TS = TextStyle.extend({ addAttributes() { return { ...this.parent?.(), class: clsAttr } } })
 const formStyle = formCss('.ed .tiptap')
-const TB = Table.extend({ addAttributes() { return { ...this.parent?.(), class: { default: null, parseHTML: (el: HTMLElement) => el.getAttribute('class'), renderHTML: (a: any) => (a.class ? { class: a.class } : {}) } } } })
-// The stamp can be moved and resized, never deleted by accident (user decision).
-const countStamps = (doc: any) => { let n = 0; doc.descendants((x: any) => { if (x.type.name === 'image' && /\bstamp\b/.test(x.attrs.class || '')) n++ }); return n }
-const KeepStamp = Extension.create({ name: 'keepStamp', addProseMirrorPlugins() { return [new Plugin({ filterTransaction: (tr, state) => !tr.docChanged || countStamps(tr.doc) >= countStamps(state.doc) })] } })
 const mounted = ref(false); onMounted(() => { init(); mounted.value = true })
 const tick = ref(0)
 const editor = shallowRef<Editor | null>(null)
 let ext = false
 function init() { editor.value = new Editor({
-  extensions: [KeepStamp, StarterKit.configure({ paragraph: false }), P, Img, TS, FontFamily, FontSize, TextAlign.configure({ types: ['heading', 'paragraph'] }), TB.configure({ resizable: true }), TR, TH, TC],
-  content: props.modelValue || '<p></p>', editable: !props.disabled,
+  extensions: letterExtensions(),
+  content: compactBlockWhitespace(props.modelValue || '<p></p>'),
+  parseOptions: LETTER_PARSE_OPTIONS,
+  editorProps: { transformPastedHTML: (html: string) => compactBlockWhitespace(html) },
+  editable: !props.disabled,
   onUpdate: ({ editor: ed }) => { if (!ext) emit('update:modelValue', ed.getHTML()) },
   onTransaction: () => { tick.value++ }
 }) }
-watch(() => props.modelValue, (v) => { const ed = editor.value; if (ed && v !== ed.getHTML()) { ext = true; ed.commands.setContent(v || '<p></p>'); ext = false } })
+watch(() => props.modelValue, (v) => { const ed = editor.value; if (ed && v !== ed.getHTML()) { ext = true; ed.commands.setContent(compactBlockWhitespace(v || '<p></p>'), { emitUpdate: false, parseOptions: LETTER_PARSE_OPTIONS }); ext = false } })
 watch(() => props.disabled, d => editor.value?.setEditable(!d))
 onBeforeUnmount(() => editor.value?.destroy())
 const FONTS = ['Times New Roman', 'Arial', 'Tahoma', 'Segoe UI', 'Traditional Arabic', 'Courier New', 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Noto Kufi Arabic', 'Noto Nastaliq Urdu']
@@ -60,9 +40,18 @@ function stampAdj(dw: number, dx: number, dy: number, reset = false) {
 const c = () => editor.value!.chain().focus()
 const on = (n: string, a?: any) => { void tick.value; return !!editor.value?.isActive(n, a) }
 const setDirP = (d: 'rtl' | 'ltr') => { c().updateAttributes('paragraph', { dir: d }).run(); emit('update:dir', d) }
+const para = (attrs: Record<string, string | null>) => c().updateAttributes('paragraph', attrs).run()
+const indentBy = (d: number) => {
+  const cur = parseFloat(editor.value?.getAttributes('paragraph').marginInlineStart || '') || 0
+  const v = Math.max(0, Math.min(60, cur + d))
+  para({ marginInlineStart: v ? v + 'mm' : null })
+}
+const firstLine = () => para({ textIndent: editor.value?.getAttributes('paragraph').textIndent ? null : '10mm' })
+const clearFmt = () => { c().unsetAllMarks().run(); para({ lineHeight: null, marginTop: null, marginBottom: null, marginInlineStart: null, textIndent: null }) }
+const words = computed(() => { void tick.value; const tx = editor.value?.getText() || ''; return tx.trim() ? tx.trim().split(/\s+/).length : 0 })
 </script>
 <template>
-  <div class="ed" :dir="dir"><component :is="'style'">{{ formStyle }}</component>
+  <div class="ed" :dir="dir"><component :is="'style'">{{ formStyle }}</component><component :is="'style'">{{ letterSpaceCss('.ed .tiptap') }}</component>
     <Teleport v-if="mounted && editor && !disabled" to="#tb-slot"><div class="tbar" data-testid="toolbar" :data-tick="tick">
       <select data-testid="tb-font" :title="t('ed.font')" @change="(e: any) => e.target.value ? c().setFontFamily(e.target.value).run() : c().unsetFontFamily().run()"><option value="">{{ t('ed.font') }}</option><option v-for="f in FONTS" :key="f" :value="f">{{ f }}</option></select>
       <select data-testid="tb-size" :title="t('ed.size')" @change="(e: any) => e.target.value ? c().setFontSize(e.target.value).run() : c().unsetFontSize().run()"><option value="">{{ t('ed.size') }}</option><option v-for="s in SIZES" :key="s" :value="s">{{ s }}</option></select>
@@ -70,6 +59,13 @@ const setDirP = (d: 'rtl' | 'ltr') => { c().updateAttributes('paragraph', { dir:
       <button type="button" data-testid="tb-bold" :class="{ on: on('bold') }" :title="t('ed.bold')" @click="c().toggleBold().run()"><UIcon name="i-lucide-bold" /></button>
       <button type="button" data-testid="tb-italic" :class="{ on: on('italic') }" :title="t('ed.italic')" @click="c().toggleItalic().run()"><UIcon name="i-lucide-italic" /></button>
       <button type="button" data-testid="tb-underline" :class="{ on: on('underline') }" :title="t('ed.underline')" @click="c().toggleUnderline().run()"><UIcon name="i-lucide-underline" /></button>
+      <button type="button" data-testid="tb-strike" :class="{ on: on('strike') }" :title="t('ed.strike')" @click="c().toggleStrike().run()"><UIcon name="i-lucide-strikethrough" /></button>
+      <button type="button" data-testid="tb-hr" :title="t('ed.hr')" @click="c().setHorizontalRule().run()"><UIcon name="i-lucide-minus" /></button>
+      <select data-testid="tb-heading" :title="t('ed.heading')" @change="(e: any) => { const v = e.target.value; v ? c().toggleHeading({ level: Number(v) as any }).run() : c().setParagraph().run(); e.target.value = '' }"><option value="">{{ t('ed.heading') }}</option><option value="1">H1</option><option value="2">H2</option><option value="3">H3</option></select>
+      <input type="color" data-testid="tb-color" :title="t('ed.color')" @input="(e: any) => c().setMark('textStyle', { color: e.target.value }).run()" />
+      <button type="button" data-testid="tb-color-clear" :title="t('ed.color')" @click="c().setMark('textStyle', { color: null }).run()"><UIcon name="i-lucide-eraser" /></button>
+      <input type="color" data-testid="tb-highlight" :title="t('ed.highlight')" @input="(e: any) => c().setMark('textStyle', { backgroundColor: e.target.value }).run()" />
+      <button type="button" data-testid="tb-highlight-clear" :title="t('ed.highlight')" @click="c().setMark('textStyle', { backgroundColor: null }).run()"><UIcon name="i-lucide-highlighter" /></button>
       <span class="sep" />
       <button type="button" data-testid="tb-left" :class="{ on: on('paragraph', { textAlign: 'left' }) }" @click="c().setTextAlign('left').run()"><UIcon name="i-lucide-align-left" /></button>
       <button type="button" data-testid="tb-center" :class="{ on: on('paragraph', { textAlign: 'center' }) }" @click="c().setTextAlign('center').run()"><UIcon name="i-lucide-align-center" /></button>
@@ -78,6 +74,17 @@ const setDirP = (d: 'rtl' | 'ltr') => { c().updateAttributes('paragraph', { dir:
       <span class="sep" />
       <button type="button" data-testid="tb-rtl" :title="t('ed.rtl')" @click="setDirP('rtl')">RTL</button>
       <button type="button" data-testid="tb-ltr" :title="t('ed.ltr')" @click="setDirP('ltr')">LTR</button>
+      <span class="sep" />
+      <select data-testid="tb-line-spacing" :title="t('ed.lineSpacing')" @change="(e: any) => para({ lineHeight: e.target.value || null })"><option value="">{{ t('ed.lineSpacing') }}</option><option v-for="v in ['1','1.15','1.5','1.65','2','2.5','3']" :key="v" :value="v">{{ v }}</option></select>
+      <select data-testid="tb-space-before" :title="t('ed.spaceBefore')" @change="(e: any) => para({ marginTop: e.target.value || null })"><option value="">{{ t('ed.spaceBefore') }}</option><option v-for="v in ['0mm','2mm','4mm','6mm','10mm']" :key="v" :value="v">{{ v }}</option></select>
+      <select data-testid="tb-space-after" :title="t('ed.spaceAfter')" @change="(e: any) => para({ marginBottom: e.target.value || null })"><option value="">{{ t('ed.spaceAfter') }}</option><option v-for="v in ['0mm','2mm','4mm','6mm','10mm']" :key="v" :value="v">{{ v }}</option></select>
+      <button type="button" data-testid="tb-indent" :title="t('ed.indent')" @click="indentBy(10)"><UIcon name="i-lucide-indent-increase" /></button>
+      <button type="button" data-testid="tb-outdent" :title="t('ed.outdent')" @click="indentBy(-10)"><UIcon name="i-lucide-indent-decrease" /></button>
+      <button type="button" data-testid="tb-first-line" :title="t('ed.firstLine')" @click="firstLine()"><UIcon name="i-lucide-corner-down-right" /></button>
+      <button type="button" data-testid="tb-big-space" :title="t('ed.bigSpace')" @click="c().insertContent('     ').run()"><UIcon name="i-lucide-space" /></button>
+      <button type="button" data-testid="tb-blank-line" :title="t('ed.blankLine')" @click="c().insertContent('<p></p>').run()"><UIcon name="i-lucide-corner-down-left" /></button>
+      <button type="button" data-testid="tb-clear" :title="t('ed.clear')" @click="clearFmt()"><UIcon name="i-lucide-remove-formatting" /></button>
+      <span data-testid="tb-words" :title="t('ed.words')">{{ words }} {{ t('ed.words') }}</span>
       <span class="sep" />
       <button type="button" data-testid="tb-ul" :class="{ on: on('bulletList') }" @click="c().toggleBulletList().run()"><UIcon name="i-lucide-list" /></button>
       <button type="button" data-testid="tb-ol" :class="{ on: on('orderedList') }" @click="c().toggleOrderedList().run()"><UIcon name="i-lucide-list-ordered" /></button>

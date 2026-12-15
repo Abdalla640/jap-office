@@ -10,14 +10,16 @@ export default defineEventHandler(async (event) => {
   const page = Math.max(1, Number(q.p) || 1)
   const [[d]] = await db().query(`SELECT mime, data, storage, b2_key FROM employee_documents WHERE file_no=? AND kind=? AND page_no=? AND deleted_at IS ${archived ? 'NOT NULL' : 'NULL'}`, [getRouterParam(event, 'fileNo') ?? '', kind, page]) as any
   if (!d) throw createError({ statusCode: 404 })
+  const ext = d.mime === 'application/pdf' ? 'pdf' : d.mime === 'image/png' ? 'png' : 'jpg'
+  setResponseHeader(event, 'content-disposition', `inline; filename="${kind}.${ext}"`)
+  setResponseHeader(event, 'x-content-type-options', 'nosniff')
+  setResponseHeader(event, 'cache-control', 'private, max-age=3600')
   if (d.storage === 'b2') {
     const obj = await b2Get(String(d.b2_key || ''))
     if (!obj) throw createError({ statusCode: 502, statusMessage: 'b2_fetch_failed' })
     setResponseHeader(event, 'content-type', obj.mime || d.mime)
-    setResponseHeader(event, 'cache-control', 'private, max-age=3600')
     return obj.data
   }
   setResponseHeader(event, 'content-type', d.mime)
-  setResponseHeader(event, 'cache-control', 'private, max-age=3600')
   return d.data
 })

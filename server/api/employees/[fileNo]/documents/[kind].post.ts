@@ -1,4 +1,4 @@
-// Upload or replace an employee document image (insurance card etc.). Office and manager. JPEG or PNG, up to 2 MB. Newest wins; the previous version is soft-deleted into the deleted-documents archive (Reports), never hard-deleted (point 5). Audit in the same transaction.
+// Upload or replace an employee document (insurance card etc.). Office and manager. JPEG, PNG or PDF, up to 2 MB; the personal photo stays image-only (it is rendered as an <img> and embedded in the work card). Stored in employee_documents.data (MEDIUMBLOB, mime VARCHAR(20) fits 'application/pdf'); the viewer already renders PDFs in an iframe. Newest wins; the previous version is soft-deleted into the deleted-documents archive (Reports), never hard-deleted (point 5). Audit in the same transaction.
 export default defineEventHandler(async (event) => {
   const u = await requireUser(event)
   const fileNo = getRouterParam(event, 'fileNo') ?? ''
@@ -7,11 +7,14 @@ export default defineEventHandler(async (event) => {
   const [[emp]] = await db().execute('SELECT file_no FROM employees WHERE file_no=?', [fileNo]) as any
   if (!emp) throw createError({ statusCode: 404 })
   const b = await readBody(event)
-  const m = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(b?.data || ''))
-  if (!m) throw createError({ statusCode: 422, statusMessage: 'invalid_image' })
+  const m = /^data:(image\/(?:jpeg|png)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/.exec(String(b?.data || ''))
+  if (!m || (m[1] === 'application/pdf' && kind === 'photo')) throw createError({ statusCode: 422, statusMessage: 'invalid_file' })
   const buf = Buffer.from(m[2]!, 'base64')
-  const okMagic = m[1] === 'image/png' ? buf.subarray(0, 4).toString('hex') === '89504e47' : buf.subarray(0, 2).toString('hex') === 'ffd8'
-  if (!okMagic || buf.length > 2_000_000 || buf.length < 100) throw createError({ statusCode: 422, statusMessage: 'invalid_image' })
+  if (buf.length > 2_000_000) throw createError({ statusCode: 413, statusMessage: 'file_too_large' })
+  const okMagic = m[1] === 'image/png' ? buf.subarray(0, 4).toString('hex') === '89504e47'
+    : m[1] === 'image/jpeg' ? buf.subarray(0, 2).toString('hex') === 'ffd8'
+    : buf.subarray(0, 5).toString('latin1') === '%PDF-' && buf.subarray(-2048).includes('%%EOF')
+  if (!okMagic || buf.length < 100) throw createError({ statusCode: 422, statusMessage: 'invalid_file' })
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()

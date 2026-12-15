@@ -20,12 +20,21 @@ const docPages = computed<Record<string, number>>(() => { const m: Record<string
 const docMime = computed<Record<string, string>>(() => { const m: Record<string, string> = {}; for (const d of (data.value?.documents || [])) m[d.kind] = String(d.mime || ''); return m })
 async function upload(e: any, kind: string) {
   const f = e?.dataTransfer ? e.dataTransfer.files?.[0] : e.target.files?.[0]; docMsg.value = ''
+  if (e?.target && 'value' in e.target) e.target.value = ''
   if (!f) return
-  if (f.size > 2_000_000) { docMsg.value = 'invalid_image'; return }
+  const ar = locale.value === 'ar'
+  // Some browsers/OSes report an empty or generic type for PDFs, so fall back to the extension.
+  const mime = ['image/jpeg', 'image/png', 'application/pdf'].includes(f.type) ? f.type
+    : /\.pdf$/i.test(f.name) ? 'application/pdf' : /\.png$/i.test(f.name) ? 'image/png' : /\.jpe?g$/i.test(f.name) ? 'image/jpeg' : ''
+  if (!mime) { docMsg.value = ar ? 'نوع الملف غير مدعوم — ارفع صورة JPEG أو PNG أو ملف PDF' : 'Unsupported file type — upload a JPEG or PNG image or a PDF file'; return }
+  if (mime === 'application/pdf' && kind === 'photo') { docMsg.value = ar ? 'الصورة الشخصية لازم تكون صورة JPEG أو PNG، مش PDF' : 'The personal photo must be a JPEG or PNG image, not a PDF'; return }
+  if (f.size > 2_000_000) { docMsg.value = ar ? 'الملف أكبر من 2 ميجا — صغّره وحاول تاني' : 'File is larger than 2 MB — shrink it and try again'; return }
   const r = new FileReader()
   r.onload = async () => {
-    try { await $fetch(`/api/employees/${route.params.fileNo}/documents/${kind}`, { method: 'POST', body: { data: String(r.result) } }); await refresh() }
-    catch { docMsg.value = 'invalid_image' }
+    // Normalise the data-URL prefix to the detected type (FileReader may emit an empty/generic one).
+    const data = String(r.result).replace(/^data:[^;]*;base64,/, `data:${mime};base64,`)
+    try { await $fetch(`/api/employees/${route.params.fileNo}/documents/${kind}`, { method: 'POST', body: { data } }); await refresh() }
+    catch (err: any) { docMsg.value = (err?.data?.statusMessage || err?.statusMessage) === 'file_too_large' ? (ar ? 'الملف أكبر من 2 ميجا — صغّره وحاول تاني' : 'File is larger than 2 MB — shrink it and try again') : (ar ? 'تعذّر رفع الملف — تأكد إنه صورة JPEG/PNG أو PDF سليم حتى 2 ميجا' : 'Upload failed — make sure it is a valid JPEG/PNG image or PDF up to 2 MB') }
   }
   r.readAsDataURL(f)
 }
@@ -136,7 +145,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
           <div v-for="k in docKinds" :key="k" class="d4doc" :data-testid="'doc-' + k" :class="{ d4drop: dragK === k }" @dragover.prevent="dragK = k" @dragleave="dragK = ''" @drop.prevent="dragK = ''; upload($event, k)">
             <img v-if="docMap[k] && docMime[k] !== 'application/pdf'" :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" class="d4thumb" alt="" @click="preview(k)"><span v-else-if="docMap[k]" class="d4thumb d4pdf" @click="preview(k)"><UIcon name="i-lucide-file-text" /></span>
             <div class="d4doc-l"><b>{{ t('doc.' + k) }}</b><span class="sub" :class="docMap[k] ? '' : 'd4miss'">{{ docMap[k] ? fmtD(docMap[k].slice(0, 10)) : t('emp.noCard') }}</span><span v-if="docMap[k] && docPages[k] > 1" class="sub" dir="ltr" :data-testid="'doc-pages-' + k"><a v-for="p in docPages[k]" :key="p" :href="`/api/employees/${route.params.fileNo}/documents/${k}?p=${p}`" target="_blank" style="margin-inline-end:6px" :data-testid="'doc-page-' + k + '-' + p">{{ p }}</a></span></div>
-            <div class="row" style="gap:6px;flex-shrink:0"><button v-if="docMap[k]" class="btn o s" :data-testid="'doc-view-' + k" @click="preview(k)"><UIcon name="i-lucide-eye" class="ic" />{{ t('doc.view') }}</button><label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label><button v-if="docMap[k] && me?.role === 'office'" class="btn d s" :data-testid="'doc-del-' + k" @click="delDoc(k)">{{ t('emp.del') }}</button></div>
+            <div class="row" style="gap:6px;flex-shrink:0"><button v-if="docMap[k]" class="btn o s" :data-testid="'doc-view-' + k" @click="preview(k)"><UIcon name="i-lucide-eye" class="ic" />{{ t('doc.view') }}</button><label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" :accept="k === 'photo' ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf,.pdf'" style="display:none" @change="(e) => upload(e, k)" /></label><button v-if="docMap[k] && me?.role === 'office'" class="btn d s" :data-testid="'doc-del-' + k" @click="delDoc(k)">{{ t('emp.del') }}</button></div>
           </div>
         </div>
         <div v-if="docMsg" class="err" data-testid="doc-err">{{ docMsg }}</div></div>
@@ -280,7 +289,7 @@ const val = (k: string) => { let v = (data.value as any)?.[k]; if ((v === null |
           <div v-if="docMap[k] && docPages[k] > 1" class="sub" dir="ltr" :data-testid="'doc-pages-' + k"><a v-for="p in docPages[k]" :key="p" :href="`/api/employees/${route.params.fileNo}/documents/${k}?p=${p}`" target="_blank" style="margin-inline-end:6px" :data-testid="'doc-page-' + k + '-' + p">{{ p }}</a></div>
           <a v-if="docMap[k]" :href="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" target="_blank" :data-testid="'doc-open-' + k"><img v-if="docMime[k] !== 'application/pdf'" :src="`/api/employees/${route.params.fileNo}/documents/${k}?t=${docMap[k]}`" data-testid="doc-img" style="width:180px;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in" alt=""><span v-else data-testid="doc-pdf" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:180px;height:120px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px"><UIcon name="i-lucide-file-text" style="width:32px;height:32px" />PDF</span></a>
           <div v-else class="sub" data-testid="doc-none" style="border:1px dashed var(--border);border-radius:8px;height:60px;display:flex;align-items:center;justify-content:center">{{ t('emp.noCard') }}</div>
-          <label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" style="margin-top:6px" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" accept="image/jpeg,image/png" style="display:none" @change="(e) => upload(e, k)" /></label>
+          <label v-if="me?.role === 'office' || me?.role === 'manager'" class="btn o s" style="margin-top:6px" :data-testid="'doc-upload-' + k">{{ docMap[k] ? t('emp.replaceCard') : t('emp.uploadCard') }}<input type="file" :accept="k === 'photo' ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf,.pdf'" style="display:none" @change="(e) => upload(e, k)" /></label>
           <button v-if="docMap[k] && me?.role === 'office'" class="btn d s" style="margin-top:6px" :data-testid="'doc-del-' + k" @click="delDoc(k)">{{ t('emp.del') }}</button>
         </div>
       </div>
