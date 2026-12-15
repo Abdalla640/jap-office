@@ -22,15 +22,15 @@ useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')d
 const dark = ref(false)
 onMounted(() => { dark.value = localStorage.getItem('jap-dark') === '1' })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }
-const items = [['', 'dashboard', 'dashboard-rounded'], ['/employees', 'employees', 'group-rounded'], ['/letters', 'letters', 'description-rounded'], ['/requests', 'requests', 'assignment-rounded'], ['/eos', 'eos', 'calculate-rounded'], ['/payroll', 'payroll', 'payments-rounded'], ['/insurance', 'insurance', 'health-and-safety-rounded'], ['/reports', 'reports', 'monitoring-rounded'], ['/settings', 'settings', 'settings-rounded'], ['/assistant', 'assistant', 'smart-toy-rounded']]
+const items = computed(() => [...((me.value as any)?.role === 'manager' ? [['/manager', 'manager', 'work-rounded']] : []), ['', 'dashboard', 'dashboard-rounded'], ['/employees', 'employees', 'group-rounded'], ['/letters', 'letters', 'description-rounded'], ['/requests', 'requests', 'assignment-rounded'], ['/eos', 'eos', 'calculate-rounded'], ['/payroll', 'payroll', 'payments-rounded'], ['/insurance', 'insurance', 'health-and-safety-rounded'], ['/reports', 'reports', 'monitoring-rounded'], ['/settings', 'settings', 'settings-rounded'], ['/assistant', 'assistant', 'smart-toy-rounded']])
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
 const open = ref(false)
 // Clear localized tab title per section (no staff identifiers), matching the nav items.
-const titleMap: [string, string][] = [['', 'dashboard'], ['/employees', 'employees'], ['/letters', 'letters'], ['/requests', 'requests'], ['/eos', 'eos'], ['/payroll', 'payroll'], ['/insurance', 'insurance'], ['/reports', 'reports'], ['/settings', 'settings'], ['/assistant', 'assistant'], ['/leave', 'leave'], ['/papers', 'papers'], ['/hr-documents', 'hrdocs']]
+const titleMap: [string, string][] = [['/manager', 'manager'], ['', 'dashboard'], ['/employees', 'employees'], ['/letters', 'letters'], ['/requests', 'requests'], ['/eos', 'eos'], ['/payroll', 'payroll'], ['/insurance', 'insurance'], ['/reports', 'reports'], ['/settings', 'settings'], ['/assistant', 'assistant'], ['/leave', 'leave'], ['/papers', 'papers'], ['/hr-documents', 'hrdocs']]
 const headTitle = computed(() => {
   const base = route.path.replace(/\/$/, '')
   const m = titleMap.find(([p]) => (p === '' ? base === '/' + locale.value : base.startsWith('/' + locale.value + p)))
-  return m ? t('nav.' + m[1]) : 'JAP'
+  return m ? (m[1] === 'manager' ? (locale.value === 'ar' ? 'لوحة المدير' : 'Manager Dashboard') : t('nav.' + m[1])) : 'JAP'
 })
 useHead({ title: headTitle })
 watch(() => route.fullPath, () => { open.value = false; nextTick(() => setTimeout(() => fitCells(document), 350)) })
@@ -45,7 +45,7 @@ async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); 
     <div class="brandline">{{ locale === 'ar' ? 'الموارد البشرية - مكتب قصر جبل علي' : 'Human Resources - Jebel Ali Palace Office' }}</div>
 
     <template v-if="me">
-      <div class="navs"><NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-material-symbols-' + i[2]" class="ic" />{{ t('nav.' + i[1]) }}</NuxtLink></div>
+      <div class="navs"><NuxtLink v-for="i in items" :key="i[0]" :to="localePath(i[0] || '/')" class="nav" :class="{ on: on(i[0] ?? '') }" style="text-decoration:none;color:inherit"><UIcon :name="'i-material-symbols-' + i[2]" class="ic" />{{ i[1] === 'manager' ? (locale === 'ar' ? 'لوحة المدير' : 'Manager Dashboard') : t('nav.' + i[1]) }}</NuxtLink></div>
     </template>
     <div class="sp" />
     <div class="side-foot"><div v-if="me" class="nav" style="cursor:pointer" :data-tip="t('nav.logout')" @click="logout"><UIcon name="i-material-symbols-logout-rounded" class="ic" />{{ t('nav.logout') }} ({{ me.username }})</div>
