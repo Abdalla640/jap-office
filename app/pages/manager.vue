@@ -13,6 +13,9 @@ const fmtD = (d: string) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.s
 const fmtN = (n: any) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
 const actTxt = (a: string) => ({ approve: L('اعتمد', 'Approved'), reject: L('رفض', 'Rejected'), return: L('أعاد للتعديل', 'Returned') } as any)[a] || a
 const actCls = (a: string) => a === 'approve' ? 't-ok' : a === 'reject' ? 't-bad' : 't-warn'
+const preview = ref<any>(null); const pvBusy = ref(false); const pvReason = ref(''); const pvMsg = ref('')
+async function openPreview(r: any) { pvBusy.value = true; pvMsg.value = ''; try { preview.value = await $fetch<any>('/api/letters/' + r.id) } catch { pvMsg.value = L('تعذر فتح المعاينة', 'Could not open preview') } finally { pvBusy.value = false } }
+async function decide(action: string) { if (!preview.value) return; pvBusy.value = true; try { await $fetch('/api/letters/' + preview.value.id + '/review', { method: 'POST', body: { action, reason: pvReason.value || undefined } }); preview.value = null; pvReason.value = ''; await refresh() } catch { pvMsg.value = L('تعذر تنفيذ القرار', 'Could not apply decision') } finally { pvBusy.value = false } }
 const kpis = computed(() => [
   { k: 'pending', cls: data.value?.approvals?.pendingCount ? 'warn' : 'ok', icon: 'clipboard-check', label: L('طلبات بانتظار اعتمادك', 'Awaiting your approval'), v: data.value?.approvals?.pendingCount, to: '/requests' },
   { k: 'employees', cls: '', icon: 'users', label: L('إجمالي الموظفين', 'Total employees'), v: data.value?.employees?.total, to: '/employees' },
@@ -45,17 +48,38 @@ const kpis = computed(() => [
       <h3><UIcon name="i-lucide-clipboard-check" class="ic" />{{ L('بانتظار اعتمادك', 'Awaiting your approval') }} ({{ data.approvals.pendingCount }})</h3>
       <div class="card" style="padding:0;margin-bottom:22px"><div class="tw"><table>
         <tr><th>{{ L('الموظف', 'Employee') }}</th><th>{{ L('النوع', 'Type') }}</th><th>{{ L('منذ', 'Waiting') }}</th><th /></tr>
-        <tr v-for="r in data.approvals.pending" :key="r.id" data-testid="mgr-pending-row" @click="navigateTo(localePath('/requests/' + r.id))">
+        <tr v-for="r in data.approvals.pending" :key="r.id" data-testid="mgr-pending-row" @click="openPreview(r)">
           <td><span class="av">{{ (r.employee_name || '?')[0] }}</span>{{ r.employee_name }} <span class="sub" dir="ltr">{{ r.employee_file_no }}</span></td>
           <td>{{ typeLabel(r.type, locale) }}</td>
           <td><span class="tag" :class="r.waiting_days >= 3 ? 't-bad' : 't-warn'">{{ r.waiting_days }} {{ L('يوم', 'days') }}</span></td>
-          <td><NuxtLink :to="localePath('/requests/' + r.id)" class="btn s" data-testid="mgr-review">{{ L('مراجعة واعتماد', 'Review') }}</NuxtLink></td>
+          <td><button class="btn s" data-testid="mgr-review" :disabled="pvBusy" @click.stop="openPreview(r)">{{ L('معاينة واعتماد', 'Preview & decide') }}</button></td>
         </tr>
         <tr v-if="!data.approvals.pending.length"><td colspan="4" data-testid="mgr-pending-none">{{ L('لا طلبات بانتظار الاعتماد ✓', 'Nothing awaiting approval ✓') }}</td></tr>
       </table></div></div>
       <div class="sub" style="margin-bottom:22px">
         {{ L('مرجعة للمكتب للتعديل', 'Returned to office') }}: <b>{{ data.approvals.returnedCount }}</b> ·
         {{ L('صدر هذا الشهر', 'Issued this month') }}: <b>{{ data.approvals.issuedThisMonth }}</b>
+      </div>
+
+      <div v-if="pvMsg" class="err" data-testid="mgr-pv-msg">{{ pvMsg }}</div>
+      <div v-if="preview" class="card" data-testid="mgr-preview" style="margin-bottom:22px">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <h3 style="margin:0"><UIcon name="i-lucide-eye" class="ic" />{{ typeLabel(preview.type, locale) }} — {{ preview.employee_name }} <span class="sub" dir="ltr">{{ preview.employee_file_no }}</span></h3>
+          <button class="btn o s" data-testid="mgr-pv-close" @click="preview = null">{{ L('إغلاق', 'Close') }}</button>
+        </div>
+        <div class="a4wrap" style="margin-top:14px"><div class="a4" data-testid="mgr-pv-a4">
+          <img src="/api/letterhead/top" class="lh" alt="">
+          <div class="draftmk">DRAFT / مسودة</div>
+          <div class="flow"><div class="ed" :dir="preview.body_dir || 'ltr'"><div class="tiptap" v-html="preview.body_html" /></div></div>
+          <img src="/api/letterhead/foot" class="lf" alt="">
+        </div></div>
+        <div class="row" style="gap:8px;align-items:end;margin-top:14px">
+          <button class="btn" data-testid="mgr-pv-approve" :disabled="pvBusy" @click="decide('approve')">{{ L('اعتماد', 'Approve') }}</button>
+          <input v-model="pvReason" data-testid="mgr-pv-reason" :placeholder="L('السبب (اختياري)', 'Reason (optional)')" style="min-width:260px">
+          <button class="btn o" data-testid="mgr-pv-return" :disabled="pvBusy" @click="decide('return')">{{ L('إرجاع للتعديل', 'Return for edit') }}</button>
+          <button class="btn d" data-testid="mgr-pv-reject" :disabled="pvBusy" @click="decide('reject')">{{ L('رفض', 'Reject') }}</button>
+          <NuxtLink :to="localePath('/requests/' + preview.id)" class="btn o">{{ L('فتح كامل', 'Open full') }}</NuxtLink>
+        </div>
       </div>
 
       <div class="row" style="align-items:flex-start">
