@@ -156,10 +156,10 @@ a.btn{text-decoration:none}
 .ed .tiptap p.sig{position:relative;width:fit-content}.ed .tiptap p.sig[dir=rtl]{margin:10mm auto 9mm 0;width:76.8mm;text-align:center}.ed .tiptap p.sig2{margin:0 auto 0 0;width:76.8mm;text-align:center}.ed .tiptap img.stamp{position:absolute;width:30mm;opacity:.6;left:calc(50% - 15mm);top:-5.5mm;z-index:-1;pointer-events:none}.ed .tiptap p.sig[dir=rtl] img.stamp{top:-2.6mm;left:calc(50% - 15mm)}
 .ed .tiptap p.sig{margin-top:16mm}.ed .tiptap td>p{margin:0}
 /* Manager signature over the stamp, only after his approval (render-time overlay, never saved in body_html) */
-.ed .tiptap img.mgrsig{position:absolute;width:17.5mm;left:calc(50% - 8.35mm);top:0.9mm;z-index:2;pointer-events:none}
-.ed .tiptap p.sig[dir=rtl] img.mgrsig{top:3.8mm}
-.ed .tiptap p.fsig img.mgrsig,.ed .tiptap p.sigd img.mgrsig{top:5.8mm}
-.ed .tiptap table.sgt td{position:relative}.ed .tiptap img.mgrsig-sgst{width:10.5mm;left:calc(50% - 5mm);top:14.6mm}
+.ed .tiptap img.mgrsig{position:absolute;width:20mm;left:calc(50% - 9.6mm);top:-0.1mm;z-index:2;pointer-events:none}
+.ed .tiptap p.sig[dir=rtl] img.mgrsig{top:2.8mm}
+.ed .tiptap p.fsig img.mgrsig,.ed .tiptap p.sigd img.mgrsig{top:4.8mm}
+.ed .tiptap table.sgt td{position:relative}.ed .tiptap img.mgrsig-sgst{width:12mm;left:calc(50% - 5.75mm);top:14mm}
 .ed .tiptap p.lv:has(>img.mgrsig-line){position:relative}.ed .tiptap img.mgrsig-line{position:absolute;width:34mm;left:15mm;top:-14mm;z-index:2;pointer-events:none}
 .ed .tiptap p.mgrsigblock{position:relative;height:0;margin:0}.ed .tiptap img.mgrsig-alone{position:absolute;width:34mm;left:0;top:-26mm;z-index:2;pointer-events:none}
 
@@ -182,7 +182,7 @@ a.btn{text-decoration:none}
 .a4.tall{height:594mm}.a4 .lh2{top:297mm}.a4 .lf1{bottom:297mm}.a4 .pgbrk{position:absolute;top:297mm;inset-inline:0;border-top:1px dashed #c33;font:11px Arial,sans-serif;color:#c33;text-align:center;pointer-events:none}
 .pgs .a4{margin:12px auto}.pgs .a4 .flow{top:62mm}.pgs .a4 .ed .tiptap{min-height:0}
 .a4 .flow.t1 .tiptap p.sig:not([dir=rtl]) img.stamp{top:-6.4mm}.a4 .flow.t2 .tiptap p.sig:not([dir=rtl]) img.stamp{top:-7.3mm}
-.a4 .flow.t1 .tiptap p.sig:not([dir=rtl]) img.mgrsig{top:-0.6mm}.a4 .flow.t2 .tiptap p.sig:not([dir=rtl]) img.mgrsig{top:-1.5mm}
+.a4 .flow.t1 .tiptap p.sig:not([dir=rtl]) img.mgrsig{top:-1.6mm}.a4 .flow.t2 .tiptap p.sig:not([dir=rtl]) img.mgrsig{top:-2.5mm}
 
 /* Employee file design variants (user picks one, Dec 9 2026) */
 .empv .ehdr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
