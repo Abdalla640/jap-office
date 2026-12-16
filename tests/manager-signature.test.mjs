@@ -20,7 +20,7 @@ test('signature lands right after the stamp, once', () => {
 test('signature follows a resized/moved stamp', () => {
   const moved = '<p class="fsig" dir="rtl"><img class="stamp" src="/stamp.png" style="width:39.6mm;transform:translate(1mm,2mm)">المدير التنفيذي</p>'
   const out = withManagerSignature(moved, SRC)
-  assert.match(out, /class="mgrsig"[^>]*style="width:42\.4mm;left:calc\(50% - 21\.2mm\);transform:translate\(1mm,2mm\)"/)
+  assert.match(out, /class="mgrsig"[^>]*style="width:19\.8mm;left:calc\(50% - 9\.9mm\);transform:translate\(1mm,2mm\)"/)
 })
 
 test('leave form (no stamp) signs on the Signature line', () => {
@@ -30,8 +30,8 @@ test('leave form (no stamp) signs on the Signature line', () => {
 
 test('css centres the signature on the stamp in every context', () => {
   const css = signatureCss('.b')
-  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:32mm;left:calc\(50% - 16mm\);top:-3\.5mm/)
-  assert.match(css, /p\.fsig img\.mgrsig,\.b p\.sigd img\.mgrsig\{top:2mm\}/)
+  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:15mm;left:calc\(50% - 7\.5mm\);top:2\.9mm/)
+  assert.match(css, /p\.fsig img\.mgrsig,\.b p\.sigd img\.mgrsig\{top:8\.4mm\}/)
 })
 
 test('server only hands the signature out for manager-approved letters', () => {
