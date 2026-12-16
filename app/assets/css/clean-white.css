@@ -115,3 +115,71 @@ tr.c:hover td{background:#fbfbf6!important}
 .land{background:radial-gradient(800px 500px at 80% -10%,rgba(184,147,42,.14),transparent 60%),#f7f7f2!important;color:var(--ink)!important}
 .land h1,.land h2,.land p{color:var(--ink)!important}
 .lbtn{background:linear-gradient(135deg,#0e7a5a,#0b6b4f)!important;color:#fff!important;border-radius:14px!important;box-shadow:0 8px 22px rgba(11,107,79,.25)}
+
+/* Dark version of Clean White — Abdullah 2026-12-16: dark is the DEFAULT.
+   Toggle stores jap-dark=0 for light. A4 paper stays white. */
+html.dark{
+  --gold:#d4af37;--ink:#ece9df;--navy:#141a17;--bg:#0e1311;--line:#27302b;--mut:#9aa39c;
+  --ok:#35b98a;--warn:#e0b84f;--bad:#e07a6d;
+  --ui-primary:#35b98a;--ui-bg:#0e1311;--ui-bg-muted:#161d1a;--ui-bg-elevated:#161d1a;
+  --ui-border:#27302b;--ui-text:#ece9df;--ui-text-muted:#9aa39c;
+  color-scheme:dark;
+}
+html.dark,html.dark body{background:var(--bg)!important;color:var(--ink)!important}
+html.dark main{background:radial-gradient(900px 420px at 85% -10%,rgba(212,175,55,.10),transparent 60%),var(--bg)}
+html.dark aside{background:#121815!important;color:#c9cfc9;border-inline-end:1px solid var(--line)}
+html.dark .nav{color:#c9cfc9}
+html.dark .nav:hover:not(.on){background:#1b231f!important;color:var(--ink)!important}
+html.dark .nav.on{background:linear-gradient(90deg,rgba(212,175,55,.20),rgba(53,185,138,.10));color:#ecd27a}
+html.dark .side-tools{background:#121815!important}
+html.dark .icbtn{background:#1b231f!important;color:#c9cfc9!important;border-color:var(--line)!important}
+html.dark .icbtn:hover{color:#ecd27a!important}
+html.dark .lang-btn{background:#1b231f!important;color:var(--ink)!important;border-color:var(--line)!important}
+html.dark .card{background:#161d1a!important;border-color:var(--line)!important;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+html.dark .card.kpi.bad{background:#2b1b19!important;border-color:#6b3530!important}
+html.dark .card.kpi.warn{background:#2e2510!important;border-color:#6b5a1e!important}
+html.dark .stats4 .card.kpi.ok{background:#14352a!important;border-color:#1e5a45!important}
+html.dark .btn.o{background:#1b231f!important;color:var(--ink)!important;border-color:var(--line)!important}
+html.dark .btn.o:hover:not(:disabled){background:#222b27!important}
+html.dark .btn.d{background:#1b231f!important;border-color:#6b3530!important}
+html.dark input,html.dark select,html.dark textarea{background:#101613!important;border-color:var(--line)!important;color:var(--ink)!important}
+html.dark th{background:#1a211e!important}
+html.dark td{border-bottom-color:#202823}
+html.dark tr.c:hover td{background:#1a211e!important}
+html.dark .tw th{background:#1a211e!important}
+html.dark .chip{background:#222b27;color:var(--mut)}
+html.dark .chip.on{background:#14352a;color:#7bd8b4}
+html.dark .chip:hover:not(.on){background:#2a342f}
+html.dark .etab{background:#1b231f;border-color:var(--line);color:#ecd27a}
+html.dark .etab.on{background:#0b6b4f;border-color:#0b6b4f;color:#fff}
+html.dark .t-ok{background:#14352a;color:#7bd8b4}html.dark .t-warn{background:#3a2e16;color:#ecd27a}
+html.dark .t-bad{background:#3a2320;color:#f0a9a0}html.dark .t-gray{background:#222b27;color:var(--mut)}
+html.dark .av{background:#3a3115;color:#ecd27a}
+html.dark .modal{background:#161d1a!important;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+html.dark .pick{background:#161d1a!important;border-color:var(--line)}
+html.dark .pick .opt:hover{background:#1e2723!important}
+html.dark .gsbar,html.dark .gsdrop,html.dark .gspalb{background:#161d1a!important;border-color:var(--line)}
+html.dark .gsrow.on,html.dark .gsrow:hover{background:#1e2723}
+html.dark .pv{background:#121815;border-color:var(--line)}
+html.dark .gate{background:radial-gradient(800px 500px at 80% -10%,rgba(212,175,55,.16),transparent 60%),#0e1311!important}
+html.dark .gate .bx{background:#161d1a!important;border-color:var(--line);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+html.dark .vp{background:#0b0f0d}
+html.dark .a4wrap{background:#1a211e;border-color:var(--line)}
+html.dark .a4{background:#fff!important;color:#111!important}
+html.dark .tbslot .tbar{background:#161d1a!important;border-color:var(--line)}
+html.dark .tbslot .tbar button{background:#161d1a!important;color:var(--ink)}
+html.dark .tbslot .tbar button:hover:not(:disabled){background:#222b27!important}
+html.dark .empv .exp,html.dark .elv .ecard{background:#161d1a!important;border-color:var(--line);box-shadow:0 4px 16px rgba(0,0,0,.3)}
+html.dark .empv2 .ehdr{background:#161d1a!important;color:var(--ink)!important}
+html.dark .empv2 .ehdr h1,html.dark .empv2 .ehdr .sub{color:var(--ink)!important}
+html.dark .land{background:radial-gradient(800px 500px at 80% -10%,rgba(212,175,55,.16),transparent 60%),#0e1311!important;color:var(--ink)!important}
+html.dark .land h1,html.dark .land h2,html.dark .land p{color:var(--ink)!important}
+@media(max-width:820px){
+  html.dark .mbar{background:rgba(18,24,21,.94)!important;color:var(--ink)!important;border-bottom-color:var(--line)!important}
+  html.dark .mbar .mbrand-t b{color:var(--ink)!important}
+  html.dark .mbar .mbrand-t span{color:var(--mut)!important}
+  html.dark .mbar button{color:var(--ink)!important}
+  html.dark aside{box-shadow:0 0 60px rgba(0,0,0,.6)}
+}
+html.dark h1,html.dark h2,html.dark h3,html.dark label,html.dark .gate h1,html.dark .gate h2{color:var(--ink)!important}
+html.dark .sub,html.dark .gate p{color:var(--mut)!important}
