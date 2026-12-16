@@ -164,12 +164,12 @@ a.btn{text-decoration:none}
 .ed .tiptap p.mgrsigblock{position:relative;height:0;margin:0}.ed .tiptap img.mgrsig-alone{position:absolute;width:34mm;left:0;top:-26mm;z-index:2;pointer-events:none}
 
 .a4 .qrb .qrr{font-weight:700;font-size:13px}
-.a4 .qrb.fq{margin-top:-44mm;text-align:right;padding-inline-end:6mm}
+.a4 .qrb.fq{margin-top:4mm;text-align:right;padding-inline-end:6mm}
 .a4 .draftmk{position:absolute;top:110mm;inset-inline:0;text-align:center;font:700 64px Arial,sans-serif;color:rgba(120,120,120,.16);transform:rotate(-28deg);pointer-events:none;z-index:5}
-.a4 .flow.exp{top:56mm}.ed .tiptap p.exptitle{border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.a4 .flow.exp .qrb{position:absolute;top:130mm;left:0;right:0;margin:0}
+.a4 .flow.exp{top:56mm}.ed .tiptap p.exptitle{border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.a4 .flow.exp .qrb{margin-top:4mm}
 .tbar .stg{display:inline-flex;gap:2px;align-items:center}
 .chips select{max-width:100%}
-.a4 .vn{display:flex;gap:8mm;font-size:8px;line-height:1.35;color:#222;margin-top:2mm}.a4 .vn .vr{direction:rtl;text-align:right}.a4 .vn>div{flex:1}.a4 .red{margin-top:1.5mm;text-align:center;color:#c00;font:bold 10.5px Arial,sans-serif}.a4 .flow.exp .vn{position:absolute;left:0;right:0;top:176mm;margin:0}.a4 .wm{position:absolute;top:120mm;left:0;right:0;text-align:center;font:bold 70px Arial,sans-serif;color:rgba(200,50,50,.12);transform:rotate(-28deg);pointer-events:none;z-index:6}
+.a4 .vn{display:flex;gap:8mm;font-size:8px;line-height:1.35;color:#222;margin-top:2mm}.a4 .vn .vr{direction:rtl;text-align:right}.a4 .vn>div{flex:1}.a4 .red{margin-top:1.5mm;text-align:center;color:#c00;font:bold 10.5px Arial,sans-serif}.a4 .flow.exp .vn{margin-top:2mm}.a4 .wm{position:absolute;top:120mm;left:0;right:0;text-align:center;font:bold 70px Arial,sans-serif;color:rgba(200,50,50,.12);transform:rotate(-28deg);pointer-events:none;z-index:6}
 
 .ed .tiptap p.ac,.a4 p.ac{text-align:center}.ed .tiptap p.ac.big,.a4 p.ac.big{line-height:3.3}.ed .tiptap p.ac.aj,.a4 p.ac.aj{text-align:justify}
 .ed .tiptap p.exptitle,.a4 p.exptitle{background:#d9d9d9}

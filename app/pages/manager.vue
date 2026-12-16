@@ -5,7 +5,7 @@
 // Each paper is shown first, full and readable, with its own
 // approve / return / reject controls directly under it — no list of links
 // to open one by one. Summary cards live below the stack.
-import { typeLabel } from '../../shared/letters'
+import { typeLabel, isForm } from '../../shared/letters'
 import { withManagerSignature } from '../../shared/signature'
 import { fitCells } from '../../shared/fitcells'
 import { formCss } from '../../shared/forms'
@@ -111,7 +111,7 @@ const kpis = computed(() => [
             <img :src="'/api/letterhead/top'" class="lh" alt="">
             <div v-if="!p.done" class="draftmk">DRAFT / مسودة</div>
             <div class="flow"><div class="ed" :dir="p.detail.body_dir || 'ltr'"><div class="tiptap" v-html="withManagerSignature(p.detail.body_html, p.detail.manager_signature)" /></div>
-              <div class="qrb"><img :src="p.detail.qr || qrPh" alt="QR"><div class="qrr" dir="ltr">{{ p.detail.ref_no || '' }}</div></div>
+              <div class="qrb" :class="{ fq: isForm(p.detail.type) && p.detail.type !== 'leave', fql: p.detail.type === 'leave' }"><img :src="p.detail.qr || qrPh" alt="QR"><div class="qrr" dir="ltr">{{ p.detail.ref_no || '' }}</div></div>
             </div>
             <img :src="'/api/letterhead/foot'" class="lf" alt="">
           </div>
