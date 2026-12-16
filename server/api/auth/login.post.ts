@@ -10,12 +10,12 @@ export default defineEventHandler(async (event) => {
   const u = rows[0]
   if (!u || !u.active || !(await bcrypt.compare(b.password, u.password_hash))) {
     await db().execute('INSERT INTO login_attempts (username,attempts,locked_until) VALUES (?,1,NULL) ON DUPLICATE KEY UPDATE locked_until=IF(attempts+1>=5, DATE_ADD(NOW(), INTERVAL 15 MINUTE), locked_until), attempts=IF(locked_until IS NOT NULL AND locked_until<=NOW(), 1, attempts+1)', [b.username])
-    await audit(db(), null, 'login_failed', 'user', b.username)
+    await audit(db(), null, 'login_failed', 'user', b.username); try{await db().execute('INSERT INTO login_log(user_id,username,success,ip,user_agent) VALUES(NULL,?,0,?,?)',[b.username,getRequestIP(event,{xForwardedFor:true})||'',String(getHeader(event,'user-agent')||'').slice(0,300)])}catch{}
     throw createError({ statusCode: 401, statusMessage: 'bad_credentials' })
   }
   await db().execute('DELETE FROM login_attempts WHERE username=?', [b.username])
   await db().execute('DELETE FROM sessions WHERE expires_at<NOW()')
   await createSession(event, u.id, !!b.remember)
-  await audit(db(), u.id, 'login', 'user', String(u.id))
+  await audit(db(), u.id, 'login', 'user', String(u.id)); try{await db().execute('INSERT INTO login_log(user_id,username,success,ip,user_agent) VALUES(?,?,1,?,?)',[u.id,u.username,getRequestIP(event,{xForwardedFor:true})||'',String(getHeader(event,'user-agent')||'').slice(0,300)])}catch{}
   return { id: u.id, username: u.username, role: u.role }
 })

@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert';import{hasPermission,permissionForPath,parsePermissions}from'../shared/permissions.ts'
+test('permissions',()=>{assert.equal(hasPermission('office',null,'payroll'),true);assert.equal(hasPermission('office',['garage'],'payroll'),false);assert.equal(permissionForPath('/api/garage'),'garage');assert.deepEqual(parsePermissions('["users","x"]'),['users'])})

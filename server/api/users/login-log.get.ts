@@ -1,0 +1,1 @@
+export default defineEventHandler(async(event)=>{await requireUser(event);try{const[rows]=await db().query('SELECT username,success,ip,DATE_FORMAT(created_at,"%Y-%m-%d %H:%i") at FROM login_log ORDER BY id DESC LIMIT 50') as any;return rows}catch{return[]}})

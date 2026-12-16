@@ -14,6 +14,8 @@ const groups = computed(() => {
   const g: any[] = []
   if (r.employees?.length) g.push({ key: 'employees', rows: r.employees.map((e: any) => ({ icon: 'user', main: (locale.value === 'ar' && e.name_ar ? e.name_ar : e.name_en) || e.file_no, sub: e.file_no + (e.job_title ? ' · ' + e.job_title : ''), to: localePath('/employees/' + e.file_no) })) })
   if (r.letters?.length) g.push({ key: 'letters', rows: r.letters.map((l: any) => ({ icon: 'file-text', main: (l.ref_no || '#' + l.id) + ' — ' + typeLabel(l.type, locale.value), sub: l.employee_name, to: localePath('/letters/' + l.id) })) })
+  if (r.vehicles?.length) g.push({ key: 'vehicles', rows: r.vehicles.map((v: any) => ({ icon: 'car', main: v.plate_code + ' ' + v.plate_no + ' — ' + (v.make || '') + ' ' + (v.model || ''), sub: v.user_name || v.chassis || '', to: localePath('/garage') })) })
+  if (r.notices?.length) g.push({ key: 'notices', rows: r.notices.map((n: any) => ({ icon: 'bell', main: locale.value === 'ar' ? n.title_ar : n.title_en, sub: '', to: localePath(n.link || '/') })) })
   if (r.payroll?.length) g.push({ key: 'payroll', rows: r.payroll.map((p: any) => ({ icon: 'banknote', main: (locale.value === 'ar' && p.name_ar ? p.name_ar : p.name_en) || p.employee_id, sub: p.month + ' · ' + p.amount, to: localePath('/payroll') + '?month=' + p.month })) })
   return g
 })

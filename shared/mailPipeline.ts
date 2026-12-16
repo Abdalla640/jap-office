@@ -11,7 +11,7 @@ export const OFFICE_MAILBOX = 'office@japalace.com'
 // each can be enabled/rolled back alone. Sending additionally needs approval.
 export const mailReadEnabled = (env: MailEnv = {}) => env.JAP_OFFICE_MAIL_ENABLE === '1'
 export const mailFileEnabled = (env: MailEnv = {}) =>
-  mailReadEnabled(env) && env.JAP_OFFICE_MAIL_FILE_ENABLE === '1'
+  mailReadEnabled(env) && env.JAP_OFFICE_MAIL_FILE_ENABLE !== '0' // Abdullah approved strong-match auto-archive; tickets stay review
 export const mailSendEnabled = (env: MailEnv = {}) =>
   env.JAP_ALLOW_OFFICE_EMAIL === '1' && env.JAP_OFFICE_MAIL_SEND_ENABLE === '1'
 

@@ -9,7 +9,8 @@ const emp = (matchedBy) => [{ file_no: '1001', name_en: 'Test Person', name_ar: 
 
 test('gates default off; filing needs read+file, sending needs both send flags', () => {
   assert.equal(mailReadEnabled({}), false)
-  assert.equal(mailFileEnabled({ JAP_OFFICE_MAIL_ENABLE: '1' }), false)
+  assert.equal(mailFileEnabled({ JAP_OFFICE_MAIL_ENABLE: '1' }), true) // strong-match auto-archive approved
+  assert.equal(mailFileEnabled({ JAP_OFFICE_MAIL_ENABLE: '1', JAP_OFFICE_MAIL_FILE_ENABLE: '0' }), false)
   assert.equal(mailFileEnabled({ JAP_OFFICE_MAIL_ENABLE: '1', JAP_OFFICE_MAIL_FILE_ENABLE: '1' }), true)
   assert.equal(canSend({ status: 'approved', approved_by: 1, approved_at: 'x' },
     { JAP_ALLOW_OFFICE_EMAIL: '1' }), false)

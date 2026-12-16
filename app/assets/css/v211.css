@@ -480,7 +480,7 @@ html.fnt-plex body{font-family:'IBM Plex Sans Arabic','Noto Sans Arabic','Segoe 
 html.fnt-tajawal body{font-family:'Tajawal','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif}
 html.fnt-dubai body{font-family:'Dubai','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif}
 /* Global search bar + Ctrl+K palette (approved items 4 + 10) */
-.gbar{display:none}  /* global search hidden everywhere (his Dec 9 order) */
+.gbar{display:block}
 .gsw{max-width:560px;margin:0 auto;position:relative}
 .gsbar{display:flex;align-items:center;gap:8px;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:0 12px;height:40px}
 .gsbar input{border:0;background:transparent;box-shadow:none!important;padding:0;height:38px}

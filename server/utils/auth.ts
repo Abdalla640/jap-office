@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { H3Event } from 'h3'
-export type SessionUser = { id: number, username: string, role: 'office' | 'manager' }
+import { parsePermissions, type Permission } from '../../shared/permissions'
+export type SessionUser = { id: number, username: string, role: 'office' | 'manager', permissions: Permission[] | null }
 export async function createSession(event: H3Event, userId: number, remember: boolean) {
   const id = randomBytes(32).toString('hex')
   const secs = remember ? 14 * 86400 : 2 * 3600
@@ -10,8 +11,8 @@ export async function createSession(event: H3Event, userId: number, remember: bo
 export async function getUser(event: H3Event): Promise<SessionUser | null> {
   const sid = getCookie(event, 'jap_sid')
   if (!sid) return null
-  const [rows] = await db().execute('SELECT u.id,u.username,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.expires_at>NOW()', [sid]) as any
-  return rows[0] ?? null
+  const [rows] = await db().execute('SELECT u.id,u.username,u.role,u.permissions FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.expires_at>NOW()', [sid]) as any
+  return rows[0] ? { ...rows[0], permissions: parsePermissions(rows[0].permissions) } : null
 }
 export async function requireUser(event: H3Event, role?: 'office' | 'manager') {
   const u = await getUser(event)

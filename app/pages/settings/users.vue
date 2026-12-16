@@ -2,6 +2,11 @@
 const { t } = useI18n()
 const { data, refresh } = await useFetch<any>('/api/users', { headers: useRequestHeaders(['cookie']) })
 const { data: me } = useNuxtData('me')
+const { data: loginLog } = await useFetch<any>('/api/users/login-log', { headers: useRequestHeaders(['cookie']) })
+const { data: comp } = await useFetch<any>('/api/reports/completeness', { headers: useRequestHeaders(['cookie']) })
+const PERMS = [['employees','الموظفون'],['letters','الخطابات'],['payroll','الرواتب'],['garage','الجراج'],['insurance','التأمين'],['reports','التقارير'],['settings','الإعدادات'],['users','المستخدمون']]
+const permOf=(u:any)=>{try{return u.permissions?JSON.parse(u.permissions):null}catch{return null}}
+async function togglePerm(u:any,p:string){const cur=permOf(u)||PERMS.map(x=>x[0]);const next=cur.includes(p)?cur.filter((x:string)=>x!==p):[...cur,p];await patch(u.id,{permissions:next})}
 const f = reactive({ username: '', role: '', password: '' }); const msg = ref(''); const errs = ref(false)
 const reset = reactive<Record<number, string>>({})
 async function create() {
@@ -39,4 +44,7 @@ async function toggle(u: any) { if (!confirm(u.active ? t('set.confirmDisable') 
       </tr>
     </table></div></div>
   </div>
-</template>
+<div class="card" style="margin-top:16px"><h3>الصلاحيات لكل مستخدم</h3><div v-for="u in data" :key="'p'+u.id" style="margin:10px 0"><b>{{u.username}}</b> <span class="sub">{{permOf(u)?'صلاحيات محددة':'كل الصلاحيات'}}</span><div class="row"><label v-for="p in PERMS" :key="p[0]" style="display:flex;gap:4px;align-items:center"><input type="checkbox" :checked="!permOf(u)||permOf(u).includes(p[0])" @change="togglePerm(u,p[0])">{{p[1]}}</label><button class="btn o s" @click="patch(u.id,{permissions:null})">كل الصلاحيات</button></div></div></div>
+    <div class="card" style="margin-top:16px"><h3>سجل الدخول</h3><div v-for="(l,i) in loginLog" :key="i" class="sub">{{l.at}} · {{l.username}} · {{l.success?'نجاح':'فشل'}} · {{l.ip}}</div></div>
+    <div v-if="comp" class="card" style="margin-top:16px"><h3>اكتمال البيانات</h3><div class="sub">موظفون {{comp.employees}} · بلا صورة {{comp.missingPhoto}} · بلا نوع {{comp.missingGender}} · بلا ملف إقامة {{comp.missingResidenceFile}} · بلا أساسي {{comp.missingBasic}}<br>مركبات {{comp.vehicles}} · ملكية وجه ناقص {{comp.missingMulkiyaFront}} · ظهر ناقص {{comp.missingMulkiyaBack}} · بلا مستخدم {{comp.missingUser}}</div></div>
+  </template>

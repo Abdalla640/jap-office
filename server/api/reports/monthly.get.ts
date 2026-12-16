@@ -1,0 +1,1 @@
+export default defineEventHandler(async(event)=>{await requireUser(event);const month=String(getQuery(event).month||'');try{const[rows]=await db().query('SELECT month,summary,created_at FROM monthly_reports ORDER BY month DESC LIMIT 24') as any;return month?rows.filter((r:any)=>r.month===month):rows}catch{return[]}})
