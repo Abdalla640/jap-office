@@ -25,6 +25,7 @@ export const EmployeeInput = z.object({
   visa_from: opt(z.string().trim().max(20)),
   phone_dubai: opt(z.string().trim().max(40)),
   phone_home: opt(z.string().trim().max(40)),
+  last_travel_date: opt(iso), last_return_date: opt(iso),
   status: z.enum(['active','leave','ended']).default('active')
 })
 export type EmployeeInputT = z.infer<typeof EmployeeInput>

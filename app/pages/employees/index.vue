@@ -2,11 +2,11 @@
 import { nearestAlertExpiry as near } from '../../../shared/expiryAlerts'
 const { t, locale } = useI18n(); const localePath = useLocalePath()
 const route = useRoute()
-const q = ref(''); const qd = ref(''); const status = ref(String(route.query.status || '')); const exp = ref(String(route.query.exp || '')); const page = ref(1)
+const q = ref(''); const qd = ref(''); const status = ref(String(route.query.status || '')); const exp = ref(String(route.query.exp || '')); const nationality = ref(String(route.query.nationality || '')); const page = ref(1)
 const per = ref(Number((process.client && localStorage.getItem('jap.perPage')) || 25))
 let tm: any; watch(qd, v => { clearTimeout(tm); tm = setTimeout(() => { q.value = v }, 300) })
-const { data, pending } = await useFetch<any>('/api/employees', { query: computed(() => ({ q: q.value || undefined, status: status.value || undefined, exp: exp.value || undefined, page: page.value, size: per.value })), headers: useRequestHeaders(['cookie']), watch: [q, status, exp, page, per] })
-watch([q, status, exp], () => { page.value = 1 })
+const { data, pending } = await useFetch<any>('/api/employees', { query: computed(() => ({ q: q.value || undefined, status: status.value || undefined, exp: exp.value || undefined, nationality: nationality.value || undefined, page: page.value, size: per.value })), headers: useRequestHeaders(['cookie']), watch: [q, status, exp, nationality, page, per] })
+watch([q, status, exp, nationality], () => { page.value = 1 })
 const pages = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0) / per.value)))
 watch(per, v => { if (process.client) localStorage.setItem('jap.perPage', String(v)); page.value = 1 })
 const nm = (r: any) => (locale.value === 'ar' && r.name_ar ? r.name_ar : r.name_en)
@@ -63,6 +63,7 @@ onMounted(() => {
       <div class="card kpi bad" data-testid="st-expired"><b>{{ stats.expired }}</b><span>{{ t('emp.st_expired') }}</span></div>
     </div>
     <div v-if="exp" class="chips"><span class="chip on" data-testid="exp-filter" @click="exp = ''">{{ t('emp.filter') }}: {{ t('dash.' + (exp === 'expired' ? 'expired' : 'expiring' + exp)) }} ✕</span></div>
+    <div class="chips"><select v-model="nationality" data-testid="nationality-filter" style="width:auto;padding:6px"><option value="">{{ t('emp.nationality') }}: {{ t('emp.all') }}</option><option v-for="n in data?.nationalities || []" :key="n.nationality" :value="n.nationality">{{ n.nationality }} ({{ n.c }})</option></select></div>
     <div class="chips"><span v-for="c in chips" :key="c[0]" class="chip" :class="{ on: status === c[0] }" :data-testid="'chip-' + (c[0] || 'all')" @click="status = c[0] ?? ''">{{ t('emp.' + c[1]) }}</span></div>
     <div v-if="d === '2'" class="ecards"><div v-for="r in data?.rows" :key="r.file_no" class="ecard" data-testid="row" @click="navigateTo(localePath('/employees/' + r.file_no))">
       <div class="ecard-top"><span class="av"><img v-if="r.has_photo" :src="ph(r)" loading="lazy" alt="">{{ r.has_photo ? '' : nm(r)[0] }}</span><div><b>{{ nm(r) }}</b><div class="sub" dir="ltr">{{ r.file_no }} <span v-if="/^T/i.test(r.file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span></div></div></div>

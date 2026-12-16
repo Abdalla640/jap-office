@@ -60,7 +60,7 @@
     "view": "View"
   },
   "emp": {
-    "search": "Search by name, number or job...",
+    "search": "Search by name, number, job or nationality...",
     "all": "All",
     "active": "Active",
     "leave": "On leave",

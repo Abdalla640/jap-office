@@ -1,5 +1,5 @@
 // One-click undo of the last edit (user, Dec 8 2026). Covers employee edits and saved addressees. The undo is written to the audit log in the same transaction.
-const EMP_KEYS = ['name_en','name_ar','nationality','gender','job_title','job_title_ar','work_place_ar','work_place_en','passport_no','passport_expiry','emirates_id_expiry','visa_expiry','date_of_birth','join_date','basic_salary','total_salary','status']
+const EMP_KEYS = ['name_en','name_ar','nationality','gender','job_title','job_title_ar','work_place_ar','work_place_en','passport_no','passport_expiry','emirates_id_expiry','visa_expiry','date_of_birth','join_date','basic_salary','total_salary','status','last_travel_date','last_return_date']
 export default defineEventHandler(async (event) => {
   const u = await requireUser(event)
   const conn = await db().getConnection()

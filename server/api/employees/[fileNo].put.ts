@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     await conn.beginTransaction()
     const [old] = await conn.execute('SELECT * FROM employees WHERE file_no=? FOR UPDATE', [fileNo]) as any
     if (!old[0]) { await conn.rollback(); throw createError({ statusCode: 404 }) }
-    const keys = ['name_en','name_ar','nationality','gender','job_title','job_title_ar','work_place_ar','work_place_en','passport_no','passport_expiry','emirates_id_expiry','visa_expiry','date_of_birth','join_date','basic_salary','total_salary','residence_file_no','status','notes','emirates_id_no','passport_issue','visa_from','phone_dubai','phone_home'] as const
+    const keys = ['name_en','name_ar','nationality','gender','job_title','job_title_ar','work_place_ar','work_place_en','passport_no','passport_expiry','emirates_id_expiry','visa_expiry','date_of_birth','join_date','basic_salary','total_salary','residence_file_no','status','notes','emirates_id_no','passport_issue','visa_from','phone_dubai','phone_home','last_travel_date','last_return_date'] as const
     const upd = keys.filter(k => (e as any)[k] !== undefined && (k in body))
     const changed = upd.filter(k => String(old[0][k] ?? '') !== String((e as any)[k] ?? ''))
     const salChanged = upd.some(k => (k === 'basic_salary' || k === 'total_salary') && Number(old[0][k] ?? 0) !== Number((e as any)[k] ?? 0))
