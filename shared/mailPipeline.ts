@@ -93,7 +93,9 @@ export function decideFiling({ classification, candidates = [], extractedName = 
   const review = (reason: string) => ({ action: 'review', reason })
   if (!classification || classification.destination === 'review') return review('unclassified_attachment')
   if (classification.destination === 'payroll_archive')
-    return { action: 'file_payroll_archive', reason: 'salary_list_multi_employee' }
+    return trustedSender
+      ? { action: 'file_payroll_archive', reason: 'salary_list_multi_employee' }
+      : review('salary_list_untrusted_sender')
   if (classification.destination === 'hr_documents')
     return { action: 'file_hr_documents', reason: 'general_office_document' }
   if (classification.ambiguous && REPLACING_KINDS.has(classification.kind))

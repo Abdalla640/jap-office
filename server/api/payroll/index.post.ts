@@ -14,6 +14,8 @@ export default defineEventHandler(async (event) => {
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
+    const [[lk]] = await conn.execute("SELECT COUNT(*) AS n FROM payroll_current WHERE month=? AND status='locked' FOR UPDATE", [month]) as any
+    if (Number(lk?.n) > 0) throw createError({ statusCode: 409, statusMessage: 'month_locked' })
     const [r] = await conn.execute('INSERT INTO payroll_current (month,employee_id,channel,amount,days,remark) VALUES (?,?,?,?,?,?)', [month, emp, channel, amount, String(b?.days || ''), String(b?.remark || '').slice(0, 300)])
     await audit(conn, u.id, 'payroll_add', 'payroll', month, `${emp} ${amount}`)
     await conn.commit()

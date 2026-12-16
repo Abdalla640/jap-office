@@ -29,19 +29,27 @@ export default defineEventHandler(async (event) => {
     let filedTable: string | null = null, filedId: number | null = null
 
     if (action === 'document') {
+      if (a.kind === 'ticket') throw createError({ statusCode: 409, statusMessage: 'tickets_parked' })
       const [[emp]] = await conn.query('SELECT file_no FROM employees WHERE file_no=?', [fileNo]) as any
       if (!emp) throw createError({ statusCode: 400, statusMessage: 'unknown_employee' })
-    } else if (action === 'document') {
       const obj = await privateFileGet(String(a.storage_key))
       if (!obj || obj.data.length > 15_000_000)
         throw createError({ statusCode: 502, statusMessage: 'attachment_unavailable_or_too_large' })
-      await conn.execute(
-        `UPDATE employee_documents SET deleted_at=NOW(), deleted_by=?
-          WHERE file_no=? AND kind=? AND page_no=1 AND deleted_at IS NULL`, [u.id, fileNo, kind])
+      let pageNo = 1
+      if (kind === 'other') {
+        const [[mx]] = await conn.query(
+          'SELECT COALESCE(MAX(page_no),0) AS m FROM employee_documents WHERE file_no=? AND kind=? AND deleted_at IS NULL',
+          [fileNo, kind]) as any
+        pageNo = Number(mx.m) + 1
+      } else {
+        await conn.execute(
+          `UPDATE employee_documents SET deleted_at=NOW(), deleted_by=?
+            WHERE file_no=? AND kind=? AND page_no=1 AND deleted_at IS NULL`, [u.id, fileNo, kind])
+      }
       const [r] = await conn.execute(
         `INSERT INTO employee_documents (file_no, kind, mime, data, page_no, storage, uploaded_by)
-         VALUES (?,?,?,?,1,'db',?)`,
-        [fileNo, kind, a.mime, obj.data, u.id]) as any
+         VALUES (?,?,?,?,?,'db',?)`,
+        [fileNo, kind, a.mime, obj.data, pageNo, u.id]) as any
       filedTable = 'employee_documents'; filedId = Number(r.insertId)
     } else if (action === 'hr_document') {
       const [[i]] = await conn.query(

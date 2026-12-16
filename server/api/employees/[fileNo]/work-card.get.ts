@@ -11,7 +11,13 @@ export default defineEventHandler(async (event) => {
     else photo = { mime: d.mime, data: d.data }
   }
   const ar = String(getQuery(event).lang || 'ar') !== 'en'
-  const pdf = await htmlToPdf(workCardHtml(e, photo, ar), { width: '856px', height: '540px' })
+  const html = workCardHtml(e, photo, ar)
+  let pdf: Buffer
+  try { pdf = await htmlToPdf(html, { width: '856px', height: '540px' }) } catch (err: any) {
+    if (err?.statusCode !== 503) throw err
+    setResponseHeader(event, 'content-type', 'text/html; charset=utf-8'); setResponseHeader(event, 'x-pdf-fallback', 'print')
+    return html.replace('</body>', '<script>addEventListener("load",()=>setTimeout(()=>print(),300))</script></body>')
+  }
   setResponseHeader(event, 'content-type', 'application/pdf')
   setResponseHeader(event, 'content-disposition', `attachment; filename="work-card-${encodeURIComponent(fileNo)}.pdf"`)
   setResponseHeader(event, 'cache-control', 'private, no-store')

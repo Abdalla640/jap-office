@@ -161,7 +161,7 @@ export async function pollOfficeMailPipeline() {
       const auth = mail.headerLines.find(h => h.key === 'authentication-results')?.line || ''
       const dmarcPass = /dmarc=pass/i.test(auth)
       const trustedSender = dmarcPass &&
-        /(gdrfa|dnrd|icp\.gov|dubaihealth|mohre|insurance)/i.test(from)
+        /(gdrfa|dnrd|icp\.gov|dubaihealth|mohre|insurance|@japalace\.com$)/i.test(from)
       const [ins] = await db().execute(
         `INSERT IGNORE INTO office_mail_intake
            (intake_key, gmail_message_id, from_email, subject, received_at, dmarc_pass, status)

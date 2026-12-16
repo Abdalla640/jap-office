@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
   const b = await readBody(event)
   const m = /^data:(image\/(?:jpeg|png)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/.exec(String(b?.data || ''))
   if (!m || (m[1] === 'application/pdf' && kind === 'photo')) throw createError({ statusCode: 422, statusMessage: 'invalid_file' })
+  if (m[2]!.length > 2_800_000) throw createError({ statusCode: 413, statusMessage: 'file_too_large' })
   const buf = Buffer.from(m[2]!, 'base64')
   if (buf.length > 2_000_000) throw createError({ statusCode: 413, statusMessage: 'file_too_large' })
   const okMagic = m[1] === 'image/png' ? buf.subarray(0, 4).toString('hex') === '89504e47'

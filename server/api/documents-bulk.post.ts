@@ -6,15 +6,18 @@ export default defineEventHandler(async (event) => {
   const u = await requireUser(event, 'office')
   const b = await readBody(event)
   const files: any[] = Array.isArray(b?.files) ? b.files.slice(0, 200) : []
+  if (files.reduce((s, f) => s + String(f?.data || '').length, 0) > 80_000_000) throw createError({ statusCode: 413, statusMessage: 'batch_too_large' })
   if (!files.length) throw createError({ statusCode: 422, statusMessage: 'invalid' })
-  const ok: any[] = [], bad: any[] = []
+  const ok: any[] = [], bad: any[] = [], seen = new Set<string>()
   for (const f of files) {
     const name = String(f?.name || '')
     const m = /^([A-Za-z0-9]{1,20})(?:_([a-z_]+))?\.(jpe?g|png|pdf)$/i.exec(name)
     const m2 = /^data:(image\/(?:jpeg|png)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/.exec(String(f?.data || ''))
     const extMime = !m ? '' : /^jpe?g$/i.test(m[3]!) ? 'image/jpeg' : m[3]!.toLowerCase() === 'png' ? 'image/png' : 'application/pdf'
     if (!m || !m2 || extMime !== m2[1]) { bad.push({ name, reason: 'name_or_file' }); continue }
-    const kind = KINDS.includes(String(m[2] || 'other')) ? String(m[2] || 'other') : 'other'
+    const kind = String(m[2] || 'other').toLowerCase()
+    if (!KINDS.includes(kind)) { bad.push({ name, reason: 'unknown_kind' }); continue }
+    if (m2[2]!.length > 2_800_000) { bad.push({ name, reason: 'invalid_file' }); continue }
     if (m2[1] === 'application/pdf' && kind === 'photo') { bad.push({ name, reason: 'pdf_photo' }); continue }
     const buf = Buffer.from(m2[2]!, 'base64')
     const magic = m2[1] === 'image/png' ? buf.subarray(0, 4).toString('hex') === '89504e47'
@@ -24,7 +27,8 @@ export default defineEventHandler(async (event) => {
     const [[emp]] = await db().execute('SELECT file_no FROM employees WHERE file_no=?', [m[1]]) as any
     if (!emp) { bad.push({ name, reason: 'no_employee' }); continue }
     const [[dupe]] = await db().execute('SELECT id FROM employee_documents WHERE file_no=? AND kind=? AND deleted_at IS NULL LIMIT 1', [m[1], kind]) as any
-    if (dupe) { bad.push({ name, file_no: m[1], kind, reason: 'duplicate' }); continue }
+    if (dupe || seen.has(`${m[1]}|${kind}`)) { bad.push({ name, file_no: m[1], kind, reason: 'duplicate' }); continue }
+    seen.add(`${m[1]}|${kind}`)
     ok.push({ file_no: m[1], kind, mime: m2[1], buf, name })
   }
   const dupes = bad.filter(x => x.reason === 'duplicate').length

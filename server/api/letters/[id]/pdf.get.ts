@@ -8,7 +8,15 @@ export default defineEventHandler(async (event) => {
   const cust = await customLetterheads()
   const { top, foot, stamp } = letterheads({ top: l.lh_top || cust.top, foot: l.lh_foot || cust.foot })
   const signed = await managerApproved(l.id)
-  const pdf = await htmlToPdf(pdfHtml(l, qr, top, foot, stamp, signed ? MANAGER_SIGNATURE : ''))
+  const html = pdfHtml(l, qr, top, foot, stamp, signed ? MANAGER_SIGNATURE : '')
+  let pdf: Buffer
+  try { pdf = await htmlToPdf(html) } catch (e: any) {
+    if (e?.statusCode !== 503) throw e
+    // No Chrome on shared hosting: hand back the print-ready page so the browser saves the PDF.
+    setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
+    setHeader(event, 'X-Pdf-Fallback', 'print')
+    return html.replace('</body>', '<script>addEventListener("load",()=>setTimeout(()=>print(),300))</script></body>')
+  }
   const nm = `${LETTER_TYPES.find(t => t.value === l.type)?.en || l.type} - ${l.employee_name || ''} - ${l.ref_no || ''}`.replace(/[\\/:*?"<>|\r\n]+/g, '-').replace(/\s+/g, ' ').trim()
   const asc = nm.replace(/[^A-Za-z0-9 _.-]/g, '').trim() || 'letter'
   setHeader(event, 'Content-Type', 'application/pdf'); setHeader(event, 'Content-Disposition', `inline; filename="${asc}.pdf"; filename*=UTF-8''${encodeURIComponent(nm)}.pdf`)

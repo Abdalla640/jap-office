@@ -17,11 +17,14 @@ export function letterheads(custom: { top?: string, foot?: string } = {}) {
 export async function htmlToPdf(html: string, size?: { width: string, height: string }): Promise<Buffer> {
   const exe = process.env.PDF_CHROME_PATH
   let browser: Awaited<ReturnType<typeof chromium.launch>>
-  try { browser = await chromium.launch(exe ? { executablePath: exe } : { channel: process.env.PW_CHANNEL || 'chrome' }) } catch {
-    try { browser = await chromium.launch() } catch { throw createError({ statusCode: 503, statusMessage: 'pdf_engine_missing' }) }
+  const launchOpts = { timeout: 10000, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+  try { browser = await chromium.launch(exe ? { executablePath: exe, ...launchOpts } : { channel: process.env.PW_CHANNEL || 'chrome', ...launchOpts }) } catch {
+    try { browser = await chromium.launch(launchOpts) } catch { throw createError({ statusCode: 503, statusMessage: 'pdf_engine_missing' }) }
   }
   try {
-    const page = await browser.newPage()
+    const ctx = await browser.newContext({ javaScriptEnabled: false })
+    const page = await ctx.newPage()
+    await page.route('**/*', r => r.request().url().startsWith('data:') ? r.continue() : r.abort())
     await page.setContent(html, { waitUntil: 'load' })
     await page.evaluate('document.fonts.ready')
     await page.evaluate(`(${fitCells.toString()})(document)`)
