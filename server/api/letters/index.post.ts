@@ -42,7 +42,6 @@ export default defineEventHandler(async (event) => {
   if (isAddr(b.type)) {
     if (!b.addressee) throw createError({ statusCode: 422, statusMessage: 'addressee_required' })
     if (['bank', 'embassy', 'other'].includes(b.addressee) && !b.addresseeOther) throw createError({ statusCode: 422, statusMessage: 'addressee_required' })
-    if (passportBlocked(emp, b.type, b.passportNo)) throw createError({ statusCode: 422, statusMessage: 'passport_expired' })
   }
   if (b.type === 'leave') {
     const x: any = b.extra || {}

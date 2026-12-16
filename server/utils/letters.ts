@@ -7,6 +7,7 @@ import { fontCss } from '../../shared/fonts'
 import { isPaper, isPaperIn, paperHasDate } from '../../shared/papers'
 import { isEmp, isForm, LETTER_TYPES, refText, isCert, isSalary, dubaiToday, normalizeLetterHtml, type LetterType } from '../../shared/letters'
 import { signatureCss, withManagerSignature } from '../../shared/signature'
+import { passportRuleBlocked, passportRuleMessage } from '../../shared/passportRule'
 export const isVoidish = (s: string) => s === 'voided'
 export function appUrl(event: any) {
   const c = (useRuntimeConfig() as any).appUrl as string
@@ -14,11 +15,11 @@ export function appUrl(event: any) {
   return `${getRequestProtocol(event, { xForwardedProto: true })}://${getRequestHost(event, { xForwardedHost: true })}`
 }
 export async function qrFor(event: any, ref: string) { return QRCode.toDataURL(`${appUrl(event)}/ar/verify?ref=${encodeURIComponent(ref)}`, { errorCorrectionLevel: 'H', margin: 1, width: 240 }) }
-export function passportBlocked(emp: any, type: string, newNo?: string) {
-  if (!isSalary(type) && !isEmp(type)) return false
-  const pe = String(emp?.passport_expiry || '').slice(0, 10)
-  if (!pe || pe >= dubaiToday()) return false
-  return !/^[A-Z0-9]{6,12}$/.test(String(newNo || '').trim().toUpperCase())
+export function passportBlocked(emp: any, type: string, newNo?: string, bodyHtml?: string) {
+  return passportRuleBlocked({ passportExpiry: emp?.passport_expiry, passportNo: emp?.passport_no, bodyHtml, detailPassportNo: newNo, templateHasPassport: isSalary(type) || isEmp(type), today: dubaiToday() })
+}
+export function passportExpiredError(name: string, expiry: string) {
+  return createError({ statusCode: 422, statusMessage: 'passport_expired', message: passportRuleMessage(name || '', expiry || '') })
 }
 export async function nextRef(conn: any, year: number, series: 'OUT' | 'IN' = 'OUT') {
   const mmdd = dubaiToday().slice(5, 7) + dubaiToday().slice(8, 10)
@@ -39,7 +40,7 @@ export function pdfHtml(l: any, qr: string | null, top: string, foot: string, st
   const redNote = (isSalary(l.type) || isEmp(l.type)) ? '<div class="red" dir="ltr">This certificate is void if altered and valid for 3 months from the issue date.</div>' : ''
   const ver = cert ? `<div class="vn"><div>To verify this certificate, scan the QR code or open the verification page and enter the reference number shown below the QR code. Any change to the text cancels its validity unless certified by the office.</div><div class="vr">للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أسفل رمز الاستجابة السريعة. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.</div></div>` : ''
   const qd = typeof l.detail === 'string' ? (() => { try { return JSON.parse(l.detail || '{}') } catch { return {} } })() : (l.detail || {})
-  const qs = qd.qr ? ` style="width:${Number(qd.qr.w)}mm;transform:translate(${Number(qd.qr.x)}mm,${Math.max(0, Number(qd.qr.y) || 0)}mm)"` : ''
+  const qs = qd.qr ? ` style="width:${Number(qd.qr.w)}mm;transform:translate(${Number(qd.qr.x)}mm,0mm)"` : ''
   const qrBlock = qr ? `<div class="qr${l.type === 'leave' ? ' qrl' : ''}"><span class="qrwrap"${qs}><img src="${qr}"><span class="qrr" dir="ltr">${ref ? `<span>${ref}</span>` : ''}</span></span></div>` : ''
   const fit = Math.max(0, Math.min(2, Number(qd.fit) || 0)); const two = qd.pages === 2 && !isForm(l.type) && l.type !== 'exp'
   const bodyHtml = withManagerSignature(normalizeLetterHtml(String(l.body_html)), signature).replace(/src="\/stamp\.png"/g, `src="${stamp}"`)
@@ -50,9 +51,9 @@ export function pdfHtml(l: any, qr: string | null, top: string, foot: string, st
 body{font-family:"Times New Roman",Times,"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,serif;color:#111;font-size:14.5px;width:210mm;height:297mm;position:relative;overflow:hidden}
 .h{position:absolute;top:0;left:0;width:210mm}.ft{position:absolute;bottom:0;left:0;width:210mm}
 .meta{position:absolute;top:44mm;left:19mm;right:19mm;font-weight:bold;font-size:13px;line-height:1.6;display:flex;justify-content:space-between}
-.b{position:absolute;top:62mm;bottom:20mm;left:19mm;right:19mm;display:flex;flex-direction:column;line-height:1.9;justify-content:space-evenly;justify-content:safe space-evenly;font-size:var(--fs,14.5px);font-family:var(--ff,inherit)}
+.b{position:absolute;top:62mm;bottom:19mm;left:19mm;right:19mm;display:flex;flex-direction:column;line-height:1.9;justify-content:space-evenly;justify-content:safe space-evenly;font-size:var(--fs,14.5px);font-family:var(--ff,inherit)}
 ${letterSpaceCss('.b')}
-.b{isolation:isolate}.b p{margin:0 0 5mm}.b td>p{margin:0}.b p.sig{position:relative;margin-top:16mm;width:fit-content}.b p.sig[dir=rtl]{margin:10mm auto 9mm 0;width:76.8mm;text-align:center}.b p.sig2{margin:0 auto 0 0;width:76.8mm;text-align:center}.b img.stamp{position:absolute;width:37.8mm;opacity:.62;left:calc(50% - 18.9mm);top:-7mm;z-index:-1;pointer-events:none}.b p.sig[dir=rtl] img.stamp{top:-3.5mm;left:calc(50% - 18.9mm)}.b table{border-collapse:collapse}.b td,.b th{padding:1.4mm 3mm 1.4mm 0;vertical-align:top;border:1px solid #999}
+.b{isolation:isolate}.b p{margin:0 0 5mm}.b td>p{margin:0}.b p.sig{position:relative;margin-top:2mm;padding-top:39mm;width:fit-content}.b p.sig[dir=rtl]{margin:10mm auto 27mm 0;padding-top:0;width:76.8mm;text-align:center}.b p.sig2{margin:0 auto 0 0;width:76.8mm;text-align:center}.b img.stamp{position:absolute;width:37.8mm;opacity:.62;left:calc(50% - 18.9mm);top:0;z-index:-1;pointer-events:none}.b p.sig[dir=rtl] img.stamp{top:-3.5mm;left:calc(50% - 18.9mm)}.b table{border-collapse:collapse}.b td,.b th{padding:1.4mm 3mm 1.4mm 0;vertical-align:top;border:1px solid #999}
 .b table.plain td,.b table.plain th{border:0}.b table.plain{width:100%}
 .b table.plain td:nth-child(2):not(:last-child){width:5mm}
 .b .sg{display:flex;gap:8mm;margin-top:3mm;font-size:10.5px;color:#444}.b .sg>div{flex:1;border:1px solid #bbb;padding:2mm 3mm;min-height:13mm;vertical-align:top}.b .sg img.sgst{width:18mm;height:18mm;opacity:.9;display:block;margin:1mm auto}.b .sg span{color:#888;font-size:10px}.b table.sgt{width:100%;border-collapse:collapse;margin-top:3mm;font-size:10.5px;color:#444}.b table.sgt td{border:1px solid #bbb;padding:2mm 3mm;width:50%;height:13mm;vertical-align:top}.b table.sgt img.sgst{width:18mm;height:18mm;opacity:.9;display:block;margin:1mm auto}.b table.sgt span.sgl{color:#888;font-size:10px}
@@ -61,10 +62,10 @@ ${letterSpaceCss('.b')}
 .red{margin-top:1.5mm;text-align:center;color:#c00;font:bold 10.5px Arial,sans-serif;direction:ltr;unicode-bidi:isolate}
 .wm{position:absolute;top:120mm;left:0;right:0;text-align:center;font:bold 70px Arial,sans-serif;color:rgba(200,50,50,.12);transform:rotate(-28deg)}
 body.two{height:auto;overflow:visible}.pg{position:relative;width:210mm;height:297mm;overflow:hidden;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}.pg .h,.pg .ft{position:absolute}.pg .b{top:62mm}.pg .meta{top:44mm}
-.b.t1 p,.pg.t1 .b p{margin-bottom:2mm}.b.t1,.pg.t1 .b{line-height:1.5}.b.t1 p.sig,.pg.t1 .b p.sig{margin-top:16mm}.b.t1 .qr{margin-top:auto}
-.b.t1 p.sig:not([dir=rtl]) img.stamp,.pg.t1 .b p.sig:not([dir=rtl]) img.stamp{top:-9.9mm}.b.t2 p.sig:not([dir=rtl]) img.stamp,.pg.t2 .b p.sig:not([dir=rtl]) img.stamp{top:-10.8mm}
-.b.t2 p,.pg.t2 .b p{margin-bottom:1mm}.b.t2,.pg.t2 .b{line-height:1.35}.b.t2 p.sig,.pg.t2 .b p.sig{margin-top:10mm}.b.t2 .qr{margin-top:auto}.b.t2{top:58mm}.b.t1 .vn,.b.t2 .vn{margin-top:1mm}
-.b p.sig:not([dir=rtl]){font-size:1.12em;line-height:1.55}.b p.sig:not([dir=rtl]) strong{font-size:1.18em}.b p.sig[dir=rtl] span{font-size:1.15em!important}.b p.sig2 span{font-size:1.55em!important}.b p.sig2{line-height:1.5}${formCss('.b')}${signatureCss('.b')}.b.t1 p.sig:not([dir=rtl]) img.mgrsig,.pg.t1 .b p.sig:not([dir=rtl]) img.mgrsig{top:-2.8mm}.b.t2 p.sig:not([dir=rtl]) img.mgrsig,.pg.t2 .b p.sig:not([dir=rtl]) img.mgrsig{top:-3.7mm}.b.exp{top:56mm}.b p.ac{text-align:center}.b p.ac.big{line-height:3.3}.b p.ac.aj{text-align:justify}.b p.exptitle{background:#d9d9d9;border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.b.exp .qr{margin-top:auto}.b.exp .vn{margin-top:2mm}</style></head><body class="${two ? 'two' : ''}">${two ? '' : `<img class="h" src="${top}">`}${voided}
+.b.t1 p,.pg.t1 .b p{margin-bottom:2mm}.b.t1,.pg.t1 .b{line-height:1.5}.b.t1 p.sig:not([dir=rtl]),.pg.t1 .b p.sig:not([dir=rtl]){margin-top:1mm}.b.t1 .qr{margin-top:auto}
+.b.t1 p.sig:not([dir=rtl]) img.stamp,.pg.t1 .b p.sig:not([dir=rtl]) img.stamp,.b.t2 p.sig:not([dir=rtl]) img.stamp,.pg.t2 .b p.sig:not([dir=rtl]) img.stamp{top:0}
+.b.t2 p,.pg.t2 .b p{margin-bottom:1mm}.b.t2,.pg.t2 .b{line-height:1.35}.b.t2 p.sig:not([dir=rtl]),.pg.t2 .b p.sig:not([dir=rtl]){margin-top:0}.b.t2 .qr{margin-top:auto}.b.t2{top:58mm}.b.t1 .vn,.b.t2 .vn{margin-top:1mm}
+.b p.sig:not([dir=rtl]){font-size:1.12em;line-height:1.55}.b p.sig:not([dir=rtl]) strong{font-size:1.18em}.b p.sig[dir=rtl] span{font-size:1.15em!important}.b p.sig2 span{font-size:1.55em!important}.b p.sig2{line-height:1.5}${formCss('.b')}${signatureCss('.b')}.b.t1 p.sig:not([dir=rtl]) img.mgrsig,.pg.t1 .b p.sig:not([dir=rtl]) img.mgrsig,.b.t2 p.sig:not([dir=rtl]) img.mgrsig,.pg.t2 .b p.sig:not([dir=rtl]) img.mgrsig{top:7mm}.b.exp{top:56mm}.b p.ac{text-align:center}.b p.ac.big{line-height:3.3}.b p.ac.aj{text-align:justify}.b p.exptitle{background:#d9d9d9;border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.b.exp .qr{margin-top:auto}.b.exp .vn{margin-top:2mm}</style></head><body class="${two ? 'two' : ''}">${two ? '' : `<img class="h" src="${top}">`}${voided}
 ${two ? '' : meta}
 ${two ? twoPageBody(bodyHtml, `${ver}${redNote}${qrBlock}`, l.body_dir, top, foot, fit, meta, qd.font) : `<div class="b${l.type === 'exp' ? ' exp' : ''}${fit ? ' t' + fit : ''}" style="${fontCss(qd.font)}" dir="${l.body_dir}">${bodyHtml}${ver}${redNote}${qrBlock}</div><img class="ft" src="${foot}">`}</body></html>`
 }

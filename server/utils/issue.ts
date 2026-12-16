@@ -1,14 +1,14 @@
 import type mysql from 'mysql2/promise'
 // Shared by the direct issue (office final approval) and the manager's approval. Runs inside the caller's transaction.
 export async function issueLetter(conn: mysql.PoolConnection, u: { id: number }, id: number, via: string): Promise<{ id: number, ref_no: string }> {
-    const [rows] = await conn.execute('SELECT l.*, e.passport_expiry FROM letters l LEFT JOIN employees e ON e.file_no=l.employee_file_no WHERE l.id=? FOR UPDATE', [id]) as any
+    const [rows] = await conn.execute('SELECT l.*, e.passport_expiry, e.passport_no FROM letters l LEFT JOIN employees e ON e.file_no=l.employee_file_no WHERE l.id=? FOR UPDATE', [id]) as any
     const l = rows[0]
     if (!l) { throw createError({ statusCode: 404, statusMessage: 'not_found' }) }
     if (l.status === 'issued') { return { id, ref_no: l.ref_no } } // same draft issued twice: no second ref
     if (l.status !== 'draft') { throw createError({ statusCode: 409, statusMessage: 'not_draft' }) }
     if (['rejected', 'cancelled'].includes(l.approval)) { throw createError({ statusCode: 409, statusMessage: 'request_closed' }) }
     const det = typeof l.detail === 'string' ? JSON.parse(l.detail || '{}') : (l.detail || {})
-    if (passportBlocked({ passport_expiry: l.passport_expiry }, l.type, det.passportNo)) { throw createError({ statusCode: 422, statusMessage: 'passport_expired' }) }
+    if (passportBlocked({ passport_expiry: l.passport_expiry, passport_no: l.passport_no }, l.type, det.passportNo, l.body_html)) { throw passportExpiredError(l.employee_name, l.passport_expiry) }
     if (!det.font) { const [[sd]] = await conn.query('SELECT font_size, font_family FROM type_styles WHERE type=?', [l.type]) as any; if (sd) { det.font = { size: Number(sd.font_size), family: sd.font_family }; await conn.execute('UPDATE letters SET detail=? WHERE id=?', [JSON.stringify(det), id]) } }
     const yr = Number(dubaiToday().slice(0, 4))
     const series: 'OUT' | 'IN' = ((l.type !== 'covid' && isPaperIn(l.type)) || isForm(l.type) || l.type === 'eos') ? 'IN' : 'OUT'

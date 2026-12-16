@@ -59,7 +59,7 @@ async function decide(p: Paper, action: string) {
     } else papers.value = papers.value.filter(x => x.meta.id !== p.meta.id)
     stackMsg.value = (action === 'approve' ? L('تم اعتماد طلب ', 'Approved: ') : action === 'reject' ? L('تم رفض طلب ', 'Rejected: ') : L('تم إرجاع طلب ', 'Returned: ')) + who
     await refresh()
-  } catch { p.err = L('تعذر تنفيذ القرار، حاول مرة أخرى', 'Could not apply the decision, try again') }
+  } catch (e: any) { p.err = e?.data?.statusMessage === 'passport_expired' ? (e?.data?.message || L('جواز السفر منتهي', 'Passport expired')) : L('تعذر تنفيذ القرار، حاول مرة أخرى', 'Could not apply the decision, try again') }
   finally { p.busy = false }
 }
 // Fit each A4 paper to the screen width (phone first), like a PDF viewer.
@@ -72,7 +72,7 @@ onMounted(() => {
 // size/position, and the same spacing tier the issued letter will use
 // (verify note + red line height reserved while still a draft).
 const paperFont = (p: Paper) => fontCss(p.detail?.detail?.font || p.detail?.font_default)
-const paperQr = (p: Paper) => { const q = p.detail?.detail?.qr; return q ? { width: q.w + 'mm', transform: `translate(${q.x}mm,${Math.max(0, Number(q.y) || 0)}mm)` } : {} }
+const paperQr = (p: Paper) => { const q = p.detail?.detail?.qr; return q ? { width: q.w + 'mm', transform: `translate(${q.x}mm,0mm)` } : {} }
 const fmtDate = (s: string | null) => { if (!s) return ''; const d = new Date(s); const n = (x: number) => String(x).padStart(2, '0'); return `${n(d.getDate())}/${n(d.getMonth() + 1)}/${d.getFullYear()}` }
 async function fitPapers() {
   await nextTick()

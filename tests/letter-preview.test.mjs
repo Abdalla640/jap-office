@@ -42,3 +42,19 @@ test('wording standards: To Whom It May Concern, title order, red line LTR', () 
     assert.match(read(f), /class="red" dir="ltr"/, f)
   }
 })
+
+test('manager name below stamp both languages, reference under QR never clipped', () => {
+  const css = read('app/assets/css/v211.css')
+  const pdf = read('server/utils/letters.ts')
+  const sig = read('shared/signature.ts')
+  for (const s of [css, pdf]) {
+    assert.match(s, /p\.sig:not\(\[dir=rtl\]\)\{margin-top:2mm;padding-top:39mm\}|p\.sig\{position:relative;margin-top:2mm;padding-top:39mm/)
+    assert.match(s, /bottom:19mm/)
+    assert.doesNotMatch(s, /img\.stamp\{[^}]*top:-7mm/)
+  }
+  assert.match(sig, /img\.mgrsig\{[^}]*top:7mm/)
+  // Saved QR y offset cannot push the reference off the page.
+  assert.match(read('app/pages/letters/[id].vue'), /y: 0/)
+  assert.match(read('app/pages/manager.vue'), /0mm\)`/)
+  assert.match(pdf, /Number\(qd\.qr\.x\)\}mm,0mm/)
+})

@@ -30,7 +30,7 @@ test('leave form (no stamp) signs on the Signature line', () => {
 
 test('css centres the signature on the stamp in every context', () => {
   const css = signatureCss('.b')
-  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:27mm;left:calc\(50% - 13mm\);top:-0.5mm/)
+  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:27mm;left:calc\(50% - 13mm\);top:7mm/)
   assert.match(css, /p\.fsig img\.mgrsig\{left:5.4mm;top:7.5mm\}/)
 })
 

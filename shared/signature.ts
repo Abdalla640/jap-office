@@ -47,7 +47,7 @@ export function withManagerSignature(html: string, src?: string | null): string 
 // Context tops mirror the stamp rules (p.sig / p.sig[dir=rtl] / p.fsig /
 // p.sigd): stamp top + 15mm - 8.1mm - 1.5mm nudge.
 export function signatureCss(pre: string): string {
-  return `${pre} .fsig-title{display:block;width:37.8mm;text-align:center;margin:0 auto 0 0}${pre} img.mgrsig{position:absolute;width:27mm;left:calc(50% - 13mm);top:-0.5mm;z-index:2;pointer-events:none}`
+  return `${pre} .fsig-title{display:block;width:37.8mm;text-align:center;margin:0 auto 0 0}${pre} img.mgrsig{position:absolute;width:27mm;left:calc(50% - 13mm);top:7mm;z-index:2;pointer-events:none}`
     + `${pre} p.sig[dir=rtl] img.mgrsig{top:2.4mm}`
     + `${pre} p.fsig img.mgrsig{left:5.4mm;top:7.5mm}${pre} p.sigd img.mgrsig{top:6.5mm}`
     + `${pre} table.sgt td{position:relative}${pre} img.mgrsig-sgst{width:12mm;left:calc(50% - 5.75mm);top:14mm}`
