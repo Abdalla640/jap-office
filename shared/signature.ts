@@ -14,12 +14,12 @@ export function withManagerSignature(html: string, src?: string | null): string 
     if (!isStamp && !isSgst) return tag
     placed++
     // Follow a stamp the office resized/moved in the editor (inline style):
-    // same translate, width a touch wider than the stamp, still centred on it.
+    // same translate, fit inside the stamp's inner circle (~70% of the stamp), still centred on it.
     const style = (/style\s*=\s*"([^"]*)"/i.exec(tag) || /style\s*=\s*'([^']*)'/i.exec(tag))?.[1] || ''
     const w = parseFloat(/width:\s*([\d.]+)mm/.exec(style)?.[1] || '')
     const tr = /transform:\s*(translate\([^)]*\))/.exec(style)?.[1]
     const inline = isStamp && (w || tr)
-      ? ` style="${w ? `width:${+(w * 1.07).toFixed(1)}mm;left:calc(50% - ${+(w * 1.07 / 2).toFixed(1)}mm);` : ''}${tr ? `transform:${tr}` : ''}"`
+      ? ` style="${w ? `width:${+(w * 0.467).toFixed(1)}mm;left:calc(50% - ${+(w * 0.467 / 2).toFixed(1)}mm);` : ''}${tr ? `transform:${tr}` : ''}"`
       : ''
     return `${tag}<img class="mgrsig${isSgst ? ' mgrsig-sgst' : ''}" src="${src}" alt="" data-testid="manager-signature"${inline}>`
   })
@@ -32,14 +32,16 @@ export function withManagerSignature(html: string, src?: string | null): string 
   return `${out}<p class="mgrsigblock"><img class="mgrsig-alone" src="${src}" alt="" data-testid="manager-signature"></p>`
 }
 
-// Signature sits centred on the 30mm stamp: 32mm wide (936x758 crop), so its
-// top is the stamp top + 15mm - half its height. Context tops mirror the
-// stamp rules (p.sig / p.sig[dir=rtl] / p.fsig / p.sigd).
+// Signature fits inside the stamp's inner circle (Abdullah: smaller than
+// the stamp, fit on the inner circle): stamp 30mm, inner circle ~18mm, so
+// the 936x758 crop is 14mm wide (11.3mm tall), centred on the stamp centre.
+// Context tops mirror the stamp rules (p.sig / p.sig[dir=rtl] / p.fsig /
+// p.sigd): stamp top + 15mm - 5.7mm.
 export function signatureCss(pre: string): string {
-  return `${pre} img.mgrsig{position:absolute;width:32mm;left:calc(50% - 16mm);top:-3.5mm;z-index:2;pointer-events:none}`
-    + `${pre} p.sig[dir=rtl] img.mgrsig{top:-0.6mm}`
-    + `${pre} p.fsig img.mgrsig,${pre} p.sigd img.mgrsig{top:2mm}`
-    + `${pre} table.sgt td{position:relative}${pre} img.mgrsig-sgst{width:22mm;left:calc(50% - 11mm);top:11mm}`
+  return `${pre} img.mgrsig{position:absolute;width:14mm;left:calc(50% - 7mm);top:3.8mm;z-index:2;pointer-events:none}`
+    + `${pre} p.sig[dir=rtl] img.mgrsig{top:6.7mm}`
+    + `${pre} p.fsig img.mgrsig,${pre} p.sigd img.mgrsig{top:9.3mm}`
+    + `${pre} table.sgt td{position:relative}${pre} img.mgrsig-sgst{width:8.4mm;left:calc(50% - 4.2mm);top:16.5mm}`
     + `${pre} p.lv:has(>img.mgrsig-line){position:relative}${pre} img.mgrsig-line{position:absolute;width:34mm;left:15mm;top:-14mm;z-index:2;pointer-events:none}`
     + `${pre} p.mgrsigblock{position:relative;height:0;margin:0}${pre} img.mgrsig-alone{position:absolute;width:34mm;left:0;top:-26mm;z-index:2;pointer-events:none}`
 }
