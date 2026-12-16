@@ -111,7 +111,7 @@ const kpis = computed(() => [
             <img :src="'/api/letterhead/top'" class="lh" alt="">
             <div v-if="!p.done" class="draftmk">DRAFT / مسودة</div>
             <div class="flow"><div class="ed" :dir="p.detail.body_dir || 'ltr'"><div class="tiptap" v-html="withManagerSignature(p.detail.body_html, p.detail.manager_signature)" /></div>
-              <div class="qrb" :class="{ fq: isForm(p.detail.type) && p.detail.type !== 'leave', fql: p.detail.type === 'leave' }"><img :src="p.detail.qr || qrPh" alt="QR"><div class="qrr" dir="ltr">{{ p.detail.ref_no || '' }}</div></div>
+              <div class="qrb" :class="{ fq: isForm(p.detail.type) && p.detail.type !== 'leave', fql: p.detail.type === 'leave' }"><span class="qrwrap"><img :src="p.detail.qr || qrPh" alt="QR"><span class="qrr" dir="ltr"><span v-if="p.detail.ref_no">{{ p.detail.ref_no }}</span></span></span></div>
             </div>
             <img :src="'/api/letterhead/foot'" class="lf" alt="">
           </div>

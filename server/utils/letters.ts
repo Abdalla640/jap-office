@@ -13,7 +13,7 @@ export function appUrl(event: any) {
   if (c) return c.replace(/\/$/, '')
   return `${getRequestProtocol(event, { xForwardedProto: true })}://${getRequestHost(event, { xForwardedHost: true })}`
 }
-export async function qrFor(event: any, ref: string) { return QRCode.toDataURL(`${appUrl(event)}/ar/verify?ref=${encodeURIComponent(ref)}`, { errorCorrectionLevel: 'M', margin: 1, width: 240 }) }
+export async function qrFor(event: any, ref: string) { return QRCode.toDataURL(`${appUrl(event)}/ar/verify?ref=${encodeURIComponent(ref)}`, { errorCorrectionLevel: 'H', margin: 1, width: 240 }) }
 export function passportBlocked(emp: any, type: string, newNo?: string) {
   if (!isSalary(type) && !isEmp(type)) return false
   const pe = String(emp?.passport_expiry || '').slice(0, 10)
@@ -40,7 +40,7 @@ export function pdfHtml(l: any, qr: string | null, top: string, foot: string, st
   const ver = cert ? `<div class="vn"><div>To verify this certificate, scan the QR code or open the verification page and enter the reference number shown above. Any change to the text cancels its validity unless certified by the office.</div><div class="vr">للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أعلاه. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.</div></div>` : ''
   const qd = typeof l.detail === 'string' ? (() => { try { return JSON.parse(l.detail || '{}') } catch { return {} } })() : (l.detail || {})
   const qs = qd.qr ? ` style="width:${Number(qd.qr.w)}mm;height:${Number(qd.qr.w)}mm;transform:translate(${Number(qd.qr.x)}mm,${Math.max(0, Number(qd.qr.y) || 0)}mm)"` : ''
-  const qrBlock = qr ? `<div class="qr${l.type === 'leave' ? ' qrl' : ''}"><img src="${qr}"${qs}><div class="qrr" dir="ltr">${ref}</div></div>` : ''
+  const qrBlock = qr ? `<div class="qr${l.type === 'leave' ? ' qrl' : ''}"><span class="qrwrap"${qs}><img src="${qr}"><span class="qrr" dir="ltr">${ref ? `<span>${ref}</span>` : ''}</span></span></div>` : ''
   const fit = Math.max(0, Math.min(2, Number(qd.fit) || 0)); const two = qd.pages === 2 && !isForm(l.type) && l.type !== 'exp'
   const bodyHtml = withManagerSignature(String(l.body_html).replace(/src="\/stamp\.png"/g, `src="${stamp}"`), signature)
   const meta = (isForm(l.type) || (isPaper(l.type) && !paperHasDate(l.type))) ? '' : `<div class="meta"><span dir="ltr">${l.type === 'salary_en' || l.type === 'employment_en' || l.type === 'exp' ? 'Date: ' : ''}${dt}</span><span dir="ltr"></span></div>`
@@ -56,7 +56,7 @@ ${letterSpaceCss('.b')}
 .b table.plain td,.b table.plain th{border:0}.b table.plain{width:100%}
 .b table.plain td:nth-child(2):not(:last-child){width:5mm}
 .b .sg{display:flex;gap:8mm;margin-top:3mm;font-size:10.5px;color:#444}.b .sg>div{flex:1;border:1px solid #bbb;padding:2mm 3mm;min-height:13mm;vertical-align:top}.b .sg img.sgst{width:18mm;height:18mm;opacity:.9;display:block;margin:1mm auto}.b .sg span{color:#888;font-size:10px}.b table.sgt{width:100%;border-collapse:collapse;margin-top:3mm;font-size:10.5px;color:#444}.b table.sgt td{border:1px solid #bbb;padding:2mm 3mm;width:50%;height:13mm;vertical-align:top}.b table.sgt img.sgst{width:18mm;height:18mm;opacity:.9;display:block;margin:1mm auto}.b table.sgt span.sgl{color:#888;font-size:10px}
-.qr{text-align:center;font-size:11px;margin-top:4mm}.b p.fsig+.qr{margin-top:4mm;text-align:right;padding-right:6mm}.b p.fsig+.qr img,.b .qr.qrl img{margin-left:auto;margin-right:0}.b .qr.qrl{text-align:right;padding-right:6mm}.qr .qrr{font-weight:bold;font-size:13px}.qr img{width:25mm;height:25mm;display:block;margin:0 auto 2mm}
+.qr{text-align:center;font-size:11px;margin-top:4mm}.b p.fsig+.qr{margin-top:4mm;text-align:right;padding-right:6mm}.b .qr.qrl{text-align:right;padding-right:6mm}.qr .qrwrap{position:relative;display:inline-block;width:25mm;height:25mm;line-height:0;container-type:inline-size;vertical-align:top}.qr img{width:100%;height:100%;display:block;margin:0}.qr .qrr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15}.qr .qrr>span{background:#fff;color:#111;font-weight:bold;font-size:5.6cqw;padding:.25em .35em;border-radius:.35em;white-space:nowrap}
 .vn{margin-top:2mm;display:flex;gap:8mm;font-size:8px;line-height:1.35;color:#222}.vn>div{flex:1}.vn .vr{direction:rtl;text-align:right}
 .red{margin-top:1.5mm;text-align:center;color:#c00;font:bold 10.5px Arial,sans-serif}
 .wm{position:absolute;top:120mm;left:0;right:0;text-align:center;font:bold 70px Arial,sans-serif;color:rgba(200,50,50,.12);transform:rotate(-28deg)}
