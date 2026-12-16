@@ -5,7 +5,7 @@
 //                 live row is archived (deleted_at set), never hard-deleted
 //  - hr_document: general office document
 //  - ignore:      stays recorded with the reason, bytes stay in quarantine
-const DOC_KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'other']
+const DOC_KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'payslip', 'other']
 export default defineEventHandler(async (event) => {
   const u = await requireUser(event, 'office')
   const id = Number(getRouterParam(event, 'id'))

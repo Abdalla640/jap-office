@@ -3,7 +3,7 @@ export default defineEventHandler(async (event) => {
   const u = await requireUser(event)
   const fileNo = getRouterParam(event, 'fileNo') ?? ''
   const kind = getRouterParam(event, 'kind') ?? ''
-  if (!['photo','passport','eid_front','eid_back','residence','insurance','contract','offer','licence','other'].includes(kind)) throw createError({ statusCode: 404 })
+  if (!['photo','passport','eid_front','eid_back','residence','insurance','contract','offer','licence','payslip','other'].includes(kind)) throw createError({ statusCode: 404 })
   const [[emp]] = await db().execute('SELECT file_no FROM employees WHERE file_no=?', [fileNo]) as any
   if (!emp) throw createError({ statusCode: 404 })
   const b = await readBody(event)

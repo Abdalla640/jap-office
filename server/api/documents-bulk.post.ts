@@ -1,7 +1,7 @@
 // Bulk employee-document archive upload. Office only. Files are named <fileNo>_<kind>.<jpg|jpeg|png|pdf> (kind optional, defaults to 'other'; PDF is rejected for kind 'photo', which must stay an image). Each file up to 2 MB, same as the single-document upload.
 // dry_run: true returns the match report (ok / duplicate / no_employee / bad file) without writing. Apply SKIPS files whose file_no+kind already has an active document (duplicates are never overwritten; point 5 + 7), writes the rest tagged with a batch id; the batch can be undone via DELETE /api/documents-bulk/<batch>.
 import { randomUUID } from 'node:crypto'
-const KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'other']
+const KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'payslip', 'other']
 export default defineEventHandler(async (event) => {
   const u = await requireUser(event, 'office')
   const b = await readBody(event)

@@ -3,7 +3,7 @@
 export default defineEventHandler(async (event) => {
   const u = await requireUser(event)
   const kind = getRouterParam(event, 'kind') ?? ''
-  if (!['photo','passport','eid_front','eid_back','residence','insurance','contract','offer','licence','other'].includes(kind)) throw createError({ statusCode: 404 })
+  if (!['photo','passport','eid_front','eid_back','residence','insurance','contract','offer','licence','payslip','other'].includes(kind)) throw createError({ statusCode: 404 })
   const q = getQuery(event)
   const archived = String(q.archived || '') === '1'
   if (archived && u.role !== 'office') throw createError({ statusCode: 403 })

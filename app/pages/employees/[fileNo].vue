@@ -7,7 +7,7 @@ const edit = ref(false)
 const { data: me } = useNuxtData('me')
 async function saved() { edit.value = false; await refreshNuxtData() }
 async function toggleRenewal() { await $fetch(`/api/employees/${route.params.fileNo}/renewal`, { method: 'PUT', body: { under_renewal: !(data.value as any)?.under_renewal } }); await refresh() }
-const DOC_KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'other']
+const DOC_KINDS = ['photo', 'passport', 'eid_front', 'eid_back', 'residence', 'insurance', 'contract', 'offer', 'licence', 'payslip', 'other']
 // Driving licence card only for drivers (user, Dec 9 2026), but always shown if a scan exists.
 const isDriver = computed(() => /driver|سائق/i.test(`${data.value?.job_title || ''} ${data.value?.job_title_ar || ''}`))
 const docKinds = computed(() => DOC_KINDS.filter(k => k !== 'licence' || isDriver.value || !!docMap.value.licence))
