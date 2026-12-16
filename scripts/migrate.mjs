@@ -354,6 +354,58 @@ for (const [t, ddl] of [
   await step(t, async () => (await c.query(
     'SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, t]))[0].length > 0, ddl)
 }
+
+// Garage (الجراج, Abdullah 2026-12-16): Darb fleet copy, fines, wallet, weekly sync.
+await step('garage_vehicles', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'garage_vehicles']))[0].length > 0, `CREATE TABLE IF NOT EXISTS garage_vehicles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  plate_code VARCHAR(10) NOT NULL DEFAULT '',
+  plate_no VARCHAR(20) NOT NULL DEFAULT '',
+  emirate VARCHAR(40) NOT NULL DEFAULT 'DUBAI',
+  category VARCHAR(40) NOT NULL DEFAULT 'PRIVATE',
+  make VARCHAR(80) NOT NULL DEFAULT '',
+  model VARCHAR(80) NOT NULL DEFAULT '',
+  year INT NULL,
+  color VARCHAR(60) NOT NULL DEFAULT '',
+  chassis VARCHAR(60) NOT NULL DEFAULT '',
+  engine VARCHAR(60) NOT NULL DEFAULT '',
+  mulkiya_expiry DATE NULL,
+  insurance_expiry DATE NULL,
+  insurer VARCHAR(200) NOT NULL DEFAULT '',
+  policy_no VARCHAR(80) NOT NULL DEFAULT '',
+  status VARCHAR(40) NOT NULL DEFAULT 'Registered',
+  user_name VARCHAR(200) NOT NULL DEFAULT '',
+  has_fuel TINYINT(1) NULL,
+  mulkiya_mime VARCHAR(60) NULL,
+  mulkiya_data MEDIUMBLOB NULL,
+  mulkiya_name VARCHAR(255) NOT NULL DEFAULT '',
+  mulkiya_back_mime VARCHAR(60) NULL,
+  mulkiya_back_data MEDIUMBLOB NULL,
+  mulkiya_back_name VARCHAR(255) NOT NULL DEFAULT '',
+  source VARCHAR(40) NOT NULL DEFAULT 'darb',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_gv_plate (emirate, plate_code, plate_no),
+  INDEX idx_gv_make (make)
+)`)
+await step('garage_fines', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'garage_fines']))[0].length > 0, `CREATE TABLE IF NOT EXISTS garage_fines (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  plate_code VARCHAR(10) NOT NULL DEFAULT '',
+  plate_no VARCHAR(20) NOT NULL DEFAULT '',
+  kind ENUM('mawaqif','darb') NOT NULL DEFAULT 'mawaqif',
+  amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+  fine_date DATE NULL,
+  ref VARCHAR(120) NOT NULL DEFAULT '',
+  status ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_gf_ref (ref),
+  INDEX idx_gf_plate (plate_code, plate_no)
+)`)
+await step('garage_state', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'garage_state']))[0].length > 0, `CREATE TABLE IF NOT EXISTS garage_state (
+  k VARCHAR(60) NOT NULL PRIMARY KEY,
+  v VARCHAR(300) NOT NULL DEFAULT '',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+)`)
+for (const col of ['has_fuel TINYINT(1) NULL','mulkiya_back_mime VARCHAR(60) NULL','mulkiya_back_data MEDIUMBLOB NULL',"mulkiya_back_name VARCHAR(255) NOT NULL DEFAULT ''"])
+  await step('garage_vehicles.' + col.split(' ')[0], async () => await hasCol('garage_vehicles', col.split(' ')[0]), 'ALTER TABLE garage_vehicles ADD COLUMN ' + col)
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}

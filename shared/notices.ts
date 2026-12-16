@@ -66,7 +66,11 @@ const TITLES: Record<string, [string, string]> = {
   office_mail_outbox_prepared: ['جُهّز إيميل للإرسال', 'Email prepared for sending'],
   office_mail_outbox_approved: ['اعتُمد إيميل للإرسال', 'Email approved for sending'],
   office_mail_sent: ['أُرسل إيميل المكتب', 'Office email sent'],
-  office_mail_send_failed: ['فشل إرسال إيميل المكتب', 'Office email failed to send']
+  office_mail_send_failed: ['فشل إرسال إيميل المكتب', 'Office email failed to send'],
+  garage_sync: ['اتحدّث قسم الجراج من درب', 'Garage updated from Darb'],
+  garage_sync_due: ['تحديث الجراج الأسبوعي من درب مستحق', 'Weekly Darb garage sync is due'],
+  garage_vehicle_edit: ['عُدّلت بيانات عربية في الجراج', 'Garage vehicle edited'],
+  garage_mulkiya_save: ['أُضيفت نسخة ملكية عربية', 'Vehicle mulkiya copy added']
 }
 
 const REQ_TYPES = new Set(['passport', 'renewal', 'return', 'cancel', 'leave', 'employment_en', 'employment_ar', 'employment_free_en', 'employment_free_ar', 'entry_daily', 'covid'])
@@ -81,6 +85,7 @@ function linkFor(action: string, entity: string, entityId: string | null, detail
   }
   if (entity === 'payroll' || entity === 'payroll_archive_files' || entity === 'budget') return '/payroll'
   if (entity.startsWith('office_mail')) return '/office-mail-review'
+  if (entity === 'garage') return '/garage'
   if (entity === 'user') return '/settings/users'
   if (entity === 'addressee') return '/settings/addressees'
   if (entity === 'template') return '/settings/templates'
