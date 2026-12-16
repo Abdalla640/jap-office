@@ -1,10 +1,4 @@
 {
-  "assistant": {
-    "trial": "AI",
-    "ph": "Type your question…",
-    "send": "Send",
-    "attach": "Attach a document"
-  },
   "font": {
     "label": "Font"
   },
@@ -21,7 +15,6 @@
     "server": "Server error. Try again."
   },
   "nav": {
-    "assistant": "AI Assistant",
     "dashboard": "Dashboard",
     "collapse": "Collapse sidebar",
     "employees": "Employees",
@@ -601,7 +594,11 @@
     "daysAgo": "days ago",
     "front": "Front",
     "back": "Back",
-    "type": "Vehicle type", "car": "Car", "trailer": "Boat trailer", "cars": "Cars", "trailers": "Boat trailers",
+    "type": "Vehicle type",
+    "car": "Car",
+    "trailer": "Boat trailer",
+    "cars": "Cars",
+    "trailers": "Boat trailers",
     "excel": "Excel (all)"
   }
 }

@@ -1,7 +1,7 @@
 // Design options in Settings (Abdullah 2026-12-16). Default: sample 2 Clean White, dark by default.
 export const THEMES = [
-  { id: 'clean', ar: 'الأبيض النظيف', en: 'Clean White', subAr: 'التصميم المعتمد — عينة 2', subEn: 'Approved design — sample 2', bg: '#f7f7f2', side: '#ffffff', card: '#ffffff', acc: '#0b6b4f', acc2: '#b8932a' },
   { id: 'royal', ar: 'الزمردي الملكي', en: 'Royal Emerald', subAr: 'عاجي وزمردي وذهبي — عينة 1', subEn: 'Ivory, emerald and gold — sample 1', bg: '#f3efe4', side: '#0c3b2e', card: '#fffdf6', acc: '#0b6b4f', acc2: '#b8932a' },
+  { id: 'clean', ar: 'الأبيض النظيف', en: 'Clean White', subAr: 'التصميم المعتمد — عينة 2', subEn: 'Approved design — sample 2', bg: '#f7f7f2', side: '#ffffff', card: '#ffffff', acc: '#0b6b4f', acc2: '#b8932a' },
   { id: 'midnight', ar: 'الليلي الذهبي', en: 'Midnight Gold', subAr: 'غامق وذهبي — عينة 3', subEn: 'Dark and gold — sample 3', bg: '#101014', side: '#0b0b10', card: '#191922', acc: '#c9a227', acc2: '#e8c95a' },
   { id: 'navy', ar: 'الكحلي الرسمي', en: 'Navy Corporate', subAr: 'كحلي وذهبي — عينة 4', subEn: 'Navy and gold — sample 4', bg: '#eef1f6', side: '#10243e', card: '#ffffff', acc: '#1d4e89', acc2: '#c9a227' },
   { id: 'emerald', ar: 'الزمردي الزجاجي', en: 'Emerald Glass', subAr: 'بطاقات زجاجية — عينة 5', subEn: 'Glass cards — sample 5', bg: '#e6f2ec', side: '#063c2c', card: '#ffffff', acc: '#0b8a63', acc2: '#d4af37' },

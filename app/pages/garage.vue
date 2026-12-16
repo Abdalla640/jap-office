@@ -11,7 +11,8 @@ const q = ref(''); const filter = ref('all'); const view = ref<'cards' | 'table'
 const vehicles = computed<any[]>(() => data.value?.vehicles || [])
 const fines = computed<any[]>(() => data.value?.fines || [])
 const unpaid = computed(() => fines.value.filter(f => f.status !== 'paid'))
-const finesOf = (v: any) => unpaid.value.filter(f => f.plate_code === v.plate_code && f.plate_no === v.plate_no)
+const finesMap = computed(() => { const m = new Map<string, any[]>(); for (const f of unpaid.value) { const k = f.plate_code + '|' + f.plate_no; (m.get(k) || m.set(k, []).get(k)!).push(f) } return m })
+const finesOf = (v: any) => finesMap.value.get(v.plate_code + '|' + v.plate_no) || []
 const fineTotal = (v: any) => finesOf(v).reduce((a, f) => a + Number(f.amount || 0), 0)
 const kpi = computed(() => ({
   total: vehicles.value.length,
@@ -34,6 +35,8 @@ const shown = computed(() => vehicles.value.filter(v => {
   if (filter.value.startsWith('make:')) return v.make === filter.value.slice(5)
   return true
 }))
+const limit = ref(60); watch([q, filter], () => limit.value = 60)
+const paged = computed(() => shown.value.slice(0, limit.value))
 const money = (n: any) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
 const fmtD = (d: any) => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—'
 const chip = (d: any) => ({ expired: 't-bad', soon: 't-warn', ok: 't-ok', unknown: 't-gray' } as any)[expiryState(d)]
@@ -85,7 +88,7 @@ async function uploadMulkiya(e: Event, side = 'front') {
       <span class="sub">{{ shown.length }} / {{ kpi.total }}</span>
     </div>
     <div v-if="view === 'cards'" class="ggrid">
-      <article v-for="v in shown" :key="v.id" class="card gcard" data-testid="garage-card" @click="open(v)">
+      <article v-for="v in paged" :key="v.id" class="card gcard" data-testid="garage-card" @click="open(v)">
         <div class="plate" dir="ltr"><span class="plate-code">{{ v.plate_code }}</span><span class="plate-no">{{ v.plate_no }}</span><span class="plate-em">{{ v.emirate }}</span></div>
         <div class="gtitle">{{ v.make }} {{ v.model }} <span v-if="vehicleType(v) === 'boat_trailer'" class="tag t-warn">{{ t('garage.trailer') }}</span> <span class="sub">{{ v.year || '' }}</span></div>
         <div class="sub">{{ v.color }}<span v-if="v.user_name"> · {{ v.user_name }}</span>
@@ -99,12 +102,13 @@ async function uploadMulkiya(e: Event, side = 'front') {
     </div>
     <div v-else class="card"><div class="tw"><table class="emp">
       <tr><th>{{ t('garage.plate') }}</th><th>{{ t('garage.vehicle') }}</th><th>{{ t('garage.user') }}</th><th>{{ t('garage.mulkiya') }}</th><th>{{ t('garage.insurance') }}</th><th>{{ t('garage.fines') }}</th></tr>
-      <tr v-for="v in shown" :key="v.id" class="c" data-testid="garage-row" @click="open(v)">
+      <tr v-for="v in paged" :key="v.id" class="c" data-testid="garage-row" @click="open(v)">
         <td dir="ltr"><b>{{ v.plate_code }} {{ v.plate_no }}</b></td><td>{{ v.make }} {{ v.model }} {{ v.year || '' }}</td><td>{{ v.user_name || '—' }}</td>
         <td><span class="tag" :class="chip(v.mulkiya_expiry)" dir="ltr">{{ fmtD(v.mulkiya_expiry) }}</span></td>
         <td><span class="tag" :class="chip(v.insurance_expiry)" dir="ltr">{{ fmtD(v.insurance_expiry) }}</span></td>
         <td dir="ltr">{{ finesOf(v).length ? money(fineTotal(v)) + ' AED' : '—' }}</td></tr>
     </table></div></div>
+    <button v-if="shown.length > limit" class="btn o" style="margin:14px auto;display:block" @click="limit += 60">{{ locale === 'ar' ? 'عرض المزيد' : 'Show more' }} ({{ shown.length - limit }})</button>
     <div v-if="sel" class="mask" data-testid="garage-detail" @click.self="sel = null">
       <div class="modal" style="max-width:min(760px,94vw);max-height:92vh;overflow:auto">
         <div class="row" style="justify-content:space-between;align-items:center">
@@ -127,11 +131,11 @@ async function uploadMulkiya(e: Event, side = 'front') {
           <div v-for="f in finesOf(sel)" :key="f.id" class="grow"><span>{{ f.kind === 'darb' ? t('garage.darbFine') : t('garage.mawaqifFine') }} · <span dir="ltr">{{ fmtD(f.fine_date) }}</span></span><b dir="ltr">{{ money(f.amount) }} AED</b></div>
         </template>
         <h3>{{ t('garage.mulkiyaCopy') }} — {{ t('garage.front') }}</h3>
-        <img v-if="sel.mulkiya_mime && sel.mulkiya_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}`" data-testid="garage-mulkiya-img" style="max-width:100%;border-radius:8px" alt="">
+        <img loading="lazy" decoding="async" v-if="sel.mulkiya_mime && sel.mulkiya_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}`" data-testid="garage-mulkiya-img" style="max-width:100%;border-radius:8px" alt="">
         <iframe v-else-if="sel.mulkiya_mime" :src="`/api/garage/mulkiya?id=${sel.id}`" data-testid="garage-mulkiya-pdf" style="width:100%;height:420px;border:0;border-radius:8px;background:#fff" />
         <div v-else class="sub">{{ t('garage.noMulkiya') }}</div>
         <h3>{{ t('garage.mulkiyaCopy') }} — {{ t('garage.back') }}</h3>
-        <img v-if="sel.mulkiya_back_mime && sel.mulkiya_back_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}&side=back`" data-testid="garage-mulkiya-back-img" style="max-width:100%;border-radius:8px" alt="">
+        <img loading="lazy" decoding="async" v-if="sel.mulkiya_back_mime && sel.mulkiya_back_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}&side=back`" data-testid="garage-mulkiya-back-img" style="max-width:100%;border-radius:8px" alt="">
         <iframe v-else-if="sel.mulkiya_back_mime" :src="`/api/garage/mulkiya?id=${sel.id}&side=back`" data-testid="garage-mulkiya-back-pdf" style="width:100%;height:420px;border:0;border-radius:8px;background:#fff" />
         <div v-else class="sub">{{ t('garage.noMulkiya') }}</div>
         <template v-if="me?.role === 'office'">
@@ -155,7 +159,7 @@ async function uploadMulkiya(e: Event, side = 'front') {
 <style scoped>
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.gcard{padding:16px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.gcard{content-visibility:auto;contain-intrinsic-size:auto 180px;padding:16px;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .gcard:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(23,32,46,.14)}
 .plate{display:inline-flex;align-items:stretch;gap:0;background:#fff;border:2px solid #17202e;border-radius:8px;overflow:hidden;font-weight:800;color:#17202e}
 .plate-code{background:#17202e;color:#fff;padding:4px 10px;font-size:20px}

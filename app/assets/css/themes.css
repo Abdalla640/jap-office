@@ -96,3 +96,5 @@ html[data-theme] .empv .exp,html[data-theme] .elv .ecard,html[data-theme] .empv2
 /* Garage: total vehicles prominent, Darb wallet compact chip */
 .kpi-total{border:2px solid var(--t-acc2)!important;background:linear-gradient(135deg,color-mix(in srgb,var(--t-acc) 14%,var(--t-card)),var(--t-card))!important}
 .kpi-total b{font-size:42px!important;color:var(--t-acc2)!important}
+.theme-card.featured{outline:2px solid var(--t-acc2);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.theme-card.featured .theme-prev{min-height:150px}

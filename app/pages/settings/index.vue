@@ -34,7 +34,7 @@ function toggleDark() {
         <button class="btn o" data-testid="theme-dark-toggle" @click="toggleDark"><UIcon :name="dark ? 'i-lucide-sun' : 'i-lucide-moon'" class="ic" />{{ dark ? (lc === 'ar' ? 'الوضع الفاتح' : 'Light mode') : (lc === 'ar' ? 'الوضع الداكن' : 'Dark mode') }}</button>
       </div>
       <div class="theme-grid">
-        <div v-for="th in THEMES" :key="th.id" class="card theme-card" :class="{ sel: theme === th.id }" :data-testid="'theme-' + th.id" @click="applyTheme(th.id)">
+        <div v-for="(th, idx) in THEMES" :key="th.id" class="card theme-card" :class="{ sel: theme === th.id, featured: idx < 3 }" :data-testid="'theme-' + th.id" @click="applyTheme(th.id)">
           <div class="theme-prev" :style="{ background: th.bg, '--tp-acc2': th.acc2 }">
             <div class="tp-side" :style="{ background: th.side }"><i class="on" /><i /><i /><i /></div>
             <div class="tp-body">
@@ -44,7 +44,7 @@ function toggleDark() {
             </div>
           </div>
           <div class="theme-meta">
-            <h3>{{ lc === 'ar' ? th.ar : th.en }}<span v-if="theme === th.id" class="theme-badge">{{ lc === 'ar' ? 'التصميم الحالي' : 'Current' }}</span></h3>
+            <h3>{{ lc === 'ar' ? th.ar : th.en }}<span v-if="idx < 3" class="theme-badge">{{ lc === 'ar' ? 'الأصلي ' + (idx + 1) : 'Original ' + (idx + 1) }}</span><span v-if="theme === th.id" class="theme-badge">{{ lc === 'ar' ? 'التصميم الحالي' : 'Current' }}</span></h3>
             <span class="sub">{{ lc === 'ar' ? th.subAr : th.subEn }}</span>
             <div class="theme-swatches"><i :style="{ background: th.bg }" /><i :style="{ background: th.side }" /><i :style="{ background: th.acc }" /><i :style="{ background: th.acc2 }" /></div>
             <button class="btn" :class="{ o: theme === th.id }" :data-testid="'theme-apply-' + th.id" @click.stop="applyTheme(th.id)">{{ theme === th.id ? (lc === 'ar' ? 'مُطبَّق' : 'Applied') : (lc === 'ar' ? 'تطبيق التصميم' : 'Apply design') }}</button>
