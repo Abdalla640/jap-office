@@ -153,14 +153,14 @@ a.btn{text-decoration:none}
 .ed .tiptap table.eost td:first-child{width:62%;background:#f7f5ee}
 .ed .tiptap table.eost td:last-child{text-align:right}
 .ed .tiptap table.eost.tot td{font-weight:700;font-size:12px}
-.ed .tiptap p.sig{position:relative;width:fit-content}.ed .tiptap p.sig[dir=rtl]{margin:10mm auto 9mm 0;width:76.8mm;text-align:center}.ed .tiptap p.sig2{margin:0 auto 0 0;width:76.8mm;text-align:center}.ed .tiptap img.stamp{position:absolute;width:37mm;opacity:.8;left:calc(50% - 18.5mm);top:-9mm;z-index:-1;pointer-events:none}.ed .tiptap p.sig[dir=rtl] img.stamp{top:-6.1mm;left:calc(50% - 18.5mm)}
+.ed .tiptap p.sig{position:relative;width:fit-content}.ed .tiptap p.sig[dir=rtl]{margin:10mm auto 9mm 0;width:76.8mm;text-align:center}.ed .tiptap p.sig2{margin:0 auto 0 0;width:76.8mm;text-align:center}.ed .tiptap img.stamp{position:absolute;width:37.8mm;opacity:.62;left:calc(50% - 18.9mm);top:-7mm;z-index:-1;pointer-events:none}.ed .tiptap p.sig[dir=rtl] img.stamp{top:-3.5mm;left:calc(50% - 18.9mm)}
 .ed .tiptap p.sig{margin-top:16mm}.ed .tiptap td>p{margin:0}
 /* Manager signature over the stamp, only after his approval (render-time overlay, never saved in body_html) */
-.ed .tiptap img.mgrsig{position:absolute;width:24.5mm;left:calc(50% - 11.8mm);top:-1.9mm;z-index:2;pointer-events:none}
-.ed .tiptap p.sig[dir=rtl] img.mgrsig{top:1mm}
-.ed .tiptap p.fsig img.mgrsig,.ed .tiptap p.sigd img.mgrsig{top:3.6mm}
+.ed .tiptap .fsig-title{display:block;width:37.8mm;text-align:center;margin:0 auto 0 0}.ed .tiptap img.mgrsig{position:absolute;width:27mm;left:calc(50% - 13mm);top:-0.5mm;z-index:2;pointer-events:none}
+.ed .tiptap p.sig[dir=rtl] img.mgrsig{top:2.4mm}
+.ed .tiptap p.fsig img.mgrsig{left:5.4mm;top:7.5mm}.ed .tiptap p.sigd img.mgrsig{top:6.5mm}
 .ed .tiptap table.sgt td{position:relative}.ed .tiptap img.mgrsig-sgst{width:12mm;left:calc(50% - 5.75mm);top:14mm}
-.ed .tiptap p.lv:has(>img.mgrsig-line){position:relative}.ed .tiptap img.mgrsig-line{position:absolute;width:34mm;left:15mm;top:-14mm;z-index:2;pointer-events:none}
+.ed .tiptap p.lv:has(>img.mgrsig-line){position:relative}.ed .tiptap img.mgrstamp-line{position:absolute;width:37.8mm;opacity:.62;right:7.5mm;top:-15.5mm;z-index:1;pointer-events:none}.ed .tiptap img.mgrsig-line{position:absolute;width:27mm;right:13mm;left:auto;top:-8mm;z-index:2;pointer-events:none}
 .ed .tiptap p.mgrsigblock{position:relative;height:0;margin:0}.ed .tiptap img.mgrsig-alone{position:absolute;width:34mm;left:0;top:-26mm;z-index:2;pointer-events:none}
 
 .a4 .qrb .qrr{font-weight:700;font-size:13px}

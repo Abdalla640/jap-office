@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { withManagerSignature, signatureCss } from '../shared/signature.ts'
 
 const SRC = 'data:image/png;base64,SIG'
-const stamped = '<p dir="rtl" class="sig"><img class="stamp r" src="/stamp.png"><strong>المدير التنفيذي</strong></p>'
+const stamped = '<p dir="rtl" class="sig"><img class="stamp r" src="\/stamp.png"><strong>المدير التنفيذي</strong></p>'
 
 test('no signature before approval (no src handed out)', () => {
   assert.equal(withManagerSignature(stamped, null), stamped)
@@ -18,20 +18,20 @@ test('signature lands right after the stamp, once', () => {
 })
 
 test('signature follows a resized/moved stamp', () => {
-  const moved = '<p class="fsig" dir="rtl"><img class="stamp" src="/stamp.png" style="width:39.6mm;transform:translate(1mm,2mm)">المدير التنفيذي</p>'
+  const moved = '<p class="fsig" dir="rtl"><img class="stamp" src="\/stamp.png" style="width:39.6mm;transform:translate(1mm,2mm)">المدير التنفيذي</p>'
   const out = withManagerSignature(moved, SRC)
-  assert.match(out, /class="mgrsig"[^>]*style="width:26\.4mm;left:calc\(50% - 12\.7mm\);transform:translate\(1mm,2mm\)"/)
+  assert.match(out, /class="mgrsig"[^>]*style="width:28\.5mm;left:calc\(50% - 13\.7mm\);transform:translate\(1mm,2mm\)"/)
 })
 
 test('leave form (no stamp) signs on the Signature line', () => {
   const leave = '<p class="lv">Signature: _________________________________________________<span class="fr" dir="rtl">التوقيع</span></p>'
-  assert.match(withManagerSignature(leave, SRC), /Signature:<img class="mgrsig-line"/)
+  assert.match(withManagerSignature(leave, SRC), /Signature:<img class="stamp mgrstamp-line" src="\/stamp.png" alt=""><img class="mgrsig-line"/)
 })
 
 test('css centres the signature on the stamp in every context', () => {
   const css = signatureCss('.b')
-  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:24\.5mm;left:calc\(50% - 11\.8mm\);top:-1\.9mm/)
-  assert.match(css, /p\.fsig img\.mgrsig,\.b p\.sigd img\.mgrsig\{top:3.6mm\}/)
+  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:27mm;left:calc\(50% - 13mm\);top:-0.5mm/)
+  assert.match(css, /p\.fsig img\.mgrsig\{left:5.4mm;top:7.5mm\}/)
 })
 
 test('server only hands the signature out for manager-approved letters', () => {
