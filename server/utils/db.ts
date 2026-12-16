@@ -1,4 +1,5 @@
 import mysql from 'mysql2/promise'
+import { noticeForAudit } from '../../shared/notices'
 let pool: mysql.Pool | null = null
 export function db() {
   if (!pool) {
@@ -13,4 +14,10 @@ export function db() {
 }
 export async function audit(conn: mysql.Pool | mysql.PoolConnection, userId: number | null, action: string, entity: string, entityId: string | null, detail?: string) {
   await conn.execute('INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (?,?,?,?,?)', [userId, action, entity, entityId, detail ?? null])
+  // Every addition/edit notifies the office (incl. manager approval), in the
+  // same transaction as the change and its audit row — never a silent zero.
+  const n = noticeForAudit(action, entity, entityId, detail)
+  if (n) await conn.execute(
+    'INSERT INTO office_notices (kind,title_ar,title_en,body_ar,body_en,link,file_no) VALUES (?,?,?,?,?,?,?)',
+    [n.kind, n.title_ar, n.title_en, n.body_ar, n.body_en, n.link, n.file_no])
 }
