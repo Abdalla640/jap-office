@@ -481,7 +481,17 @@
     "fillLocked": "الشهر مثبت - أعد فتحه أولاً",
     "noDraft": "لا توجد مسودة رواتب لهذا الشهر ({month}). اختر شهرًا آخر أو أنشئ المسودة.",
     "loading": "جارٍ التحميل…",
-    "loadError": "تعذر تحميل الرواتب. حاول مجددًا."
+    "loadError": "تعذر تحميل الرواتب. حاول مجددًا.",
+    "ch_combined": "ملف مجمّع",
+    "ch_sb": "SB (بنك)",
+    "ch_bank_letter": "خطاب بنك",
+    "archFiles": "ملفات الكشوف الأصلية",
+    "archFilesSub": "{files} ملف على {months} شهر · {final} نهائي · {superseded} إصدار سابق · {support} مساند",
+    "st_final": "نهائي",
+    "st_superseded": "إصدار سابق",
+    "st_support": "مساند",
+    "archDownload": "تنزيل",
+    "archNoFiles": "لا ملفات أصلية مركّبة بعد"
   },
   "doc": {
     "photo": "الصورة الشخصية",

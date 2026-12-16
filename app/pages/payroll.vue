@@ -83,6 +83,11 @@ const aOptions = computed<any[]>(() => (arch.value?.sources || []).filter((s: an
 const page = ref(0); const per = ref(Number((process.client && localStorage.getItem('jap.perPage')) || 25))
 const pageRows = computed(() => (arch.value?.rows || []).slice(page.value * per.value, page.value * per.value + per.value))
 watch(per, v => { if (process.client) localStorage.setItem('jap.perPage', String(v)); page.value = 0 })
+// archive original files (installed from the office-email salary lists)
+const { data: archFiles } = await useFetch<any>('/api/payroll/archive-files', { headers: useRequestHeaders(['cookie']) })
+const aFileMonths = computed<string[]>(() => [...new Set<string>((archFiles.value?.files || []).map((f: any) => String(f.month)))].sort().reverse())
+const aFilesShown = computed<any[]>(() => (archFiles.value?.files || []).filter((f: any) => !aMonth.value || f.month === aMonth.value))
+const aAllMonths = computed<string[]>(() => [...new Set<string>([...aMonths.value, ...aFileMonths.value])].sort().reverse())
 const entName = (c: string) => c === 'Palace office' ? t('pay.ent_office') : c === 'Stables' ? t('pay.ent_stables') : t('pay.ent_none')
 // User-editable table columns (show/hide, reorder, resize; persisted per user)
 function mkPrefs(key: string, defs: { key: string; label: string }[]) {
@@ -193,8 +198,21 @@ function printCur() { if (!loaded.value) return; printTable({ title: t('nav.payr
 
     <template v-else>
       <div class="row" style="margin-bottom:14px;align-items:end">
-        <label>{{ t('pay.month') }}<select v-model="aMonth" class="search" style="width:150px" data-testid="arch-month" @change="aKey = ''; page = 0"><option value="">{{ t('emp.all') }}</option><option v-for="m in aMonths" :key="m" :value="m">{{ m }}</option></select></label>
+        <label>{{ t('pay.month') }}<select v-model="aMonth" class="search" style="width:150px" data-testid="arch-month" @change="aKey = ''; page = 0"><option value="">{{ t('emp.all') }}</option><option v-for="m in aAllMonths" :key="m" :value="m">{{ m }}</option></select></label>
         <label style="flex:1;min-width:220px">{{ t('pay.edition') }}<select v-model="aKey" class="search" data-testid="arch-source" @change="page = 0"><option value="">{{ t('pay.choose') }}</option><option v-for="s in aOptions" :key="s.source_key" :value="s.source_key">{{ chName(s.channel) }} | {{ t('pay.ed') }} {{ s.edition }} | {{ s.original_name }}</option></select></label>
+      </div>
+      <div class="card" data-testid="arch-files">
+        <b>{{ t('pay.archFiles') }}</b>
+        <div class="sub" data-testid="arch-files-summary">{{ archFiles?.summary?.files ? t('pay.archFilesSub', archFiles.summary) : t('pay.archNoFiles') }}</div>
+        <div class="tw" v-if="aFilesShown.length"><table class="emp">
+          <tr v-for="f in aFilesShown" :key="f.id" data-testid="arch-file-row">
+            <td dir="ltr">{{ f.month }}</td>
+            <td>{{ te('pay.ch_' + f.channel) ? t('pay.ch_' + f.channel) : f.channel }}</td>
+            <td><span class="tag" :class="{ ok: f.status === 'final' }">{{ t('pay.st_' + f.status) }}</span></td>
+            <td dir="auto">{{ f.filename }}</td>
+            <td><a class="btn o s" data-testid="arch-file-dl" :href="`/api/payroll/archive-file?id=${f.id}`">{{ t('pay.archDownload') }}</a></td>
+          </tr>
+        </table></div>
       </div>
       <div v-if="arch?.source" class="card" data-testid="arch-meta">
         <div class="row sub" style="gap:14px"><span>{{ entName(arch.source.entity) }}</span><span>{{ chName(arch.source.channel) }}</span><span>{{ arch.rows?.length }} {{ t('pay.lines') }}</span><span class="tag ok">{{ t('pay.archived') }}</span></div>

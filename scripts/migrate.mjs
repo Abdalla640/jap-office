@@ -257,6 +257,24 @@ await c.query(`CREATE TABLE IF NOT EXISTS office_gmail_grant (
 )`)
 await step('employees_last_travel_date', async () => hasCol('employees', 'last_travel_date'), `ALTER TABLE employees ADD COLUMN last_travel_date DATE NULL, ALGORITHM=INSTANT`)
 await step('employees_last_return_date', async () => hasCol('employees', 'last_return_date'), `ALTER TABLE employees ADD COLUMN last_return_date DATE NULL, ALGORITHM=INSTANT`)
+// Salary archive original files (additive new table only; safe to run repeatedly).
+await step('payroll_archive_files', async () => (await c.query('SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, 'payroll_archive_files']))[0].length > 0, `CREATE TABLE IF NOT EXISTS payroll_archive_files (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  month VARCHAR(7) NOT NULL,
+  channel VARCHAR(20) NOT NULL DEFAULT '',
+  status ENUM('final','superseded','support') NOT NULL DEFAULT 'final',
+  filename VARCHAR(255) NOT NULL,
+  mime VARCHAR(120) NOT NULL DEFAULT '',
+  size INT NOT NULL DEFAULT 0,
+  sha256 CHAR(64) NOT NULL,
+  email_date VARCHAR(80) NOT NULL DEFAULT '',
+  note VARCHAR(300) NOT NULL DEFAULT '',
+  data MEDIUMBLOB NOT NULL,
+  uploaded_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_paf_sha (sha256),
+  INDEX idx_paf_month (month)
+)`)
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}

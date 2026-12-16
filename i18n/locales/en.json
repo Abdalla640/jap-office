@@ -480,7 +480,17 @@
     "fillLocked": "Month is locked - reopen it first",
     "noDraft": "No payroll draft for this month ({month}). Pick another month or create the draft.",
     "loading": "Loading…",
-    "loadError": "Could not load payroll. Try again."
+    "loadError": "Could not load payroll. Try again.",
+    "ch_combined": "Combined file",
+    "ch_sb": "SB (bank)",
+    "ch_bank_letter": "Bank letter",
+    "archFiles": "Original salary files",
+    "archFilesSub": "{files} files over {months} months · {final} final · {superseded} earlier editions · {support} supporting",
+    "st_final": "Final",
+    "st_superseded": "Earlier edition",
+    "st_support": "Supporting",
+    "archDownload": "Download",
+    "archNoFiles": "No original files installed yet"
   },
   "doc": {
     "photo": "Personal photo",
