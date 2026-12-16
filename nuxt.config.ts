@@ -14,6 +14,7 @@ export default defineNuxtConfig({
     langDir: 'locales',
     detectBrowserLanguage: false
   },
+  nitro: { sourcemap: false, serverAssets: [{ baseName: 'mulkiya', dir: 'server/assets/mulkiya' }] },
   runtimeConfig: {
     db: { host: '127.0.0.1', port: 3306, user: 'jap', password: '', database: 'jap' }
   },
