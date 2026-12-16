@@ -15,7 +15,7 @@ async function go(n: any) {
   open.value = false
   if (n.link) { const url = new URL(n.link, 'https://internal.invalid'); if (url.origin === 'https://internal.invalid') await navigateTo(localePath({ path: url.pathname, query: Object.fromEntries(url.searchParams) })) }
 }
-async function readAll() { await $fetch('/api/notices/read', { method: 'POST', body: {} }); await refresh() }
+async function readAll() { await $fetch('/api/notices/read', { method: 'POST', body: { all: true } }); await refresh() }
 </script>
 <template>
   <div class="nb" data-testid="notif-bell">

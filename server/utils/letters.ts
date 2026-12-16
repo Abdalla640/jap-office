@@ -42,7 +42,7 @@ export function pdfHtml(l: any, qr: string | null, top: string, foot: string, st
   const qs = qd.qr ? ` style="width:${Number(qd.qr.w)}mm;height:${Number(qd.qr.w)}mm;transform:translate(${Number(qd.qr.x)}mm,${Math.max(0, Number(qd.qr.y) || 0)}mm)"` : ''
   const qrBlock = qr ? `<div class="qr${l.type === 'leave' ? ' qrl' : ''}"><span class="qrwrap"${qs}><img src="${qr}"><span class="qrr" dir="ltr">${ref ? `<span>${ref}</span>` : ''}</span></span></div>` : ''
   const fit = Math.max(0, Math.min(2, Number(qd.fit) || 0)); const two = qd.pages === 2 && !isForm(l.type) && l.type !== 'exp'
-  const bodyHtml = withManagerSignature(String(l.body_html).replace(/src="\/stamp\.png"/g, `src="${stamp}"`), signature)
+  const bodyHtml = withManagerSignature(String(l.body_html), signature).replace(/src="\/stamp\.png"/g, `src="${stamp}"`)
   const meta = (isForm(l.type) || (isPaper(l.type) && !paperHasDate(l.type))) ? '' : `<div class="meta"><span dir="ltr">${l.type === 'salary_en' || l.type === 'employment_en' || l.type === 'exp' ? 'Date: ' : ''}${dt}</span><span dir="ltr"></span></div>`
   const voided = l.status === 'voided' ? '<div class="wm">CANCELLED / ملغى</div>' : ''
   return `<!doctype html><html lang="${l.lang === 'ar' ? 'ar' : 'en'}" dir="ltr"><head><meta charset="utf-8"><title>${LETTER_TYPES.find(t => t.value === l.type)?.en || l.type}</title><style>

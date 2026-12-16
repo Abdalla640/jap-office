@@ -1,11 +1,12 @@
 import { nearestExpiryAlertSql, expiredAlertSql } from '../../../shared/expiryAlerts'
+import { nationalityMatches } from '../../../shared/nationalities'
 import { z } from 'zod'
 const Q = z.object({ q: z.string().max(100).optional(), status: z.enum(['active','leave','ended']).optional(), exp: z.enum(['expired','30','60','90']).optional(), nationality: z.string().max(80).optional(), page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(10000).default(25) })
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const q = Q.parse(getQuery(event))
   const where: string[] = ['is_test=0']; const args: any[] = []
-  if (q.q) { where.push('(file_no LIKE ? OR name_en LIKE ? OR name_ar LIKE ? OR job_title LIKE ? OR job_title_ar LIKE ? OR nationality LIKE ?)'); const l = `%${q.q}%`; args.push(l, l, l, l, l, l) }
+  if (q.q) { const l = `%${q.q}%`; const nats = nationalityMatches(q.q); where.push(`(file_no LIKE ? OR name_en LIKE ? OR name_ar LIKE ? OR job_title LIKE ? OR job_title_ar LIKE ? OR nationality LIKE ?${nats.length ? ` OR nationality IN (${nats.map(() => '?').join(',')})` : ''})`); args.push(l, l, l, l, l, l, ...nats) }
   // Ended staff live in the archive: the main list never includes them; they appear only when status=ended is asked for (the archive view).
   if (q.nationality) { where.push('nationality=?'); args.push(q.nationality) }
   if (q.status) { where.push('status=?'); args.push(q.status) } else where.push("status<>'ended'")

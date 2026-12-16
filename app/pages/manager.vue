@@ -126,8 +126,8 @@ const kpis = computed(() => [
         </div>
         <div v-if="p.err && p.detail" class="err" data-testid="mgr-paper-err">{{ p.err }}</div>
         <div v-if="p.done" class="mgr-done" data-testid="mgr-approved-signed">{{ L('تم الاعتماد — توقيعك على الختم ✓', 'Approved — your signature is on the stamp ✓') }} <button type="button" class="btn o s" data-testid="mgr-hide-done" @click="papers = papers.filter(x => x.meta.id !== p.meta.id)">{{ L('إخفاء', 'Hide') }}</button></div>
-        <input v-if="!p.done" v-model="p.reason" class="mgr-reason" data-testid="mgr-pv-reason" :placeholder="L('السبب (اختياري للإرجاع أو الرفض)', 'Reason (optional for return / reject)')">
-        <div v-if="!p.done" class="mgr-decide">
+        <input v-if="!p.done && p.detail" v-model="p.reason" class="mgr-reason" data-testid="mgr-pv-reason" :placeholder="L('السبب (اختياري للإرجاع أو الرفض)', 'Reason (optional for return / reject)')">
+        <div v-if="!p.done && p.detail" class="mgr-decide">
           <button class="btn g mgr-approve" data-testid="mgr-pv-approve" :disabled="p.busy" @click="decide(p, 'approve')"><UIcon name="i-lucide-check" class="ic" />{{ L('اعتماد', 'Approve') }}</button>
           <button class="btn o" data-testid="mgr-pv-return" :disabled="p.busy" @click="decide(p, 'return')">{{ L('إرجاع للتعديل', 'Return for edit') }}</button>
           <button class="btn d" data-testid="mgr-pv-reject" :disabled="p.busy" @click="decide(p, 'reject')">{{ L('رفض', 'Reject') }}</button>

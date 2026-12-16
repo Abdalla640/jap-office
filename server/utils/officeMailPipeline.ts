@@ -86,7 +86,7 @@ async function findCandidates(ids: ReturnType<typeof extractIdentifiers>, haysta
 const DOC_KIND: Record<string, string> = {
   residence: 'residence', eid_front: 'eid_front', passport: 'passport',
   insurance: 'insurance', contract: 'contract', licence: 'licence',
-  medical: 'other', payslip: 'other', other: 'other',
+  medical: 'other', payslip: 'payslip', other: 'other',
 }
 
 async function fileAttachment(conn: any, a: any, decision: any, data: Buffer, mail: { subject: string, from: string, date: Date }) {

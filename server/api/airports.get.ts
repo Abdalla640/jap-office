@@ -1,13 +1,18 @@
 import airports from '../../shared/airports.json'
-// Travel destination options: the airports of the employee's nationality country (his Dec 9 decision, generalized to every employee).
-const ALIAS: Record<string, string> = { 'u s a': 'U S A', usa: 'U S A', 'united states': 'U S A', uae: 'United Arab Emirates', 'united arab emirates': 'United Arab Emirates' }
-const title = (s: string) => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+import { NATIONALITY_AR } from '../../shared/nationalities'
+// Travel destination options: airports of the employee's nationality country,
+// from the world airport list (all countries), nationality in Arabic or English.
+const ALIAS: Record<string, string> = { 'u s a': 'United States', usa: 'United States', america: 'United States', uae: 'United Arab Emirates', uk: 'United Kingdom', britain: 'United Kingdom', turkey: 'Türkiye', korea: 'South Korea', burma: 'Myanmar', holland: 'Netherlands', iran: 'Iran', russia: 'Russia', syria: 'Syria', laos: 'Laos', vietnam: 'Vietnam', moldova: 'Moldova', tanzania: 'Tanzania', venezuela: 'Venezuela', bolivia: 'Bolivia', brunei: 'Brunei', palestine: 'Palestine' }
 function resolve(nat: string): string {
-  const k = String(nat || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  const raw = String(nat || '').trim()
+  const k = raw.toLowerCase().replace(/\s+/g, ' ')
   if (!k) return ''
-  if (ALIAS[k]) return ALIAS[k]
-  const t = title(k)
-  return (airports as any)[t] ? t : ''
+  if (ALIAS[k]) return (airports as any)[ALIAS[k]] ? ALIAS[k] : ''
+  const keys = Object.keys(airports as any)
+  const byEn = keys.find(c => c.toLowerCase() === k)
+  if (byEn) return byEn
+  const byAr = Object.keys(NATIONALITY_AR).find(en => NATIONALITY_AR[en] === raw && (airports as any)[en])
+  return byAr || ''
 }
 export default defineEventHandler(async (event) => {
   await requireUser(event)

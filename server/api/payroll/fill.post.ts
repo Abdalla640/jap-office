@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
        FROM employees e
        LEFT JOIN employee_bank eb ON eb.file_no = e.file_no
        LEFT JOIN payroll_current pc ON pc.month = ? AND pc.employee_id = e.file_no
-       WHERE e.status <> 'ended' AND e.total_salary > 0 AND pc.id IS NULL
+       WHERE e.is_test=0 AND e.status <> 'ended' AND e.total_salary > 0 AND pc.id IS NULL
        ORDER BY e.file_no`, [month]) as any
     let added = 0
     for (const e of emps as any[]) {

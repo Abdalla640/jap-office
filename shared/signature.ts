@@ -30,7 +30,10 @@ export function withManagerSignature(html: string, src?: string | null): string 
   if (placed) return out
   // Leave form: no stamp, the manager signs on the Signature line.
   if (/Signature:\s*_/.test(out)) {
-    return out.replace(/(Signature:)/, `$1<img class="stamp mgrstamp-line" src="/stamp.png" alt=""><img class="mgrsig-line" src="${src}" alt="" data-testid="manager-signature">`)
+    // Last Signature line is the executive manager's (the leave form has an
+    // earlier "In charge Name and Signature:" line that must stay unsigned).
+    const i = out.lastIndexOf('Signature:')
+    return out.slice(0, i + 10) + `<img class="stamp mgrstamp-line" src="/stamp.png" alt=""><img class="mgrsig-line" src="${src}" alt="" data-testid="manager-signature">` + out.slice(i + 10)
   }
   // Any other approved letter without a stamp still carries the signature.
   return `${out}<p class="mgrsigblock"><img class="mgrsig-alone" src="${src}" alt="" data-testid="manager-signature"></p>`
