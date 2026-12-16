@@ -32,7 +32,7 @@ function stampAdj(dw: number, dx: number, dy: number, reset = false) {
   let pos = -1; let attrs: any = null; let inForm = false
   ed.state.doc.descendants((n, p) => { if (pos < 0 && n.type.name === 'image' && /\bstamp\b/.test(n.attrs.class || '')) { pos = p; attrs = n.attrs; inForm = /fsig/.test(ed.state.doc.resolve(p).parent.attrs.class || '') } })
   if (pos < 0) return
-  const st = String(attrs.style || ''); const w0 = parseFloat(/width:\s*([\d.]+)mm/.exec(st)?.[1] || '') || (inForm ? 40 : 37.6)
+  const st = String(attrs.style || ''); const w0 = parseFloat(/width:\s*([\d.]+)mm/.exec(st)?.[1] || '') || 30
   const m = /translate\(\s*(-?[\d.]+)mm,\s*(-?[\d.]+)mm\s*\)/.exec(st); const x0 = m ? parseFloat(m[1]!) : 0; const y0 = m ? parseFloat(m[2]!) : 0
   const style = reset ? null : `width:${Math.max(10, Math.min(90, +(w0 + dw).toFixed(1)))}mm;transform:translate(${+(x0 + dx).toFixed(1)}mm,${+(y0 + dy).toFixed(1)}mm)`
   ed.view.dispatch(ed.state.tr.setNodeMarkup(pos, undefined, { ...attrs, style }))

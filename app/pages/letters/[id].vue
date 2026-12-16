@@ -4,6 +4,8 @@ import { fitCells } from '../../../shared/fitcells'
 import { BASE_PX, FONT_FAMILIES, FONT_MIN, FONT_MAX, fontCss, sameFont, type FontPref } from '../../../shared/fonts'
 import { typeLabel, isCert, isForm, isSalary, isReq, isEmp } from '../../../shared/letters'
 import { withManagerSignature } from '../../../shared/signature'
+import { formCss } from '../../../shared/forms'
+const formStyle = formCss('.ed .tiptap')
 const { t, locale } = useI18n(); const localePath = useLocalePath(); const route = useRoute()
 const { data: me } = useNuxtData('me')
 const { data: l, refresh } = await useFetch<any>(`/api/letters/${route.params.id}`, { headers: useRequestHeaders(['cookie']) })
@@ -95,7 +97,7 @@ async function doVoid() { if (!reason.value.trim()) return; busy.value = true; t
 async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${route.params.id}/delete`, { method: 'POST' }); await navigateTo(locale.value === 'ar' ? '/ar/letters' : '/en/letters') } catch { msg.value = 'cannot_delete' } finally { busy.value = false; showDel.value = false } }
 </script>
 <template>
-  <div v-if="l" :class="{ 'mgr-first': me?.role === 'manager' }">
+  <div v-if="l" :class="{ 'mgr-first': me?.role === 'manager' }"><component :is="'style'">{{ formStyle }}</component>
     <div class="top mgr-head"><div><h1><UIcon name="i-lucide-file-text" class="ic" />{{ typeLabel(l.type, locale) }}</h1>
       <div class="sub"><span class="tag" :class="l.status === 'issued' ? 't-ok' : l.status === 'voided' ? 't-bad' : 't-warn'" data-testid="status">{{ t('letters.st_' + l.status) }}</span> {{ l.employee_name }} - {{ l.employee_file_no }} <span v-if="/^T/i.test(l.employee_file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span> <b v-if="l.ref_no" dir="ltr" data-testid="ref">{{ l.ref_no }}</b><span v-if="l.status === 'voided' && l.void_reason" data-testid="void-info"> - {{ l.void_reason }}<template v-if="l.voided_by"> ({{ l.voided_by }})</template></span></div></div>
       <div class="row">

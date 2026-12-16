@@ -8,6 +8,10 @@
 import { typeLabel } from '../../shared/letters'
 import { withManagerSignature } from '../../shared/signature'
 import { fitCells } from '../../shared/fitcells'
+import { formCss } from '../../shared/forms'
+// Request forms/papers carry their own layout CSS (stamp inside the signature
+// block). Without it the stamp is absolute against the page and lands on the title.
+const formStyle = formCss('.ed .tiptap')
 const { locale } = useI18n(); const localePath = useLocalePath()
 const ar = computed(() => locale.value === 'ar')
 const L = (a: string, e: string) => (ar.value ? a : e)
@@ -73,7 +77,7 @@ const kpis = computed(() => [
 ])
 </script>
 <template>
-  <div class="mgr">
+  <div class="mgr"><component :is="'style'">{{ formStyle }}</component>
     <div class="top mgr-top"><div>
       <h1><UIcon name="i-lucide-briefcase" class="ic" />{{ L('لوحة المدير التنفيذي', 'Executive Manager Dashboard') }}</h1>
       <div class="sub">{{ today }}<template v-if="data?.me"> · {{ data.me.username }}</template><template v-if="data"> · {{ L('بانتظار اعتمادك', 'Awaiting your approval') }}: <b data-testid="mgr-pending-count">{{ data.approvals.pendingCount }}</b></template></div>
