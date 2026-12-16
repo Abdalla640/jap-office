@@ -406,6 +406,17 @@ await step('garage_state', async () => (await c.query('SELECT 1 FROM information
 )`)
 for (const col of ['has_fuel TINYINT(1) NULL','mulkiya_back_mime VARCHAR(60) NULL','mulkiya_back_data MEDIUMBLOB NULL',"mulkiya_back_name VARCHAR(255) NOT NULL DEFAULT ''"])
   await step('garage_vehicles.' + col.split(' ')[0], async () => await hasCol('garage_vehicles', col.split(' ')[0]), 'ALTER TABLE garage_vehicles ADD COLUMN ' + col)
+// One-time font restore (2026-12-16): demo set employment_free_ar/en to 10.5;
+// return to approved 14.5 default. Same guarded step as server/plugins/font-restore.ts.
+await c.query('CREATE TABLE IF NOT EXISTS migrate_marks (name VARCHAR(80) PRIMARY KEY, at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)')
+{
+  const [m] = await c.query("SELECT 1 FROM migrate_marks WHERE name='font_restore_employment_free_20261216'")
+  if (!m.length) {
+    const [r] = await c.query("DELETE FROM type_styles WHERE type IN ('employment_free_ar','employment_free_en') AND font_size=10.5")
+    await c.query("INSERT INTO migrate_marks (name) VALUES ('font_restore_employment_free_20261216')")
+    done.push(`font_restore_employment_free (${r.affectedRows || 0} rows)`)
+  }
+}
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}
