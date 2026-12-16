@@ -10,7 +10,7 @@ test('reference sits in the centre of the QR on screen (requests, letters, manag
   const css = read('app/assets/css/v211.css')
   assert.match(page, /class="qrwrap" :style="qrStyle"><img[^>]*><span class="qrr"[^>]*data-testid="qr-ref">/)
   assert.match(page, /class="qrwrap" style="width:\$\{qrS\.value\.w\}mm/)
-  assert.match(manager, /class="qrwrap"><img[^>]*><span class="qrr"/)
+  assert.match(manager, /class="qrwrap" :style="paperQr\(p\)"><img[^>]*><span class="qrr"/)
   assert.match(css, /\.qrb \.qrwrap\{position:relative/)
   assert.match(css, /\.qrb \.qrr\{position:absolute;inset:0;display:flex;align-items:center;justify-content:center/)
   assert.doesNotMatch(page + manager, /<div class="qrr"/)

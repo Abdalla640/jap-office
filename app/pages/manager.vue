@@ -5,7 +5,9 @@
 // Each paper is shown first, full and readable, with its own
 // approve / return / reject controls directly under it — no list of links
 // to open one by one. Summary cards live below the stack.
-import { typeLabel, isForm } from '../../shared/letters'
+import { typeLabel, isForm, isCert, isSalary, isEmp, normalizeLetterHtml } from '../../shared/letters'
+import { fontCss } from '../../shared/fonts'
+import { letterOverflows } from '../../shared/pagesplit'
 import { withManagerSignature } from '../../shared/signature'
 import { fitCells } from '../../shared/fitcells'
 import { formCss } from '../../shared/forms'
@@ -24,7 +26,7 @@ const actTxt = (a: string) => ({ approve: L('اعتمد', 'Approved'), reject: L
 const actCls = (a: string) => a === 'approve' ? 't-ok' : a === 'reject' ? 't-bad' : 't-warn'
 
 // --- The stack of papers -------------------------------------------------
-type Paper = { meta: any, detail: any, reason: string, busy: boolean, err: string, done?: boolean }
+type Paper = { meta: any, detail: any, reason: string, busy: boolean, err: string, done?: boolean, tier?: number }
 const papers = ref<Paper[]>([])
 const papersLoading = ref(false)
 const stackMsg = ref('')
@@ -37,7 +39,7 @@ async function loadPapers(list: any[]) {
     return { meta, detail, reason: '', busy: false, err: detail ? '' : L('تعذر تحميل هذه الورقة', 'Could not load this paper') }
   }))
   papersLoading.value = false
-  nextTick(() => setTimeout(() => fitCells(document), 150))
+  nextTick(() => setTimeout(() => { fitPapers() }, 150))
 }
 watch(() => data.value?.approvals?.pending, (list) => {
   if (!list || stackInit) return
@@ -53,7 +55,7 @@ async function decide(p: Paper, action: string) {
     if (action === 'approve') {
       // Show him the signed paper: reload it so his signature is on the stamp.
       try { p.detail = await $fetch<any>('/api/letters/' + p.meta.id) } catch { /* keep the unsigned copy */ }
-      p.done = true
+      p.done = true; nextTick(() => setTimeout(fitPapers, 150))
     } else papers.value = papers.value.filter(x => x.meta.id !== p.meta.id)
     stackMsg.value = (action === 'approve' ? L('تم اعتماد طلب ', 'Approved: ') : action === 'reject' ? L('تم رفض طلب ', 'Rejected: ') : L('تم إرجاع طلب ', 'Returned: ')) + who
     await refresh()
@@ -66,6 +68,29 @@ onMounted(() => {
   const f = () => { fitZ.value = Math.min(1, (window.innerWidth - 28) / 794) }
   f(); window.addEventListener('resize', f)
 })
+// The manager must see the FINAL paper: saved letter font, saved QR
+// size/position, and the same spacing tier the issued letter will use
+// (verify note + red line height reserved while still a draft).
+const paperFont = (p: Paper) => fontCss(p.detail?.detail?.font || p.detail?.font_default)
+const paperQr = (p: Paper) => { const q = p.detail?.detail?.qr; return q ? { width: q.w + 'mm', height: q.w + 'mm', transform: `translate(${q.x}mm,${Math.max(0, Number(q.y) || 0)}mm)` } : {} }
+const fmtDate = (s: string | null) => { if (!s) return ''; const d = new Date(s); const n = (x: number) => String(x).padStart(2, '0'); return `${n(d.getDate())}/${n(d.getMonth() + 1)}/${d.getFullYear()}` }
+async function fitPapers() {
+  await nextTick()
+  for (const p of papers.value) {
+    if (!p.detail || isForm(p.detail.type)) continue
+    const sec = document.querySelector(`[data-paper-id="${p.meta.id}"]`)
+    const flow = sec?.querySelector('.flow') as HTMLElement | null
+    const a4 = sec?.querySelector('.a4') as HTMLElement | null
+    if (!flow || !a4) continue
+    const r = a4.getBoundingClientRect().height / 297
+    const reserve = isCert(p.detail.type) && p.detail.status === 'draft' ? (isSalary(p.detail.type) || isEmp(p.detail.type) ? 20 : 15) * r : 0
+    for (const lv of [0, 1, 2]) {
+      p.tier = lv; await nextTick()
+      if (!letterOverflows(flow, reserve)) break
+    }
+  }
+  fitCells(document)
+}
 const qrPh = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><rect width="29" height="29" fill="#fff"/><g fill="#bbb"><rect x="1" y="1" width="8" height="8"/><rect x="20" y="1" width="8" height="8"/><rect x="1" y="20" width="8" height="8"/><rect x="12" y="12" width="6" height="6"/></g></svg>')
 
 const kpis = computed(() => [
@@ -110,8 +135,9 @@ const kpis = computed(() => [
           <div class="a4" data-testid="mgr-paper-a4">
             <img :src="'/api/letterhead/top'" class="lh" alt="">
             <div v-if="!p.done" class="draftmk">DRAFT / مسودة</div>
-            <div class="flow"><div class="ed" :dir="p.detail.body_dir || 'ltr'"><div class="tiptap" v-html="withManagerSignature(p.detail.body_html, p.detail.manager_signature)" /></div>
-              <div class="qrb" :class="{ fq: isForm(p.detail.type) && p.detail.type !== 'leave', fql: p.detail.type === 'leave' }"><span class="qrwrap"><img :src="p.detail.qr || qrPh" alt="QR"><span class="qrr" dir="ltr"><span v-if="p.detail.ref_no">{{ p.detail.ref_no }}</span></span></span></div>
+            <div v-if="!isForm(p.detail.type) && p.detail.type !== 'entry_daily'" class="meta"><span dir="ltr">{{ p.detail.status === 'draft' ? '' : fmtDate(p.detail.issued_at) }}</span><span /></div>
+            <div class="flow" :style="paperFont(p)" :class="[{ exp: p.detail.type === 'exp' }, p.tier ? 't' + p.tier : '']"><div class="ed" :dir="p.detail.body_dir || 'ltr'"><div class="tiptap" v-html="withManagerSignature(normalizeLetterHtml(p.detail.body_html), p.detail.manager_signature)" /></div>
+              <div v-if="isCert(p.detail.type) && p.detail.status !== 'draft'" class="vn"><div>To verify this certificate, scan the QR code or open the verification page and enter the reference number shown above. Any change to the text cancels its validity unless certified by the office.</div><div class="vr">للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أعلاه. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.</div></div><div v-if="(isSalary(p.detail.type) || isEmp(p.detail.type)) && p.detail.status !== 'draft'" class="red" dir="ltr">This certificate is void if altered and valid for 3 months from the issue date.</div><div class="qrb" :class="{ fq: isForm(p.detail.type) && p.detail.type !== 'leave', fql: p.detail.type === 'leave' }"><span class="qrwrap" :style="paperQr(p)"><img :src="p.detail.qr || qrPh" alt="QR"><span class="qrr" dir="ltr"><span v-if="p.detail.ref_no">{{ p.detail.ref_no }}</span></span></span></div>
             </div>
             <img :src="'/api/letterhead/foot'" class="lf" alt="">
           </div>

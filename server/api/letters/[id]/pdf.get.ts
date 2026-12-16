@@ -1,3 +1,4 @@
+import { fitLetter, splitPages } from '../../../../shared/pagesplit'
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const [rows] = await db().execute(`SELECT ${LETTER_COLS} FROM letters WHERE id=?`, [Number(getRouterParam(event, 'id'))]) as any
@@ -15,7 +16,7 @@ export default defineEventHandler(async (event) => {
     // No Chrome on shared hosting: hand back the print-ready page so the browser saves the PDF.
     setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
     setHeader(event, 'X-Pdf-Fallback', 'print')
-    return html.replace('</body>', '<script>addEventListener("load",()=>setTimeout(()=>print(),300))</script></body>')
+    return html.replace('</body>', `<script>addEventListener('load',()=>setTimeout(()=>{(${fitLetter.toString()})(document,(${splitPages.toString()}));print()},300))</script></body>`)
   }
   const nm = `${LETTER_TYPES.find(t => t.value === l.type)?.en || l.type} - ${l.employee_name || ''} - ${l.ref_no || ''}`.replace(/[\\/:*?"<>|\r\n]+/g, '-').replace(/\s+/g, ' ').trim()
   const asc = nm.replace(/[^A-Za-z0-9 _.-]/g, '').trim() || 'letter'

@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   try { pdf = await htmlToPdf(html) } catch (e: any) {
     if (e?.statusCode !== 503) throw e
     setHeader(event, 'Content-Type', 'text/html; charset=utf-8'); setHeader(event, 'X-Pdf-Fallback', 'print')
-    return html.replace('</body>', '<script>addEventListener("load",()=>setTimeout(()=>print(),300))</script></body>')
+    return html.replace('</body>', `<script>addEventListener('load',()=>setTimeout(()=>{(${fitLetter.toString()})(document,(${splitPages.toString()}));print()},300))</script></body>`)
   }
   setHeader(event, 'Content-Type', 'application/pdf'); setHeader(event, 'Content-Disposition', `inline; filename="papers-${q.data.date}.pdf"`)
   return pdf

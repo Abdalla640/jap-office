@@ -68,7 +68,7 @@ export function buildBody(i0: LetterInput): string {
   const b = buildBody0(i0)
   if (!isEmp(i0.type)) return b
   const ar = i0.type === 'employment_ar' || i0.type === 'employment_free_ar'
-  return (ar ? '<p dir="rtl" class="ac"><strong>شهادة عمل / إثبات عمل</strong><br><span dir="ltr"><strong>Employment Certificate / Proof of Employment</strong></span></p>' : '<p class="ac"><strong>Employment Certificate / Proof of Employment</strong><br><span dir="rtl"><strong>شهادة عمل / إثبات عمل</strong></span></p>') + b
+  return '<p dir="rtl" class="ac"><strong>شهادة عمل / إثبات عمل</strong><br><span dir="ltr"><strong>Employment Certificate / Proof of Employment</strong></span></p>' + b
 }
 function buildBody0(i0: LetterInput): string {
   const FREE_MAP: Record<string, LetterType> = { salary_free_en: 'salary_en', salary_free_ar: 'salary_ar', employment_free_en: 'employment_en', employment_free_ar: 'employment_ar' }
@@ -103,7 +103,7 @@ function buildBody0(i0: LetterInput): string {
   const rowT = (a: string, v: string) => !String(v || '').replace(/<[^>]*>|&nbsp;|\s/g, '') ? '' : `<tr><td>${a}</td><td>:</td><td><strong>${v}</strong></td></tr>`
   if (i.type === 'salary_en') {
     const f = i.gender === 'f', pr = f ? 'she' : 'he', pos = f ? 'her' : 'his'
-    const bk = wm ? 'Whom It May Concern' : gr ? E(GDRFA_EN) : entEn
+    const bk = wm ? 'To Whom It May Concern' : gr ? E(GDRFA_EN) : entEn
     const bkAr = wm ? 'لمن يهمه الأمر' : gr ? 'الإدارة العامة للإقامة وشؤون الأجانب - دبي' : entAr
     return `<p>${wm ? '' : 'TO: '}<strong>${bk}</strong>${wm || gr ? ` / <strong dir="rtl">${bkAr}</strong>` : ''}</p>${emp ? enEmpPara(f, e, nameEn, pp) : `<p>This is to certify that the following person is under the sponsorship of Jebel Ali Palace office and ${pr} is holding the position:</p>`}` +
       `${emp ? '' : `<table class="plain"><tbody>${rowT('Name', nameEn)}${rowT('Nationality', nat)}${rowT('Passport No.', pp)}${rowT('Position', jobEn)}${rowT('Place of work', 'JEBEL ALI PALACE DUBAI. U A E')}${rowT('Hire Date', hdate(e.join_date))}${rowT('Gross monthly salary', `(${nf(G)}) AED<br>(${words(G)} dirhams)`)}</tbody></table>`}` +
@@ -137,4 +137,17 @@ function enEmpPara(f: boolean, e: LetterEmp, nameEn: string, pp: string): string
   const nat = E(e.nationality || ''), job = E(e.job_title || ''), hd = hdate(e.join_date), fileNo = E(e.file_no || '')
   const ids = [nat || pp ? `holding ${nat ? nat + ' ' : ''}passport${pp ? ' no. <strong>' + pp + '</strong>' : ''}` : '', fileNo ? `file no. <strong>${fileNo}</strong>` : ''].filter(Boolean).join(', ')
   return `<p>This is to certify that ${f ? 'Ms.' : 'Mr.'} <strong>${nameEn}</strong>${ids ? ', ' + ids : ''}, ${f ? 'has been working' : 'has been working'} with us as <strong>${job}</strong>${hd ? ` since <strong>${hd}</strong>` : ''} and is still in service as of the date of this certificate.</p>`
+}
+
+// Render-time wording corrections for letters already issued with the old
+// template (database body_html is never rewritten): the addressee is
+// "To Whom It May Concern" and the bilingual employment title is Arabic
+// first, English underneath, in both language versions.
+export function normalizeLetterHtml(html: string): string {
+  if (!html) return html
+  return html
+    .replace(/<strong>Whom It May Concern<\/strong>/g, '<strong>To Whom It May Concern</strong>')
+    .replace(/\/ Whom It May Concern/g, '/ To Whom It May Concern')
+    .replace(/<p([^>]*)><strong>Employment Certificate \/ Proof of Employment<\/strong><br\s*\/?><span dir="rtl"><strong>شهادة عمل \/ إثبات عمل<\/strong><\/span><\/p>/g,
+      '<p dir="rtl" class="ac"><strong>شهادة عمل / إثبات عمل</strong><br><span dir="ltr"><strong>Employment Certificate / Proof of Employment</strong></span></p>')
 }

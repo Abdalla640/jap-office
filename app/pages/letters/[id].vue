@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { splitPages } from '../../../shared/pagesplit'
+import { splitPages, letterOverflows } from '../../../shared/pagesplit'
 import { fitCells } from '../../../shared/fitcells'
 import { BASE_PX, FONT_FAMILIES, FONT_MIN, FONT_MAX, fontCss, sameFont, type FontPref } from '../../../shared/fonts'
-import { typeLabel, isCert, isForm, isSalary, isReq, isEmp } from '../../../shared/letters'
+import { typeLabel, isCert, isForm, isSalary, isReq, isEmp, normalizeLetterHtml } from '../../../shared/letters'
 import { withManagerSignature } from '../../../shared/signature'
 import { formCss } from '../../../shared/forms'
 const formStyle = formCss('.ed .tiptap')
@@ -11,7 +11,7 @@ const { data: me } = useNuxtData('me')
 const { data: l, refresh } = await useFetch<any>(`/api/letters/${route.params.id}`, { headers: useRequestHeaders(['cookie']) })
 const html = ref(l.value?.body_html || ''); const dir = ref<'rtl' | 'ltr'>(l.value?.body_dir || 'ltr')
 // Manager signature overlay: present only when the API says he approved; never part of the editable/saved html.
-const displayHtml = computed(() => withManagerSignature(html.value, l.value?.manager_signature))
+const displayHtml = computed(() => withManagerSignature(normalizeLetterHtml(html.value), l.value?.manager_signature))
 const onHtml = (v: string) => { html.value = v.replace(/<img\b[^>]*class="[^"]*mgrsig[^"]*"[^>]*>/gi, '') }
 const z = ref(1); const uz = ref(1); const zz = computed(() => z.value * uz.value); const ready = ref(false); onMounted(() => { const f = () => { z.value = Math.min(1, (window.innerWidth - 24) / 794); setTimeout(() => fitCells(document), 120) }; f(); ready.value = true; setTimeout(() => fitCells(document), 450); window.addEventListener('resize', f) })
 watch(html, () => setTimeout(() => fitCells(document), 120))
@@ -54,21 +54,35 @@ const dirty = computed(() => fontChanged.value || html.value !== l.value?.body_h
 
 // Long-letter guard: tighten spacing first (never the font size), then warn and offer a two-page letter.
 const fit = ref<number>(Number(l.value?.detail?.fit) || 0); const pages = ref<1 | 2>(l.value?.detail?.pages === 2 ? 2 : 1); const over = ref(false)
+// Render-time spacing tier: issued/manager previews auto-tighten so the
+// letter stays one page after approval adds the verify note, red line,
+// signature and real QR. Never saved back, font size never changes.
+const renderFit = ref<number>(fit.value)
 const a4 = ref<HTMLElement | null>(null); const flow = ref<HTMLElement | null>(null); const pgs = ref<HTMLElement | null>(null)
 const guardable = computed(() => canEdit.value && !isForm(l.value?.type) && l.value?.type !== 'x')
 const twoOk = computed(() => !isForm(l.value?.type) && l.value?.type !== 'exp')
 async function measure() {
-  if (!guardable.value || !a4.value || !flow.value || pages.value === 2) { over.value = false; return }
+  if (!a4.value || !flow.value || isForm(l.value?.type) || l.value?.type === 'x') { over.value = false; return }
+  if (pages.value === 2) {
+    // Editable two-page letter: the tall editor is the only render (no
+    // duplicate split preview); overflow = spilling past page 2's tail.
+    if (canEdit.value) { renderFit.value = 0; await nextTick(); pgInfo.value = { pages: 2, overflow: letterOverflows(flow.value!) } }
+    over.value = false; return
+  }
+  const A = a4.value!.getBoundingClientRect(), r = A.height / 297
+  // A draft certificate gains the verify note (+ red line) only when
+  // issued; reserve that height now so draft, manager and issued agree.
+  const reserve = isCert(l.value.type) && l.value.status === 'draft' ? (isSalary(l.value.type) || isEmp(l.value.type) ? 20 : 15) * r : 0
   for (const lv of [0, 1, 2]) {
-    fit.value = lv; await nextTick()
-    const A = a4.value!.getBoundingClientRect(), r = A.height / 297
-    const lim = a4.value!.querySelector('.lf')!.getBoundingClientRect().top - A.top - 2 * r
-    let bot: number, limit = lim
-    if (l.value.type === 'exp') { bot = flow.value!.querySelector('.ed')!.getBoundingClientRect().bottom - A.top; limit = Math.min(lim, 184 * r) }
-    else bot = flow.value!.getBoundingClientRect().bottom - A.top + (isCert(l.value.type) && l.value.status === 'draft' ? (isSalary(l.value.type) || isEmp(l.value.type) ? 20 : 15) * r : 0)
-    over.value = bot > limit
+    renderFit.value = lv; await nextTick()
+    if (l.value.type === 'exp') {
+      const lim = Math.min(a4.value!.querySelector('.lf')!.getBoundingClientRect().top - A.top - 2 * r, 184 * r)
+      over.value = flow.value!.querySelector('.ed')!.getBoundingClientRect().bottom - A.top > lim
+    } else over.value = letterOverflows(flow.value!, reserve)
     if (!over.value) break
   }
+  if (guardable.value) fit.value = renderFit.value
+  else over.value = false
 }
 watch([html, pages, fontStyle], () => { nextTick(measure) }, { flush: 'post' })
 function setPages(n: 1 | 2) { pages.value = n; if (n === 2) { fit.value = 0; over.value = false } else nextTick(measure) }
@@ -79,12 +93,29 @@ const splitHtml = computed(() => {
   const L = l.value, cert = isCert(L.type)
   const meta = L.type === 'entry_daily' ? '' : `<div class="meta"><span dir="ltr">${L.status === 'draft' ? '' : fmtD(L.issued_at)}</span><span></span></div>`
   const q = L.qr || qrPh
-  const tail = (cert ? `<div class="vn"><div>${VN_EN}</div><div class="vr">${VN_AR}</div></div>` : '') + (isSalary(L.type) || isEmp(L.type) ? '<div class="red">This certificate is void if altered and valid for 3 months from the issue date.</div>' : '') + `<div class="qrb"><span class="qrwrap" style="width:${qrS.value.w}mm;height:${qrS.value.w}mm;transform:translate(${qrS.value.x}mm,${qrS.value.y}mm)"><img src="${q}"><span class="qrr" dir="ltr">${L.ref_no ? `<span>${L.ref_no}</span>` : ''}</span></span></div>`
-  const pg = (n: number) => `<div class="a4 pg" data-pg="${n}"><img class="lh" src="/api/letterhead/top" alt="">${n === 1 ? meta : ''}<div class="flow" data-host style="${fontStyle.value}"><div class="ed" dir="${dir.value}"><div class="tiptap nodes">${n === 1 ? displayHtml.value : ''}</div></div>${n === 1 ? `<div class="tail">${tail}</div>` : ''}</div><img class="lf" src="/api/letterhead/foot" alt=""></div>`
+  const tail = (cert ? `<div class="vn"><div>${VN_EN}</div><div class="vr">${VN_AR}</div></div>` : '') + (isSalary(L.type) || isEmp(L.type) ? '<div class="red" dir="ltr">This certificate is void if altered and valid for 3 months from the issue date.</div>' : '') + `<div class="qrb"><span class="qrwrap" style="width:${qrS.value.w}mm;height:${qrS.value.w}mm;transform:translate(${qrS.value.x}mm,${qrS.value.y}mm)"><img src="${q}"><span class="qrr" dir="ltr">${L.ref_no ? `<span>${L.ref_no}</span>` : ''}</span></span></div>`
+  const pg = (n: number) => `<div class="a4 pg" data-pg="${n}"${n === 2 ? ' style="display:none"' : ''}><img class="lh" src="/api/letterhead/top" alt="">${n === 1 ? meta : ''}<div class="flow" data-host style="${fontStyle.value}"><div class="ed" dir="${dir.value}"><div class="tiptap nodes">${n === 1 ? displayHtml.value : ''}</div></div>${n === 1 ? `<div class="tail">${tail}</div>` : ''}</div><img class="lf" src="/api/letterhead/foot" alt=""></div>`
   return pg(1) + pg(2)
 })
 const pgInfo = ref({ pages: 1, overflow: false })
-async function runSplit() { await nextTick(); if (pages.value === 2 && pgs.value?.querySelector('.pg')) pgInfo.value = splitPages(pgs.value) }
+let splitting = false
+async function runSplit() {
+  await nextTick()
+  if (splitting || pages.value !== 2 || canEdit.value || !pgs.value?.querySelector('.pg')) return
+  splitting = true
+  try {
+    // Prefer one page: tighten spacing tiers before accepting two pages.
+    // A genuinely long letter keeps normal spacing on two pages.
+    const setTier = (lv: number) => pgs.value?.querySelectorAll('.flow').forEach(el => { el.classList.remove('t1', 't2'); if (lv) el.classList.add('t' + lv) })
+    let done = false
+    for (const lv of [0, 1, 2]) {
+      setTier(lv); renderFit.value = lv
+      pgInfo.value = splitPages(pgs.value)
+      if (pgInfo.value.pages === 1) { done = true; break }
+    }
+    if (!done) { setTier(0); renderFit.value = 0; pgInfo.value = splitPages(pgs.value) }
+  } finally { splitting = false }
+}
 watch(splitHtml, runSplit, { flush: 'post' })
 onMounted(() => { setTimeout(() => { measure(); runSplit() }, 400); (document as any).fonts?.ready?.then(() => { measure(); runSplit() }) })
 const base = computed(() => (isReq(l.value?.type) ? '/requests' : '/letters'))
@@ -126,18 +157,18 @@ async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${r
     <div v-if="canEdit && l.type !== 'x'" class="row qrbar" data-testid="qrbar"><UIcon name="i-lucide-qr-code" class="ic" /><span class="sub">{{ locale === 'ar' ? 'الـQR: الحجم والمكان' : 'QR: size and position' }}</span><button type="button" class="btn o s" data-testid="qr-smaller" @click="qadj(-2, 0, 0)">−</button><button type="button" class="btn o s" data-testid="qr-bigger" @click="qadj(2, 0, 0)">+</button><button type="button" class="btn o s" data-testid="qr-left" @click="qadj(0, -2, 0)">←</button><button type="button" class="btn o s" data-testid="qr-right" @click="qadj(0, 2, 0)">→</button><button type="button" class="btn o s" data-testid="qr-up" @click="qadj(0, 0, -2)">↑</button><button type="button" class="btn o s" data-testid="qr-down" @click="qadj(0, 0, 2)">↓</button><button type="button" class="btn o s" data-testid="qr-reset" @click="qadj(0, 0, 0, true)">⟲</button><select data-testid="qr-pos" :value="qrPosIdx" @change="(e: any) => qrPosSet(Number(e.target.value))"><option value="-1" disabled>{{ locale === 'ar' ? 'مكان مخصص' : 'Custom position' }}</option><option v-for="(p, i) in QR_POS" :key="i" :value="i">{{ (locale === 'ar' ? QR_POS_AR : QR_POS_EN)[i] }}</option></select><button type="button" class="btn o s" data-testid="qr-def" :disabled="busy" @click="qrSaveDef">{{ locale === 'ar' ? 'حفظ كافتراضي' : 'Save as default' }}</button></div><div v-if="guardable && twoOk" class="row qrbar" data-testid="pagebar"><UIcon name="i-lucide-files" class="ic" /><label class="sub" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-testid="two-pages" :checked="pages === 2" @change="setPages(($event.target as HTMLInputElement).checked ? 2 : 1)">{{ locale === 'ar' ? 'خطاب من صفحتين (الترويسة في الصفحتين، والـQR والمرجع في الصفحة الأخيرة)' : 'Two-page letter (letterhead on both pages, QR and ref on the last page)' }}</label></div>
     <div v-if="over && guardable" class="sub" style="color:#b42318;font-weight:700;margin:6px 0" data-testid="overflow-warn">{{ locale === 'ar' ? 'النص أطول من الصفحة حتى بعد تقليل المسافات (الخط لم يتغير). قلّل النص أو فعّل «خطاب من صفحتين».' : 'The text is longer than the page even after tightening the spacing (the font size is unchanged). Shorten the text' + (twoOk ? ' or tick "Two-page letter".' : '.') }}</div>
     <div v-else-if="pages === 2 && pgInfo.overflow && canEdit" class="sub" style="color:#b42318;font-weight:700;margin:6px 0" data-testid="overflow2-warn">{{ locale === 'ar' ? 'النص أطول من صفحتين. قلّل النص ليصدر الخطاب.' : 'The text is longer than two pages. Shorten it to issue the letter.' }}</div>
-    <div v-else-if="fit > 0 && guardable" class="sub" data-testid="fit-note">{{ locale === 'ar' ? 'تم تقليل المسافات تلقائيًا لتناسب الصفحة (الخط كما هو).' : 'Spacing was tightened automatically to fit the page (font size unchanged).' }}</div>
+    <div v-else-if="renderFit > 0 && guardable" class="sub" data-testid="fit-note">{{ locale === 'ar' ? 'تم تقليل المسافات تلقائيًا لتناسب الصفحة (الخط كما هو).' : 'Spacing was tightened automatically to fit the page (font size unchanged).' }}</div>
     <div class="pvtbar mgr-pvt" data-testid="pv-toolbar"><button type="button" class="btn o s" data-testid="pv-zoom-out" aria-label="-" @click="uz = Math.max(0.4, +(uz - 0.1).toFixed(2))"><UIcon name="i-lucide-zoom-out" class="ic" /></button><b dir="ltr" data-testid="pv-zoom">{{ Math.round(zz * 100) }}%</b><button type="button" class="btn o s" data-testid="pv-zoom-in" aria-label="+" @click="uz = Math.min(2.5, +(uz + 0.1).toFixed(2))"><UIcon name="i-lucide-zoom-in" class="ic" /></button><button type="button" class="btn o s" data-testid="pv-fit" @click="uz = 1">{{ t('letters.pvFit') }}</button><a v-if="l.status !== 'draft'" class="btn o s" data-testid="pv-pdf" :href="'/api/letters/' + l.id + '/pdf'" target="_blank"><UIcon name="i-lucide-download" class="ic" />PDF</a></div>
     <div id="tb-slot" class="tbslot mgr-tb" /><div class="a4wrap mgr-letter" :style="{ '--z': zz, visibility: ready ? 'visible' : 'hidden' }"><div v-if="pages === 1 || canEdit" ref="a4" class="a4" :class="{ tall: pages === 2 }" data-testid="a4">
       <img :src="LH.top" class="lh" alt="">
       <div v-if="!isForm(l.type) && l.type !== 'entry_daily'" class="meta"><span dir="ltr">{{ l.status === 'draft' ? '' : fmtD(l.issued_at) }}</span><span /></div><div v-if="l.status === 'draft'" class="draftmk" data-testid="draft-mark">DRAFT / مسودة</div>
-      <div ref="flow" class="flow" :style="fontStyle" :class="[{ exp: l.type === 'exp' }, fit ? 't' + fit : '']"><LetterEditor :model-value="displayHtml" @update:model-value="onHtml" v-model:dir="dir" :disabled="!canEdit" class="body" :class="{ voidx: l.status === 'voided' }" />
-      <div v-if="isCert(l.type) && l.status !== 'draft'" class="vn" data-testid="vnote"><div>To verify this certificate, scan the QR code or open the verification page and enter the reference number shown above. Any change to the text cancels its validity unless certified by the office.</div><div class="vr">للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أعلاه. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.</div></div><div v-if="(isSalary(l.type) || isEmp(l.type)) && l.status !== 'draft'" class="red" data-testid="rednote">This certificate is void if altered and valid for 3 months from the issue date.</div><div v-if="l.qr || l.status === 'draft'" class="qrb" :class="{ fq: isForm(l.type) && l.type !== 'leave', fql: l.type === 'leave' }"><span class="qrwrap" :style="qrStyle"><img :src="l.qr || qrPh" alt="QR" :data-testid="l.qr ? 'qr' : 'qr-draft'"><span class="qrr" dir="ltr" data-testid="qr-ref"><span v-if="l.ref_no">{{ l.ref_no }}</span></span></span></div></div>
+      <div ref="flow" class="flow" :style="fontStyle" :class="[{ exp: l.type === 'exp' }, renderFit ? 't' + renderFit : '']"><LetterEditor :model-value="displayHtml" @update:model-value="onHtml" v-model:dir="dir" :disabled="!canEdit" class="body" :class="{ voidx: l.status === 'voided' }" />
+      <div v-if="isCert(l.type) && l.status !== 'draft'" class="vn" data-testid="vnote"><div>To verify this certificate, scan the QR code or open the verification page and enter the reference number shown above. Any change to the text cancels its validity unless certified by the office.</div><div class="vr">للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أعلاه. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.</div></div><div v-if="(isSalary(l.type) || isEmp(l.type)) && l.status !== 'draft'" class="red" dir="ltr" data-testid="rednote">This certificate is void if altered and valid for 3 months from the issue date.</div><div v-if="l.qr || l.status === 'draft'" class="qrb" :class="{ fq: isForm(l.type) && l.type !== 'leave', fql: l.type === 'leave' }"><span class="qrwrap" :style="qrStyle"><img :src="l.qr || qrPh" alt="QR" :data-testid="l.qr ? 'qr' : 'qr-draft'"><span class="qrr" dir="ltr" data-testid="qr-ref"><span v-if="l.ref_no">{{ l.ref_no }}</span></span></span></div></div>
       <div v-if="l.status === 'voided'" class="wm">CANCELLED / ملغى</div>
       <img :src="LH.foot" class="lf" alt="">
       <template v-if="pages === 2"><img :src="LH.top" class="lh lh2" alt=""><img :src="LH.foot" class="lf lf1" alt=""><div class="pgbrk" data-testid="pgbrk">{{ locale === 'ar' ? 'نهاية الصفحة 1' : 'page 1 ends here' }}</div></template>
     </div>
-    <div v-if="pages === 2" ref="pgs" class="pgs" data-testid="pgs" v-html="splitHtml" />
+    <div v-if="pages === 2 && !canEdit" ref="pgs" class="pgs" data-testid="pgs" v-html="splitHtml" />
     </div>
     <div v-if="showDel" class="mask" @click.self="showDel = false"><div class="modal"><h3>{{ t('letters.del') }}</h3><p>{{ t('letters.delConfirm') }}</p><div class="row" style="margin-top:14px"><button class="btn d" data-testid="del-ok" @click="doDel">{{ t('letters.del') }}</button><button class="btn o" @click="showDel = false">{{ t('form.cancel') }}</button></div></div></div>
     <div v-if="showVoid" class="mask" @click.self="showVoid = false"><div class="modal"><h3>{{ t('letters.void') }}</h3><label>{{ t('letters.reason') }}</label><input v-model="reason" data-testid="void-reason"><div class="row" style="margin-top:14px"><button class="btn d" data-testid="void-ok" @click="doVoid">{{ t('letters.void') }}</button><button class="btn o" @click="showVoid = false">{{ t('form.cancel') }}</button></div></div></div>

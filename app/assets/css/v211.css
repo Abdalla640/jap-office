@@ -129,13 +129,13 @@ a.card:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(174,144,1,.14)}
 .a4 .lh{position:absolute;top:0;left:0;width:100%}.a4 .lf{position:absolute;bottom:0;left:0;width:100%}
 .a4 .meta{position:absolute;top:44mm;inset-inline:19mm;display:flex;justify-content:space-between;font-weight:700;font-size:13px}
 .a4 .flow{position:absolute;top:62mm;bottom:16mm;inset-inline:19mm;isolation:isolate;display:flex;flex-direction:column}.a4 .qrb{margin-top:auto!important;padding-top:4mm}.a4 .body{position:static}
-.a4 .qrb{text-align:center;font-size:11px;margin-top:4mm}.a4 .qrb .qrwrap{position:relative;display:inline-block;width:25mm;height:25mm;line-height:0;container-type:inline-size;vertical-align:top}.a4 .qrb img{width:100%;height:100%;margin:0;display:block}.a4 .qrb .qrr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;pointer-events:none}.a4 .qrb .qrr>span{background:#fff;color:#111;font-weight:700;font-size:5.6cqw;padding:.25em .35em;border-radius:.35em;white-space:nowrap}
+.a4 .qrb{text-align:center;font-size:11px;margin-top:4mm}.a4 .qrb .qrwrap{position:relative;display:inline-block;width:25mm;height:25mm;line-height:0;container-type:inline-size;vertical-align:top}.a4 .qrb img{width:100%;height:100%;margin:0;display:block}.a4 .qrb .qrr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;pointer-events:none}.a4 .qrb .qrr>span{background:#fff;color:#111;font-weight:700;font-size:6.8cqw;padding:.18em .3em;border:.5px solid rgba(17,17,17,.55);border-radius:.35em;white-space:nowrap}
 .a4 .voidx{opacity:.5}
 
 .tbslot .tbar{position:sticky;top:0;z-index:30;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:3px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .tbslot .tbar button{background:#fff;border:1px solid transparent;border-radius:6px;min-width:30px;height:30px;cursor:pointer;font-size:12px;font-weight:700}.tbslot .tbar button:hover:not(:disabled){background:#FAF8F2;border-color:var(--line)}.tbslot .tbar button.on{background:var(--gold);color:#fff}.tbslot .tbar button:disabled{opacity:.35}
 .tbslot .tbar select{height:30px;width:auto;padding:0 6px;font-size:12px}.tbslot .tbar .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
-.ed{flex:1;display:flex;flex-direction:column}.ed .tiptap{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;outline:none;font-size:var(--fs,14.5px);font-family:var(--ff,inherit);line-height:1.9;min-height:60mm}.ed .tiptap:focus-visible{outline:none}.ed .tiptap p{margin:0 0 5mm}
+.ed{flex:1;min-height:0;display:flex;flex-direction:column}.ed .tiptap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;justify-content:safe space-evenly;outline:none;font-size:var(--fs,14.5px);font-family:var(--ff,inherit);line-height:1.9}.ed .tiptap:focus-visible{outline:none}.ed .tiptap p{margin:0 0 5mm}
 .ed .tiptap table{border-collapse:collapse;width:100%}.ed .tiptap td,.ed .tiptap th{border:1px solid #bbb;padding:3px 8px;vertical-align:top}.ed .tiptap table.plain{width:100%}.ed .tiptap table.plain td,.ed .tiptap table.plain th{border:1px dashed transparent}.ed .tiptap table.plain:hover td{border-color:#ddd}.ed .tiptap td>p{margin:0 0 2mm}
 
 .vp{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px;background:#EDEAE0}.vc{max-width:520px;width:100%}.vc input{width:100%}
@@ -168,7 +168,7 @@ a.btn{text-decoration:none}
 .a4 .flow.exp{top:56mm;bottom:16mm}.ed .tiptap p.exptitle{border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.a4 .flow.exp .qrb{margin-top:4mm}
 .tbar .stg{display:inline-flex;gap:2px;align-items:center}
 .chips select{max-width:100%}
-.a4 .vn{display:flex;gap:8mm;font-size:8px;line-height:1.35;color:#222;margin-top:2mm}.a4 .vn .vr{direction:rtl;text-align:right}.a4 .vn>div{flex:1}.a4 .red{margin-top:1.5mm;text-align:center;color:#c00;font:bold 10.5px Arial,sans-serif}.a4 .flow.exp .vn{margin-top:2mm}.a4 .wm{position:absolute;top:120mm;left:0;right:0;text-align:center;font:bold 70px Arial,sans-serif;color:rgba(200,50,50,.12);transform:rotate(-28deg);pointer-events:none;z-index:6}
+.a4 .vn{display:flex;gap:8mm;font-size:8px;line-height:1.35;color:#222;margin-top:2mm}.a4 .vn .vr{direction:rtl;text-align:right}.a4 .vn>div{flex:1}.a4 .red{margin-top:1.5mm;text-align:center;color:#c00;font:bold 10.5px Arial,sans-serif;direction:ltr;unicode-bidi:isolate}.a4 .flow.exp .vn{margin-top:2mm}.a4 .wm{position:absolute;top:120mm;left:0;right:0;text-align:center;font:bold 70px Arial,sans-serif;color:rgba(200,50,50,.12);transform:rotate(-28deg);pointer-events:none;z-index:6}
 
 .ed .tiptap p.ac,.a4 p.ac{text-align:center}.ed .tiptap p.ac.big,.a4 p.ac.big{line-height:3.3}.ed .tiptap p.ac.aj,.a4 p.ac.aj{text-align:justify}
 .ed .tiptap p.exptitle,.a4 p.exptitle{background:#d9d9d9}
@@ -178,7 +178,7 @@ a.btn{text-decoration:none}
 .a4 .flow.t1 .tiptap p{margin-bottom:2mm!important}.a4 .flow.t1 .tiptap{line-height:1.5}.a4 .flow.t1 .tiptap p.sig:not([dir=rtl]){margin-top:12mm!important}.a4 .flow.t1 .tiptap p.sig[dir=rtl]{margin-top:8mm!important}.a4 .flow.t1 .qrb{margin-top:2mm}
 .a4 .flow.t2 .tiptap p{margin-bottom:1mm!important}.a4 .flow.t2 .tiptap{line-height:1.35}.a4 .flow.t2 .tiptap p.sig:not([dir=rtl]){margin-top:8mm!important}.a4 .flow.t2 .tiptap p.sig[dir=rtl]{margin-top:6mm!important}.a4 .flow.t2 .qrb{margin-top:1mm}.a4 .flow.t2:not(.exp){top:58mm}.a4 .flow.t1 .vn,.a4 .flow.t2 .vn{margin-top:1mm}
 .a4.tall{height:594mm}.a4 .lh2{top:297mm}.a4 .lf1{bottom:297mm}.a4 .pgbrk{position:absolute;top:297mm;inset-inline:0;border-top:1px dashed #c33;font:11px Arial,sans-serif;color:#c33;text-align:center;pointer-events:none}
-.pgs .a4{margin:12px auto}.pgs .a4 .flow{top:62mm}.pgs .a4 .ed .tiptap{min-height:0}
+.pgs .a4{margin:12px auto}.pgs .a4 .flow{top:62mm}.pgs .a4 .ed .tiptap{min-height:0}.a4 .flow .tail{margin-top:auto}.a4 .flow .tail .qrb{margin-top:4mm}
 .a4 .flow.t1 .tiptap p.sig:not([dir=rtl]) img.stamp{top:-9.9mm}.a4 .flow.t2 .tiptap p.sig:not([dir=rtl]) img.stamp{top:-10.8mm}
 .a4 .flow.t1 .tiptap p.sig:not([dir=rtl]) img.mgrsig{top:-2.8mm}.a4 .flow.t2 .tiptap p.sig:not([dir=rtl]) img.mgrsig{top:-3.7mm}
 
@@ -751,3 +751,6 @@ html.fnt-dubai body{font-family:'Dubai','Noto Sans Arabic','Segoe UI',Tahoma,san
   main table.emp.emp-list [data-col="name"] { min-width: 72px !important; }
   main table.emp.let-list [data-col="emp"] { min-width: 68px !important; }
 }
+
+/* Signature block scales with the letter font (no tiny EN name / huge AR name) */
+.ed .tiptap p.sig:not([dir=rtl]){font-size:1.12em;line-height:1.55}.ed .tiptap p.sig:not([dir=rtl]) strong{font-size:1.18em}.ed .tiptap p.sig[dir=rtl] span{font-size:1.15em!important}.ed .tiptap p.sig2 span{font-size:1.55em!important}.ed .tiptap p.sig2{line-height:1.5}

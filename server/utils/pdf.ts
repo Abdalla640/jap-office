@@ -2,7 +2,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { splitPages } from '../../shared/pagesplit'
+import { splitPages, fitLetter } from '../../shared/pagesplit'
 import { fitCells } from '../../shared/fitcells'
 let top = '', foot = '', stamp = ''
 export function letterheads(custom: { top?: string, foot?: string } = {}) {
@@ -28,7 +28,9 @@ export async function htmlToPdf(html: string, size?: { width: string, height: st
     await page.setContent(html, { waitUntil: 'load' })
     await page.evaluate('document.fonts.ready')
     await page.evaluate(`(${fitCells.toString()})(document)`)
-    if (html.includes('data-pg="1"')) { await page.evaluate(`(d => { const f = (${splitPages.toString()}); const secs = d.querySelectorAll('.pgsec'); if (secs.length) secs.forEach(s => { if (s.querySelector('.pg[data-pg="1"]')) f(s) }); else f(d) })(document)`) }
+    // Auto-fit every letter at render: spacing tiers t1/t2 before a
+    // second page, QR/ref tail on the last page (screen == PDF).
+    await page.evaluate(`(d => { const fit = (${fitLetter.toString()}); const split = (${splitPages.toString()}); fit(d, split) })(document)`)
     return Buffer.from(await page.pdf({ ...(size ? { width: size.width, height: size.height } : { format: 'A4' as const }), printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } }))
   } finally { await browser.close() }
 }
