@@ -91,8 +91,8 @@ async function doVoid() { if (!reason.value.trim()) return; busy.value = true; t
 async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${route.params.id}/delete`, { method: 'POST' }); await navigateTo(locale.value === 'ar' ? '/ar/letters' : '/en/letters') } catch { msg.value = 'cannot_delete' } finally { busy.value = false; showDel.value = false } }
 </script>
 <template>
-  <div v-if="l">
-    <div class="top"><div><h1><UIcon name="i-lucide-file-text" class="ic" />{{ typeLabel(l.type, locale) }}</h1>
+  <div v-if="l" :class="{ 'mgr-first': me?.role === 'manager' }">
+    <div class="top mgr-head"><div><h1><UIcon name="i-lucide-file-text" class="ic" />{{ typeLabel(l.type, locale) }}</h1>
       <div class="sub"><span class="tag" :class="l.status === 'issued' ? 't-ok' : l.status === 'voided' ? 't-bad' : 't-warn'" data-testid="status">{{ t('letters.st_' + l.status) }}</span> {{ l.employee_name }} - {{ l.employee_file_no }} <span v-if="/^T/i.test(l.employee_file_no || '')" class="tag t-warn" data-testid="test-badge">TEST</span> <b v-if="l.ref_no" dir="ltr" data-testid="ref">{{ l.ref_no }}</b><span v-if="l.status === 'voided' && l.void_reason" data-testid="void-info"> - {{ l.void_reason }}<template v-if="l.voided_by"> ({{ l.voided_by }})</template></span></div></div>
       <div class="row">
         <NuxtLink :to="localePath(base)" class="btn o">{{ t('letters.back') }}</NuxtLink>
@@ -120,8 +120,8 @@ async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${r
     <div v-if="over && guardable" class="sub" style="color:#b42318;font-weight:700;margin:6px 0" data-testid="overflow-warn">{{ locale === 'ar' ? 'النص أطول من الصفحة حتى بعد تقليل المسافات (الخط لم يتغير). قلّل النص أو فعّل «خطاب من صفحتين».' : 'The text is longer than the page even after tightening the spacing (the font size is unchanged). Shorten the text' + (twoOk ? ' or tick "Two-page letter".' : '.') }}</div>
     <div v-else-if="pages === 2 && pgInfo.overflow && canEdit" class="sub" style="color:#b42318;font-weight:700;margin:6px 0" data-testid="overflow2-warn">{{ locale === 'ar' ? 'النص أطول من صفحتين. قلّل النص ليصدر الخطاب.' : 'The text is longer than two pages. Shorten it to issue the letter.' }}</div>
     <div v-else-if="fit > 0 && guardable" class="sub" data-testid="fit-note">{{ locale === 'ar' ? 'تم تقليل المسافات تلقائيًا لتناسب الصفحة (الخط كما هو).' : 'Spacing was tightened automatically to fit the page (font size unchanged).' }}</div>
-    <div class="pvtbar" data-testid="pv-toolbar"><button type="button" class="btn o s" data-testid="pv-zoom-out" aria-label="-" @click="uz = Math.max(0.4, +(uz - 0.1).toFixed(2))"><UIcon name="i-lucide-zoom-out" class="ic" /></button><b dir="ltr" data-testid="pv-zoom">{{ Math.round(zz * 100) }}%</b><button type="button" class="btn o s" data-testid="pv-zoom-in" aria-label="+" @click="uz = Math.min(2.5, +(uz + 0.1).toFixed(2))"><UIcon name="i-lucide-zoom-in" class="ic" /></button><button type="button" class="btn o s" data-testid="pv-fit" @click="uz = 1">{{ t('letters.pvFit') }}</button><a v-if="l.status !== 'draft'" class="btn o s" data-testid="pv-pdf" :href="'/api/letters/' + l.id + '/pdf'" target="_blank"><UIcon name="i-lucide-download" class="ic" />PDF</a></div>
-    <div id="tb-slot" class="tbslot" /><div class="a4wrap" :style="{ '--z': zz, visibility: ready ? 'visible' : 'hidden' }"><div v-if="pages === 1 || canEdit" ref="a4" class="a4" :class="{ tall: pages === 2 }" data-testid="a4">
+    <div class="pvtbar mgr-pvt" data-testid="pv-toolbar"><button type="button" class="btn o s" data-testid="pv-zoom-out" aria-label="-" @click="uz = Math.max(0.4, +(uz - 0.1).toFixed(2))"><UIcon name="i-lucide-zoom-out" class="ic" /></button><b dir="ltr" data-testid="pv-zoom">{{ Math.round(zz * 100) }}%</b><button type="button" class="btn o s" data-testid="pv-zoom-in" aria-label="+" @click="uz = Math.min(2.5, +(uz + 0.1).toFixed(2))"><UIcon name="i-lucide-zoom-in" class="ic" /></button><button type="button" class="btn o s" data-testid="pv-fit" @click="uz = 1">{{ t('letters.pvFit') }}</button><a v-if="l.status !== 'draft'" class="btn o s" data-testid="pv-pdf" :href="'/api/letters/' + l.id + '/pdf'" target="_blank"><UIcon name="i-lucide-download" class="ic" />PDF</a></div>
+    <div id="tb-slot" class="tbslot mgr-tb" /><div class="a4wrap mgr-letter" :style="{ '--z': zz, visibility: ready ? 'visible' : 'hidden' }"><div v-if="pages === 1 || canEdit" ref="a4" class="a4" :class="{ tall: pages === 2 }" data-testid="a4">
       <img :src="LH.top" class="lh" alt="">
       <div v-if="!isForm(l.type) && l.type !== 'entry_daily'" class="meta"><span dir="ltr">{{ l.status === 'draft' ? '' : fmtD(l.issued_at) }}</span><span /></div><div v-if="l.status === 'draft'" class="draftmk" data-testid="draft-mark">DRAFT / مسودة</div>
       <div ref="flow" class="flow" :style="fontStyle" :class="[{ exp: l.type === 'exp' }, fit ? 't' + fit : '']"><LetterEditor v-model="html" v-model:dir="dir" :disabled="!canEdit" class="body" :class="{ voidx: l.status === 'voided' }" />
@@ -137,3 +137,23 @@ async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${r
   </div>
   <div v-else data-testid="nf-title"><div class="top"><div><h1>{{ t('letters.notFound') }}</h1></div><NuxtLink :to="localePath('/letters')" class="btn o" data-testid="back"><UIcon name="i-lucide-arrow-left" class="ic" />{{ t('letters.backList') }}</NuxtLink></div></div>
 </template>
+
+<style scoped>
+/* Manager opens a request: the paper itself first, full in front of him,
+   before any buttons or details (Abdullah, mobile + desktop). Office
+   editing order is unchanged. */
+.mgr-first{display:flex;flex-direction:column}
+.mgr-first>*{order:6}
+.mgr-first .mgr-letter{order:1;margin-top:0}
+.mgr-first .mgr-pvt{order:2}
+.mgr-first [data-testid="mgr-box"]{order:3;margin-top:14px}
+.mgr-first [data-testid="rv-err"]{order:4}
+.mgr-first .mgr-head{order:5;margin-top:18px}
+.mgr-first [data-testid="history"]{order:7}
+.mgr-first [data-testid="mgr-box"] .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.mgr-first [data-testid="mgr-approve"]{grid-column:1/-1}
+.mgr-first [data-testid="mgr-box"] .btn{min-height:54px;font-size:16px;border-radius:12px}
+.mgr-first [data-testid="mgr-approve"]{font-size:18px}
+.mgr-first [data-testid="mgr-reason"]{grid-column:1/-1;min-width:0!important;width:100%;min-height:48px;font-size:16px}
+@media(max-width:820px){.mgr-first .mgr-head .row .btn{flex:1 1 40%;min-height:46px}}
+</style>

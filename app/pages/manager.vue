@@ -1,8 +1,12 @@
 <script setup lang="ts">
 // Executive-manager home (role=manager only, enforced by /api/manager/dashboard).
-// Read-only summary + links into the existing sections; approval itself stays
-// on the request page (existing review flow). Office dashboard is untouched.
+// Abdullah's layout: the pending papers themselves are stacked one after
+// another in a single scrolling page (like a PDF file of many documents).
+// Each paper is shown first, full and readable, with its own
+// approve / return / reject controls directly under it — no list of links
+// to open one by one. Summary cards live below the stack.
 import { typeLabel } from '../../shared/letters'
+import { fitCells } from '../../shared/fitcells'
 const { locale } = useI18n(); const localePath = useLocalePath()
 const ar = computed(() => locale.value === 'ar')
 const L = (a: string, e: string) => (ar.value ? a : e)
@@ -13,9 +17,48 @@ const fmtD = (d: string) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.s
 const fmtN = (n: any) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
 const actTxt = (a: string) => ({ approve: L('اعتمد', 'Approved'), reject: L('رفض', 'Rejected'), return: L('أعاد للتعديل', 'Returned') } as any)[a] || a
 const actCls = (a: string) => a === 'approve' ? 't-ok' : a === 'reject' ? 't-bad' : 't-warn'
-const preview = ref<any>(null); const pvBusy = ref(false); const pvReason = ref(''); const pvMsg = ref('')
-async function openPreview(r: any) { pvBusy.value = true; pvMsg.value = ''; try { preview.value = await $fetch<any>('/api/letters/' + r.id) } catch { pvMsg.value = L('تعذر فتح المعاينة', 'Could not open preview') } finally { pvBusy.value = false } }
-async function decide(action: string) { if (!preview.value) return; pvBusy.value = true; try { await $fetch('/api/letters/' + preview.value.id + '/review', { method: 'POST', body: { action, reason: pvReason.value || undefined } }); preview.value = null; pvReason.value = ''; await refresh() } catch { pvMsg.value = L('تعذر تنفيذ القرار', 'Could not apply decision') } finally { pvBusy.value = false } }
+
+// --- The stack of papers -------------------------------------------------
+type Paper = { meta: any, detail: any, reason: string, busy: boolean, err: string }
+const papers = ref<Paper[]>([])
+const papersLoading = ref(false)
+const stackMsg = ref('')
+let stackInit = false
+async function loadPapers(list: any[]) {
+  papersLoading.value = true
+  papers.value = await Promise.all(list.map(async (meta) => {
+    let detail: any = null
+    try { detail = await $fetch<any>('/api/letters/' + meta.id) } catch { /* shown as load error on that paper */ }
+    return { meta, detail, reason: '', busy: false, err: detail ? '' : L('تعذر تحميل هذه الورقة', 'Could not load this paper') }
+  }))
+  papersLoading.value = false
+  nextTick(() => setTimeout(() => fitCells(document), 150))
+}
+watch(() => data.value?.approvals?.pending, (list) => {
+  if (!list || stackInit) return
+  stackInit = true
+  loadPapers(list)
+}, { immediate: true })
+async function decide(p: Paper, action: string) {
+  if (p.busy) return
+  p.busy = true; p.err = ''
+  try {
+    await $fetch('/api/letters/' + p.meta.id + '/review', { method: 'POST', body: { action, reason: p.reason || undefined } })
+    const who = p.meta.employee_name || ''
+    papers.value = papers.value.filter(x => x.meta.id !== p.meta.id)
+    stackMsg.value = (action === 'approve' ? L('تم اعتماد طلب ', 'Approved: ') : action === 'reject' ? L('تم رفض طلب ', 'Rejected: ') : L('تم إرجاع طلب ', 'Returned: ')) + who
+    await refresh()
+  } catch { p.err = L('تعذر تنفيذ القرار، حاول مرة أخرى', 'Could not apply the decision, try again') }
+  finally { p.busy = false }
+}
+// Fit each A4 paper to the screen width (phone first), like a PDF viewer.
+const fitZ = ref(1); const uz = ref(1); const zz = computed(() => fitZ.value * uz.value)
+onMounted(() => {
+  const f = () => { fitZ.value = Math.min(1, (window.innerWidth - 28) / 794) }
+  f(); window.addEventListener('resize', f)
+})
+const qrPh = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><rect width="29" height="29" fill="#fff"/><g fill="#bbb"><rect x="1" y="1" width="8" height="8"/><rect x="20" y="1" width="8" height="8"/><rect x="1" y="20" width="8" height="8"/><rect x="12" y="12" width="6" height="6"/></g></svg>')
+
 const kpis = computed(() => [
   { k: 'pending', cls: data.value?.approvals?.pendingCount ? 'warn' : 'ok', icon: 'clipboard-check', label: L('طلبات بانتظار اعتمادك', 'Awaiting your approval'), v: data.value?.approvals?.pendingCount, to: '/requests' },
   { k: 'employees', cls: '', icon: 'users', label: L('إجمالي الموظفين', 'Total employees'), v: data.value?.employees?.total, to: '/employees' },
@@ -25,10 +68,10 @@ const kpis = computed(() => [
 ])
 </script>
 <template>
-  <div>
-    <div class="top"><div>
+  <div class="mgr">
+    <div class="top mgr-top"><div>
       <h1><UIcon name="i-lucide-briefcase" class="ic" />{{ L('لوحة المدير التنفيذي', 'Executive Manager Dashboard') }}</h1>
-      <div class="sub">{{ today }}<template v-if="data?.me"> · {{ data.me.username }}</template> · {{ L('ملخصك الخاص — الاعتماد والتعديل من صفحات الطلبات والأقسام نفسها', 'Your own summary — approvals and edits stay in the request/section pages') }}</div>
+      <div class="sub">{{ today }}<template v-if="data?.me"> · {{ data.me.username }}</template><template v-if="data"> · {{ L('بانتظار اعتمادك', 'Awaiting your approval') }}: <b data-testid="mgr-pending-count">{{ data.approvals.pendingCount }}</b></template></div>
     </div></div>
 
     <div v-if="error" class="card" data-testid="mgr-forbidden">
@@ -37,6 +80,57 @@ const kpis = computed(() => [
     </div>
 
     <template v-else-if="data">
+      <!-- Papers stack: every pending letter, one after another, scroll to flip through -->
+      <div v-if="stackMsg" class="mgr-done" data-testid="mgr-stack-msg">{{ stackMsg }}</div>
+      <div v-if="papers.length" class="mgr-zoom" data-testid="mgr-zoom">
+        <span>{{ L('الأوراق بانتظار اعتمادك', 'Papers awaiting your approval') }} ({{ papers.length }})</span>
+        <span class="mgr-zoom-btns">
+          <button type="button" class="btn o s" data-testid="mgr-zoom-out" aria-label="-" @click="uz = Math.max(0.6, +(uz - 0.15).toFixed(2))">−</button>
+          <b dir="ltr">{{ Math.round(zz * 100) }}%</b>
+          <button type="button" class="btn o s" data-testid="mgr-zoom-in" aria-label="+" @click="uz = Math.min(2.5, +(uz + 0.15).toFixed(2))">+</button>
+          <button type="button" class="btn o s" data-testid="mgr-zoom-fit" @click="uz = 1">{{ L('ملاءمة', 'Fit') }}</button>
+        </span>
+      </div>
+
+      <div v-if="papersLoading" class="card" data-testid="mgr-papers-loading">{{ L('جارٍ تحميل الأوراق…', 'Loading papers…') }}</div>
+      <div v-else-if="!papers.length" class="card mgr-empty" data-testid="mgr-pending-none">{{ L('لا طلبات بانتظار الاعتماد ✓', 'Nothing awaiting approval ✓') }}</div>
+
+      <section v-for="(p, i) in papers" :key="p.meta.id" class="mgr-paper" data-testid="mgr-paper" :data-paper-id="p.meta.id">
+        <!-- The paper itself first -->
+        <div v-if="p.detail" class="a4wrap mgr-a4wrap" :style="{ '--z': zz }">
+          <div class="a4" data-testid="mgr-paper-a4">
+            <img src="/api/letterhead/top" class="lh" alt="">
+            <div class="draftmk">DRAFT / مسودة</div>
+            <div class="flow"><div class="ed" :dir="p.detail.body_dir || 'ltr'"><div class="tiptap" v-html="p.detail.body_html" /></div>
+              <div class="qrb"><img :src="p.detail.qr || qrPh" alt="QR"><div class="qrr" dir="ltr">{{ p.detail.ref_no || '' }}</div></div>
+            </div>
+            <img src="/api/letterhead/foot" class="lf" alt="">
+          </div>
+        </div>
+        <div v-else class="err">{{ p.err }}</div>
+
+        <!-- Who / what, then the decision, directly under the paper -->
+        <div class="mgr-paper-meta">
+          <b>{{ i + 1 }} / {{ papers.length }} · {{ typeLabel(p.meta.type, locale) }}</b>
+          <span>{{ p.meta.employee_name }} <span class="sub" dir="ltr">{{ p.meta.employee_file_no }}</span></span>
+          <span class="tag" :class="p.meta.waiting_days >= 3 ? 't-bad' : 't-warn'">{{ p.meta.waiting_days }} {{ L('يوم', 'days') }}</span>
+        </div>
+        <div v-if="p.err && p.detail" class="err" data-testid="mgr-paper-err">{{ p.err }}</div>
+        <input v-model="p.reason" class="mgr-reason" data-testid="mgr-pv-reason" :placeholder="L('السبب (اختياري للإرجاع أو الرفض)', 'Reason (optional for return / reject)')">
+        <div class="mgr-decide">
+          <button class="btn g mgr-approve" data-testid="mgr-pv-approve" :disabled="p.busy" @click="decide(p, 'approve')"><UIcon name="i-lucide-check" class="ic" />{{ L('اعتماد', 'Approve') }}</button>
+          <button class="btn o" data-testid="mgr-pv-return" :disabled="p.busy" @click="decide(p, 'return')">{{ L('إرجاع للتعديل', 'Return for edit') }}</button>
+          <button class="btn d" data-testid="mgr-pv-reject" :disabled="p.busy" @click="decide(p, 'reject')">{{ L('رفض', 'Reject') }}</button>
+        </div>
+        <NuxtLink :to="localePath('/requests/' + p.meta.id)" class="mgr-open-full" data-testid="mgr-open-full">{{ L('فتح الطلب كاملاً', 'Open full request') }}</NuxtLink>
+      </section>
+
+      <div class="sub" style="margin:14px 0 22px">
+        {{ L('مرجعة للمكتب للتعديل', 'Returned to office') }}: <b>{{ data.approvals.returnedCount }}</b> ·
+        {{ L('صدر هذا الشهر', 'Issued this month') }}: <b>{{ data.approvals.issuedThisMonth }}</b>
+      </div>
+
+      <!-- Summary below the papers -->
       <div class="row" style="margin-bottom:16px">
         <div v-for="c in kpis" :key="c.k" class="card kpi c" :class="c.cls" :data-testid="'mgr-kpi-' + c.k" role="link" tabindex="0"
              @click="navigateTo(localePath(c.to))" @keyup.enter="navigateTo(localePath(c.to))">
@@ -44,47 +138,8 @@ const kpis = computed(() => [
         </div>
       </div>
 
-      <!-- Approval queue: his own inbox, oldest first -->
-      <h3><UIcon name="i-lucide-clipboard-check" class="ic" />{{ L('بانتظار اعتمادك', 'Awaiting your approval') }} ({{ data.approvals.pendingCount }})</h3>
-      <div class="card" style="padding:0;margin-bottom:22px"><div class="tw"><table>
-        <tr><th>{{ L('الموظف', 'Employee') }}</th><th>{{ L('النوع', 'Type') }}</th><th>{{ L('منذ', 'Waiting') }}</th><th /></tr>
-        <tr v-for="r in data.approvals.pending" :key="r.id" data-testid="mgr-pending-row" @click="openPreview(r)">
-          <td><span class="av">{{ (r.employee_name || '?')[0] }}</span>{{ r.employee_name }} <span class="sub" dir="ltr">{{ r.employee_file_no }}</span></td>
-          <td>{{ typeLabel(r.type, locale) }}</td>
-          <td><span class="tag" :class="r.waiting_days >= 3 ? 't-bad' : 't-warn'">{{ r.waiting_days }} {{ L('يوم', 'days') }}</span></td>
-          <td><button class="btn s" data-testid="mgr-review" :disabled="pvBusy" @click.stop="openPreview(r)">{{ L('معاينة واعتماد', 'Preview & decide') }}</button></td>
-        </tr>
-        <tr v-if="!data.approvals.pending.length"><td colspan="4" data-testid="mgr-pending-none">{{ L('لا طلبات بانتظار الاعتماد ✓', 'Nothing awaiting approval ✓') }}</td></tr>
-      </table></div></div>
-      <div class="sub" style="margin-bottom:22px">
-        {{ L('مرجعة للمكتب للتعديل', 'Returned to office') }}: <b>{{ data.approvals.returnedCount }}</b> ·
-        {{ L('صدر هذا الشهر', 'Issued this month') }}: <b>{{ data.approvals.issuedThisMonth }}</b>
-      </div>
-
-      <div v-if="pvMsg" class="err" data-testid="mgr-pv-msg">{{ pvMsg }}</div>
-      <div v-if="preview" class="card" data-testid="mgr-preview" style="margin-bottom:22px">
-        <div class="row" style="justify-content:space-between;align-items:center">
-          <h3 style="margin:0"><UIcon name="i-lucide-eye" class="ic" />{{ typeLabel(preview.type, locale) }} — {{ preview.employee_name }} <span class="sub" dir="ltr">{{ preview.employee_file_no }}</span></h3>
-          <button class="btn o s" data-testid="mgr-pv-close" @click="preview = null">{{ L('إغلاق', 'Close') }}</button>
-        </div>
-        <div class="a4wrap" style="margin-top:14px"><div class="a4" data-testid="mgr-pv-a4">
-          <img src="/api/letterhead/top" class="lh" alt="">
-          <div class="draftmk">DRAFT / مسودة</div>
-          <div class="flow"><div class="ed" :dir="preview.body_dir || 'ltr'"><div class="tiptap" v-html="preview.body_html" /></div></div>
-          <img src="/api/letterhead/foot" class="lf" alt="">
-        </div></div>
-        <div class="row" style="gap:8px;align-items:end;margin-top:14px">
-          <button class="btn" data-testid="mgr-pv-approve" :disabled="pvBusy" @click="decide('approve')">{{ L('اعتماد', 'Approve') }}</button>
-          <input v-model="pvReason" data-testid="mgr-pv-reason" :placeholder="L('السبب (اختياري)', 'Reason (optional)')" style="min-width:260px">
-          <button class="btn o" data-testid="mgr-pv-return" :disabled="pvBusy" @click="decide('return')">{{ L('إرجاع للتعديل', 'Return for edit') }}</button>
-          <button class="btn d" data-testid="mgr-pv-reject" :disabled="pvBusy" @click="decide('reject')">{{ L('رفض', 'Reject') }}</button>
-          <NuxtLink :to="localePath('/requests/' + preview.id)" class="btn o">{{ L('فتح كامل', 'Open full') }}</NuxtLink>
-        </div>
-      </div>
-
       <div class="row" style="align-items:flex-start">
-        <!-- Payroll summary: totals only -->
-        <div class="card" style="flex:1;min-width:280px" data-testid="mgr-payroll">
+        <div class="card mgr-half" data-testid="mgr-payroll">
           <h3 style="margin-top:0"><UIcon name="i-lucide-wallet" class="ic" />{{ L('المرتبات', 'Payroll') }}<template v-if="data.payroll.month"> — <span dir="ltr">{{ data.payroll.month }}</span></template></h3>
           <template v-if="data.payroll.month">
             <div class="row">
@@ -103,8 +158,7 @@ const kpis = computed(() => [
           <div style="margin-top:10px"><NuxtLink :to="localePath('/payroll')" class="btn o s">{{ L('فتح المرتبات', 'Open payroll') }}</NuxtLink></div>
         </div>
 
-        <!-- His own decisions -->
-        <div class="card" style="flex:1;min-width:280px" data-testid="mgr-mine">
+        <div class="card mgr-half" data-testid="mgr-mine">
           <h3 style="margin-top:0"><UIcon name="i-lucide-history" class="ic" />{{ L('قراراتك هذا الشهر', 'Your decisions this month') }}</h3>
           <div class="row">
             <div class="kpi ok"><span>{{ L('اعتمدت', 'Approved') }}</span><b>{{ data.mine.decisionsThisMonth.approve }}</b></div>
@@ -122,7 +176,6 @@ const kpis = computed(() => [
         </div>
       </div>
 
-      <!-- Expiring documents: counts only (conservative: no individual detail here) -->
       <h3><UIcon name="i-lucide-radar" class="ic" />{{ L('وثائق منتهية أو تنتهي قريباً', 'Expired / expiring soon') }}</h3>
       <div class="row">
         <div class="card kpi bad" data-testid="mgr-exp-expired" role="link" tabindex="0" @click="navigateTo(localePath('/employees?exp=expired'))"><span>{{ L('منتهية', 'Expired') }}</span><b>{{ data.documents.expired }}</b></div>
@@ -133,3 +186,31 @@ const kpis = computed(() => [
     </template>
   </div>
 </template>
+
+<style scoped>
+.mgr-top{margin-bottom:10px}
+.mgr-zoom{position:sticky;top:0;z-index:14;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);padding:8px 2px;font-weight:700}
+.mgr-zoom-btns{display:flex;align-items:center;gap:6px}
+.mgr-zoom-btns .btn{min-width:40px;min-height:40px;font-size:16px}
+.mgr-done{background:#DDF1E8;color:var(--ok);border:1px solid var(--ok);border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:10px}
+.mgr-empty{text-align:center;font-weight:700;padding:26px}
+.mgr-paper{margin-bottom:34px;padding-bottom:22px;border-bottom:3px solid var(--line)}
+.mgr-a4wrap{margin-top:0;padding:10px 0 14px;overflow-x:auto}
+.mgr-a4wrap .a4{margin:0 auto;zoom:var(--z,1)}
+.mgr-paper-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 2px 10px;font-size:15px}
+.mgr-reason{width:100%;min-height:48px;font-size:16px;margin-bottom:10px}
+.mgr-decide{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mgr-decide .btn{min-height:54px;font-size:16px;border-radius:12px}
+.mgr-approve{grid-column:1/-1;font-size:18px!important}
+.mgr-open-full{display:inline-block;margin-top:12px;color:var(--mut);font-size:13px}
+.mgr-half{flex:1;min-width:min(280px,100%)}
+@media(max-width:820px){
+  .mgr-zoom{top:52px}
+  .mgr h1{font-size:19px}
+  .mgr .kpi{min-width:calc(50% - 8px)}
+  .mgr-paper{margin-bottom:26px}
+}
+@supports not (zoom:1){
+  .mgr-a4wrap .a4{transform:scale(var(--z,1));transform-origin:top center;margin-bottom:calc((var(--z,1) - 1) * 297mm)}
+}
+</style>
