@@ -601,6 +601,7 @@
     "daysAgo": "days ago",
     "front": "Front",
     "back": "Back",
+    "type": "Vehicle type", "car": "Car", "trailer": "Boat trailer", "cars": "Cars", "trailers": "Boat trailers",
     "excel": "Excel (all)"
   }
 }

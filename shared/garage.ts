@@ -22,5 +22,13 @@ export function syncDue(lastSyncAt: string | null | undefined, now = new Date())
   if (isNaN(d.getTime())) return true
   return now.getTime() - d.getTime() >= 7 * 86400000
 }
+export type VehicleType = 'car' | 'boat_trailer'
+// Boat trailers (مقطورات القوارب): Darb marks them by plate code مقطورة or a
+// chassis ending in TRAILER; an explicit vehicle_type always wins.
+export function vehicleType(v: any): VehicleType {
+  if (v?.vehicle_type === 'boat_trailer' || v?.vehicle_type === 'car') return v.vehicle_type
+  const s = `${v?.plate_code ?? ''} ${v?.chassis ?? ''} ${v?.category ?? ''}`.toUpperCase()
+  return s.includes('مقطورة') || s.includes('TRAILER') || s.includes('BOAT') ? 'boat_trailer' : 'car'
+}
 export const plateKey = (code: unknown, no: unknown) =>
   `${String(code ?? '').trim().toUpperCase()} ${String(no ?? '').trim()}`.trim()

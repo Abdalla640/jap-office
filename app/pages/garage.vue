@@ -3,7 +3,7 @@
 // shows a full copy of its Darb data, its mulkiya copy, user name and fuel
 // option. Weekly Darb sync (OTP from office mail) refreshes the copy and
 // notifies the office; payment only from the Darb wallet, on his order only.
-import { expiryState, daysTo, syncDue } from '../../shared/garage'
+import { expiryState, daysTo, syncDue, vehicleType } from '../../shared/garage'
 const { t, locale } = useI18n()
 const { data, refresh } = await useFetch<any>('/api/garage', { headers: useRequestHeaders(['cookie']) })
 const { data: me } = useNuxtData('me')
@@ -15,6 +15,8 @@ const finesOf = (v: any) => unpaid.value.filter(f => f.plate_code === v.plate_co
 const fineTotal = (v: any) => finesOf(v).reduce((a, f) => a + Number(f.amount || 0), 0)
 const kpi = computed(() => ({
   total: vehicles.value.length,
+  cars: vehicles.value.filter(v => vehicleType(v) === 'car').length,
+  trailers: vehicles.value.filter(v => vehicleType(v) === 'boat_trailer').length,
   expired: vehicles.value.filter(v => expiryState(v.mulkiya_expiry) === 'expired').length,
   soon: vehicles.value.filter(v => expiryState(v.mulkiya_expiry) === 'soon').length,
   fines: unpaid.value.length,
@@ -27,6 +29,8 @@ const shown = computed(() => vehicles.value.filter(v => {
   if (s && !`${v.plate_code} ${v.plate_no} ${v.make} ${v.model} ${v.chassis} ${v.user_name}`.toLowerCase().includes(s)) return false
   if (filter.value === 'expired') return expiryState(v.mulkiya_expiry) === 'expired'
   if (filter.value === 'soon') return expiryState(v.mulkiya_expiry) === 'soon'
+  if (filter.value === 'type:car') return vehicleType(v) === 'car'
+  if (filter.value === 'type:boat_trailer') return vehicleType(v) === 'boat_trailer'
   if (filter.value === 'fines') return finesOf(v).length > 0
   if (filter.value.startsWith('make:')) return v.make === filter.value.slice(5)
   return true
@@ -58,6 +62,8 @@ async function uploadMulkiya(e: Event, side = 'front') {
         <span v-if="syncDue(data?.last_sync_at)" class="tag t-warn">{{ t('garage.syncDue') }}</span></div></div></div>
     <div class="kpis">
       <div class="card kpi"><span>{{ t('garage.total') }}</span><b>{{ kpi.total }}</b></div>
+      <div class="card kpi"><span>{{ t('garage.cars') }}</span><b>{{ kpi.cars }}</b></div>
+      <div class="card kpi"><span>{{ t('garage.trailers') }}</span><b>{{ kpi.trailers }}</b></div>
       <div class="card kpi bad"><span>{{ t('garage.expired') }}</span><b>{{ kpi.expired }}</b></div>
       <div class="card kpi warn"><span>{{ t('garage.soon') }}</span><b>{{ kpi.soon }}</b></div>
       <div class="card kpi bad"><span>{{ t('garage.fines') }} ({{ kpi.fines }})</span><b dir="ltr">{{ money(kpi.finesTotal) }} AED</b></div>
@@ -67,6 +73,8 @@ async function uploadMulkiya(e: Event, side = 'front') {
       <input v-model="q" class="search wide" data-testid="garage-search" :placeholder="t('garage.search')">
       <select v-model="filter" data-testid="garage-filter">
         <option value="all">{{ t('garage.all') }}</option>
+        <option value="type:car">{{ t('garage.cars') }}</option>
+        <option value="type:boat_trailer">{{ t('garage.trailers') }}</option>
         <option value="expired">{{ t('garage.expired') }}</option>
         <option value="soon">{{ t('garage.soon') }}</option>
         <option value="fines">{{ t('garage.withFines') }}</option>
@@ -79,7 +87,7 @@ async function uploadMulkiya(e: Event, side = 'front') {
     <div v-if="view === 'cards'" class="ggrid">
       <article v-for="v in shown" :key="v.id" class="card gcard" data-testid="garage-card" @click="open(v)">
         <div class="plate" dir="ltr"><span class="plate-code">{{ v.plate_code }}</span><span class="plate-no">{{ v.plate_no }}</span><span class="plate-em">{{ v.emirate }}</span></div>
-        <div class="gtitle">{{ v.make }} {{ v.model }} <span class="sub">{{ v.year || '' }}</span></div>
+        <div class="gtitle">{{ v.make }} {{ v.model }} <span v-if="vehicleType(v) === 'boat_trailer'" class="tag t-warn">{{ t('garage.trailer') }}</span> <span class="sub">{{ v.year || '' }}</span></div>
         <div class="sub">{{ v.color }}<span v-if="v.user_name"> · {{ v.user_name }}</span>
           <span v-if="v.has_fuel === 1" class="tag t-ok">{{ t('garage.fuelYes') }}</span>
           <span v-else-if="v.has_fuel === 0" class="tag t-gray">{{ t('garage.fuelNo') }}</span></div>
@@ -108,6 +116,7 @@ async function uploadMulkiya(e: Event, side = 'front') {
           <div><span>{{ t('garage.chassis') }}</span><b dir="ltr">{{ sel.chassis || '—' }}</b></div>
           <div><span>{{ t('garage.engine') }}</span><b dir="ltr">{{ sel.engine || '—' }}</b></div>
           <div><span>{{ t('garage.status') }}</span><b>{{ sel.status }}</b></div>
+          <div><span>{{ t('garage.type') }}</span><b>{{ vehicleType(sel) === 'boat_trailer' ? t('garage.trailer') : t('garage.car') }}</b></div>
           <div><span>{{ t('garage.mulkiya') }}</span><b><span class="tag" :class="chip(sel.mulkiya_expiry)" dir="ltr">{{ fmtD(sel.mulkiya_expiry) }}</span>{{ daysLabel(sel.mulkiya_expiry) }}</b></div>
           <div><span>{{ t('garage.insurance') }}</span><b><span class="tag" :class="chip(sel.insurance_expiry)" dir="ltr">{{ fmtD(sel.insurance_expiry) }}</span>{{ daysLabel(sel.insurance_expiry) }}</b></div>
           <div><span>{{ t('garage.insurer') }}</span><b>{{ sel.insurer || '—' }}</b></div>

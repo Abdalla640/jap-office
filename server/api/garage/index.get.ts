@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
     `SELECT id, plate_code, plate_no, emirate, category, make, model, year, color, chassis, engine,
             DATE_FORMAT(mulkiya_expiry,'%Y-%m-%d') mulkiya_expiry,
             DATE_FORMAT(insurance_expiry,'%Y-%m-%d') insurance_expiry,
-            insurer, policy_no, status, user_name, has_fuel, mulkiya_mime, mulkiya_name, mulkiya_back_mime, mulkiya_back_name, source,
+            insurer, policy_no, status, vehicle_type, user_name, has_fuel, mulkiya_mime, mulkiya_name, mulkiya_back_mime, mulkiya_back_name, source,
             DATE_FORMAT(updated_at,'%Y-%m-%d %H:%i') updated_at
      FROM garage_vehicles ORDER BY LENGTH(plate_no), plate_no, plate_code`) as any
   const [fines] = await db().query(

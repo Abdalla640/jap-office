@@ -21,6 +21,7 @@ export const GARAGE_DDL = [
   insurer VARCHAR(200) NOT NULL DEFAULT '',
   policy_no VARCHAR(80) NOT NULL DEFAULT '',
   status VARCHAR(40) NOT NULL DEFAULT 'Registered',
+  vehicle_type VARCHAR(20) NOT NULL DEFAULT 'car',
   user_name VARCHAR(200) NOT NULL DEFAULT '',
   has_fuel TINYINT(1) NULL,
   mulkiya_mime VARCHAR(60) NULL,
@@ -57,12 +58,13 @@ let ensured = false
 export async function ensureGarageTables() {
   if (ensured) return
   for (const q of GARAGE_DDL) await db().query(q)
-  for (const col of ['has_fuel TINYINT(1) NULL', 'mulkiya_back_mime VARCHAR(60) NULL', 'mulkiya_back_data MEDIUMBLOB NULL', "mulkiya_back_name VARCHAR(255) NOT NULL DEFAULT ''"]) {
+  for (const col of ["vehicle_type VARCHAR(20) NOT NULL DEFAULT 'car'", 'has_fuel TINYINT(1) NULL', 'mulkiya_back_mime VARCHAR(60) NULL', 'mulkiya_back_data MEDIUMBLOB NULL', "mulkiya_back_name VARCHAR(255) NOT NULL DEFAULT ''"]) {
     const [r] = await db().query(
       'SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?',
       ['garage_vehicles', col.split(' ')[0]]) as any
     if (!r.length) await db().query('ALTER TABLE garage_vehicles ADD COLUMN ' + col)
   }
+  await db().query("UPDATE garage_vehicles SET vehicle_type='boat_trailer' WHERE vehicle_type<>'boat_trailer' AND (plate_code LIKE '%مقطورة%' OR chassis LIKE '%TRAILER%')")
   ensured = true
 }
 export async function garageState(): Promise<Record<string, string>> {

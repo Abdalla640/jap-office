@@ -2,7 +2,8 @@
 // (OTP from the office mailbox), reads every vehicle/fine/wallet value and posts
 // the full copy here. Upsert by plate / fine ref; nothing is ever deleted, and
 // a vehicle's user_name and mulkiya copy (office-kept) are never overwritten.
-// Payment is NOT done here — Darb wallet payment only, on Abdullah's order only.
+// New unregistered vehicles are registered in Darb from the wallet by the
+// automation (Abdullah authorised); fines payment is NOT done here — Darb wallet payment only, on Abdullah's order only.
 const S = (v: any, n: number) => String(v ?? '').trim().slice(0, n)
 const D = (v: any) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '').slice(0, 10)) ? String(v).slice(0, 10) : null)
 export default defineEventHandler(async (event) => {
@@ -19,14 +20,15 @@ export default defineEventHandler(async (event) => {
       if (!S(v.plate_no, 20)) continue
       await conn.execute(
         `INSERT INTO garage_vehicles (plate_code,plate_no,emirate,category,make,model,year,color,chassis,engine,
-           mulkiya_expiry,insurance_expiry,insurer,policy_no,status,source)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'darb')
+           mulkiya_expiry,insurance_expiry,insurer,policy_no,status,vehicle_type,source)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'darb')
          ON DUPLICATE KEY UPDATE category=VALUES(category),make=VALUES(make),model=VALUES(model),year=VALUES(year),
            color=VALUES(color),chassis=VALUES(chassis),engine=VALUES(engine),mulkiya_expiry=VALUES(mulkiya_expiry),
-           insurance_expiry=VALUES(insurance_expiry),insurer=VALUES(insurer),policy_no=VALUES(policy_no),status=VALUES(status)`,
+           insurance_expiry=VALUES(insurance_expiry),insurer=VALUES(insurer),policy_no=VALUES(policy_no),status=VALUES(status),vehicle_type=VALUES(vehicle_type)`,
         [S(v.plate_code, 10).toUpperCase(), S(v.plate_no, 20), S(v.emirate, 40) || 'DUBAI', S(v.category, 40) || 'PRIVATE',
          S(v.make, 80), S(v.model, 80), Number(v.year) || null, S(v.color, 60), S(v.chassis, 60), S(v.engine, 60),
-         D(v.mulkiya_expiry), D(v.insurance_expiry), S(v.insurer, 200), S(v.policy_no, 80), S(v.status, 40) || 'Registered'])
+         D(v.mulkiya_expiry), D(v.insurance_expiry), S(v.insurer, 200), S(v.policy_no, 80), S(v.status, 40) || 'Registered',
+         (v.vehicle_type === 'boat_trailer' || String(v.plate_code).includes('مقطورة') || String(v.chassis).toUpperCase().includes('TRAILER')) ? 'boat_trailer' : 'car'])
       nv++
     }
     for (const f of fines) {
