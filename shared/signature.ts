@@ -41,9 +41,9 @@ export function withManagerSignature(html: string, src?: string | null): string 
 // Context tops mirror the stamp rules (p.sig / p.sig[dir=rtl] / p.fsig /
 // p.sigd): stamp top + 15mm - 8.1mm - 1.5mm nudge.
 export function signatureCss(pre: string): string {
-  return `${pre} img.mgrsig{position:absolute;width:20mm;left:calc(50% - 9.6mm);top:-0.1mm;z-index:2;pointer-events:none}`
-    + `${pre} p.sig[dir=rtl] img.mgrsig{top:2.8mm}`
-    + `${pre} p.fsig img.mgrsig,${pre} p.sigd img.mgrsig{top:5.4mm}`
+  return `${pre} img.mgrsig{position:absolute;width:24.5mm;left:calc(50% - 11.8mm);top:-1.9mm;z-index:2;pointer-events:none}`
+    + `${pre} p.sig[dir=rtl] img.mgrsig{top:1mm}`
+    + `${pre} p.fsig img.mgrsig,${pre} p.sigd img.mgrsig{top:3.6mm}`
     + `${pre} table.sgt td{position:relative}${pre} img.mgrsig-sgst{width:12mm;left:calc(50% - 5.75mm);top:14mm}`
     + `${pre} p.lv:has(>img.mgrsig-line){position:relative}${pre} img.mgrsig-line{position:absolute;width:34mm;left:15mm;top:-14mm;z-index:2;pointer-events:none}`
     + `${pre} p.mgrsigblock{position:relative;height:0;margin:0}${pre} img.mgrsig-alone{position:absolute;width:34mm;left:0;top:-26mm;z-index:2;pointer-events:none}`

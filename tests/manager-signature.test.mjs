@@ -30,8 +30,8 @@ test('leave form (no stamp) signs on the Signature line', () => {
 
 test('css centres the signature on the stamp in every context', () => {
   const css = signatureCss('.b')
-  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:20mm;left:calc\(50% - 9\.6mm\);top:-0\.1mm/)
-  assert.match(css, /p\.fsig img\.mgrsig,\.b p\.sigd img\.mgrsig\{top:5.4mm\}/)
+  assert.match(css, /\.b img\.mgrsig\{position:absolute;width:24\.5mm;left:calc\(50% - 11\.8mm\);top:-1\.9mm/)
+  assert.match(css, /p\.fsig img\.mgrsig,\.b p\.sigd img\.mgrsig\{top:3.6mm\}/)
 })
 
 test('server only hands the signature out for manager-approved letters', () => {
