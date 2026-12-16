@@ -11,6 +11,6 @@ export default defineEventHandler(async (event) => {
   setHeader(event, 'content-type', r.mulkiya_mime || 'application/octet-stream')
   setHeader(event, 'content-security-policy', "sandbox")
   setHeader(event, 'x-content-type-options', 'nosniff')
-  setHeader(event, 'cache-control', 'private, max-age=86400')
+  setHeader(event, 'cache-control', 'private, no-store, max-age=0, must-revalidate')
   return r.mulkiya_data
 })

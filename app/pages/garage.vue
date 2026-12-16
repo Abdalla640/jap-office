@@ -131,12 +131,12 @@ async function uploadMulkiya(e: Event, side = 'front') {
           <div v-for="f in finesOf(sel)" :key="f.id" class="grow"><span>{{ f.kind === 'darb' ? t('garage.darbFine') : t('garage.mawaqifFine') }} · <span dir="ltr">{{ fmtD(f.fine_date) }}</span></span><b dir="ltr">{{ money(f.amount) }} AED</b></div>
         </template>
         <h3>{{ t('garage.mulkiyaCopy') }} — {{ t('garage.front') }}</h3>
-        <img loading="lazy" decoding="async" v-if="sel.mulkiya_mime && sel.mulkiya_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}`" data-testid="garage-mulkiya-img" style="max-width:100%;border-radius:8px" alt="">
-        <iframe v-else-if="sel.mulkiya_mime" :src="`/api/garage/mulkiya?id=${sel.id}`" data-testid="garage-mulkiya-pdf" style="width:100%;height:420px;border:0;border-radius:8px;background:#fff" />
+        <img loading="lazy" decoding="async" v-if="sel.mulkiya_mime && sel.mulkiya_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}&v=${encodeURIComponent(sel.mulkiya_name||'')}`" data-testid="garage-mulkiya-img" style="max-width:100%;border-radius:8px" alt="">
+        <iframe v-else-if="sel.mulkiya_mime" :src="`/api/garage/mulkiya?id=${sel.id}&v=${encodeURIComponent(sel.mulkiya_name||'')}`" data-testid="garage-mulkiya-pdf" style="width:100%;height:420px;border:0;border-radius:8px;background:#fff" />
         <div v-else class="sub">{{ t('garage.noMulkiya') }}</div>
         <h3>{{ t('garage.mulkiyaCopy') }} — {{ t('garage.back') }}</h3>
-        <img loading="lazy" decoding="async" v-if="sel.mulkiya_back_mime && sel.mulkiya_back_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}&side=back`" data-testid="garage-mulkiya-back-img" style="max-width:100%;border-radius:8px" alt="">
-        <iframe v-else-if="sel.mulkiya_back_mime" :src="`/api/garage/mulkiya?id=${sel.id}&side=back`" data-testid="garage-mulkiya-back-pdf" style="width:100%;height:420px;border:0;border-radius:8px;background:#fff" />
+        <img loading="lazy" decoding="async" v-if="sel.mulkiya_back_mime && sel.mulkiya_back_mime !== 'application/pdf'" :src="`/api/garage/mulkiya?id=${sel.id}&side=back&v=${encodeURIComponent(sel.mulkiya_back_name||'')}`" data-testid="garage-mulkiya-back-img" style="max-width:100%;border-radius:8px" alt="">
+        <iframe v-else-if="sel.mulkiya_back_mime" :src="`/api/garage/mulkiya?id=${sel.id}&side=back&v=${encodeURIComponent(sel.mulkiya_back_name||'')}`" data-testid="garage-mulkiya-back-pdf" style="width:100%;height:420px;border:0;border-radius:8px;background:#fff" />
         <div v-else class="sub">{{ t('garage.noMulkiya') }}</div>
         <template v-if="me?.role === 'office'">
           <label>{{ t('garage.uploadMulkiya') }} — {{ t('garage.front') }}</label>
