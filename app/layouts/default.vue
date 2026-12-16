@@ -19,7 +19,7 @@ useHead({ htmlAttrs: { lang: locale, dir: computed(() => (locale.value === 'ar' 
 const { data: me, refresh: refreshMe } = await useFetch('/api/auth/me', { key: 'me', getCachedData: (k, nuxt) => import.meta.server ? undefined : nuxt.payload.data[k] })
 onMounted(() => refreshMe())
 // Dark mode (his Dec 9 list, item 4): per-device toggle in sidebar
-useHead({ script: [{ innerHTML: "/* Dark is the default theme; light only via toggle (jap-dark=0) */try{if(localStorage.getItem('jap-dark')!=='0')document.documentElement.classList.add('dark');var F=['','fnt-plex','fnt-tajawal','fnt-dubai'],i=parseInt(localStorage.getItem('jap-font')||'0')||0;if(F[i])document.documentElement.classList.add(F[i])}catch(e){}" }] })
+useHead({ script: [{ innerHTML: "/* Dark is the default theme; light only via toggle (jap-dark=0) */try{if(localStorage.getItem('jap-dark')!=='0')document.documentElement.classList.add('dark');document.documentElement.dataset.theme=localStorage.getItem('jap-theme')||'clean';var F=['','fnt-plex','fnt-tajawal','fnt-dubai'],i=parseInt(localStorage.getItem('jap-font')||'0')||0;if(F[i])document.documentElement.classList.add(F[i])}catch(e){}" }] })
 const dark = ref(true)
 onMounted(() => { try { dark.value = localStorage.getItem('jap-dark') !== '0' } catch { dark.value = true }; document.documentElement.classList.toggle('dark', dark.value) })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }

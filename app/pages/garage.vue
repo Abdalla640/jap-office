@@ -59,15 +59,15 @@ async function uploadMulkiya(e: Event, side = 'front') {
   <div>
     <div class="top"><div><h1><UIcon name="i-material-symbols-garage-rounded" class="ic" />{{ t('nav.garage') }}</h1>
       <div class="sub">{{ t('garage.lastSync') }}: {{ data?.last_sync_at ? fmtD(data.last_sync_at) + ' ' + String(data.last_sync_at).slice(11, 16) : t('garage.never') }}
-        <span v-if="syncDue(data?.last_sync_at)" class="tag t-warn">{{ t('garage.syncDue') }}</span></div></div></div>
+        <span v-if="syncDue(data?.last_sync_at)" class="tag t-warn">{{ t('garage.syncDue') }}</span>
+        <span class="tag t-gray" data-testid="garage-wallet">{{ t('garage.wallet') }}: <b dir="ltr">{{ kpi.wallet === null || kpi.wallet === undefined ? '—' : money(kpi.wallet) + ' AED' }}</b></span></div></div></div>
     <div class="kpis">
-      <div class="card kpi"><span>{{ t('garage.total') }}</span><b>{{ kpi.total }}</b></div>
+      <div class="card kpi kpi-total" data-testid="garage-total"><span>{{ t('garage.total') }}</span><b>{{ kpi.total }}</b></div>
       <div class="card kpi"><span>{{ t('garage.cars') }}</span><b>{{ kpi.cars }}</b></div>
       <div class="card kpi"><span>{{ t('garage.trailers') }}</span><b>{{ kpi.trailers }}</b></div>
       <div class="card kpi bad"><span>{{ t('garage.expired') }}</span><b>{{ kpi.expired }}</b></div>
       <div class="card kpi warn"><span>{{ t('garage.soon') }}</span><b>{{ kpi.soon }}</b></div>
       <div class="card kpi bad"><span>{{ t('garage.fines') }} ({{ kpi.fines }})</span><b dir="ltr">{{ money(kpi.finesTotal) }} AED</b></div>
-      <div class="card kpi"><span>{{ t('garage.wallet') }}</span><b dir="ltr">{{ kpi.wallet === null || kpi.wallet === undefined ? '—' : money(kpi.wallet) + ' AED' }}</b></div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;margin:14px 0;flex-wrap:wrap">
       <input v-model="q" class="search wide" data-testid="garage-search" :placeholder="t('garage.search')">
