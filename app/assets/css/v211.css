@@ -128,14 +128,14 @@ a.card:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(174,144,1,.14)}
 .a4{position:relative;width:210mm;height:297mm;margin:12px auto;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.18);font-family:"Times New Roman",Times,"Noto Naskh Arabic",serif;color:#111;overflow:hidden;transform-origin:top center}
 .a4 .lh{position:absolute;top:0;left:0;width:100%}.a4 .lf{position:absolute;bottom:0;left:0;width:100%}
 .a4 .meta{position:absolute;top:44mm;inset-inline:19mm;display:flex;justify-content:space-between;font-weight:700;font-size:13px}
-.a4 .flow{position:absolute;top:62mm;inset-inline:19mm;isolation:isolate}.a4 .body{position:static}
+.a4 .flow{position:absolute;top:62mm;bottom:16mm;inset-inline:19mm;isolation:isolate;display:flex;flex-direction:column}.a4 .qrb{margin-top:auto!important;padding-top:4mm}.a4 .body{position:static}
 .a4 .qrb{text-align:center;font-size:11px;margin-top:4mm}.a4 .qrb .qrwrap{position:relative;display:inline-block;width:25mm;height:25mm;line-height:0;container-type:inline-size;vertical-align:top}.a4 .qrb img{width:100%;height:100%;margin:0;display:block}.a4 .qrb .qrr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;pointer-events:none}.a4 .qrb .qrr>span{background:#fff;color:#111;font-weight:700;font-size:5.6cqw;padding:.25em .35em;border-radius:.35em;white-space:nowrap}
 .a4 .voidx{opacity:.5}
 
 .tbslot .tbar{position:sticky;top:0;z-index:30;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:3px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .tbslot .tbar button{background:#fff;border:1px solid transparent;border-radius:6px;min-width:30px;height:30px;cursor:pointer;font-size:12px;font-weight:700}.tbslot .tbar button:hover:not(:disabled){background:#FAF8F2;border-color:var(--line)}.tbslot .tbar button.on{background:var(--gold);color:#fff}.tbslot .tbar button:disabled{opacity:.35}
 .tbslot .tbar select{height:30px;width:auto;padding:0 6px;font-size:12px}.tbslot .tbar .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
-.ed .tiptap{outline:none;font-size:var(--fs,14.5px);font-family:var(--ff,inherit);line-height:1.65;min-height:60mm}.ed .tiptap:focus-visible{outline:none}.ed .tiptap p{margin:0 0 3.5mm}
+.ed{flex:1;display:flex;flex-direction:column}.ed .tiptap{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;outline:none;font-size:var(--fs,14.5px);font-family:var(--ff,inherit);line-height:1.9;min-height:60mm}.ed .tiptap:focus-visible{outline:none}.ed .tiptap p{margin:0 0 5mm}
 .ed .tiptap table{border-collapse:collapse;width:100%}.ed .tiptap td,.ed .tiptap th{border:1px solid #bbb;padding:3px 8px;vertical-align:top}.ed .tiptap table.plain{width:100%}.ed .tiptap table.plain td,.ed .tiptap table.plain th{border:1px dashed transparent}.ed .tiptap table.plain:hover td{border-color:#ddd}.ed .tiptap td>p{margin:0 0 2mm}
 
 .vp{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px;background:#EDEAE0}.vc{max-width:520px;width:100%}.vc input{width:100%}
@@ -165,7 +165,7 @@ a.btn{text-decoration:none}
 
 .a4 .qrb.fq{margin-top:4mm;text-align:right;padding-inline-end:6mm}
 .a4 .draftmk{position:absolute;top:110mm;inset-inline:0;text-align:center;font:700 64px Arial,sans-serif;color:rgba(120,120,120,.16);transform:rotate(-28deg);pointer-events:none;z-index:5}
-.a4 .flow.exp{top:56mm}.ed .tiptap p.exptitle{border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.a4 .flow.exp .qrb{margin-top:4mm}
+.a4 .flow.exp{top:56mm;bottom:16mm}.ed .tiptap p.exptitle{border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.a4 .flow.exp .qrb{margin-top:4mm}
 .tbar .stg{display:inline-flex;gap:2px;align-items:center}
 .chips select{max-width:100%}
 .a4 .vn{display:flex;gap:8mm;font-size:8px;line-height:1.35;color:#222;margin-top:2mm}.a4 .vn .vr{direction:rtl;text-align:right}.a4 .vn>div{flex:1}.a4 .red{margin-top:1.5mm;text-align:center;color:#c00;font:bold 10.5px Arial,sans-serif}.a4 .flow.exp .vn{margin-top:2mm}.a4 .wm{position:absolute;top:120mm;left:0;right:0;text-align:center;font:bold 70px Arial,sans-serif;color:rgba(200,50,50,.12);transform:rotate(-28deg);pointer-events:none;z-index:6}
