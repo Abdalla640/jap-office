@@ -64,12 +64,12 @@ async function uploadMulkiya(e: Event, side = 'front') {
         <span v-if="syncDue(data?.last_sync_at)" class="tag t-warn">{{ t('garage.syncDue') }}</span>
         <span class="tag t-gray" data-testid="garage-wallet">{{ t('garage.wallet') }}: <b dir="ltr">{{ kpi.wallet === null || kpi.wallet === undefined ? '—' : money(kpi.wallet) + ' AED' }}</b></span></div></div></div>
     <div class="kpis">
-      <div class="card kpi kpi-total" data-testid="garage-total"><span>{{ t('garage.total') }}</span><b>{{ kpi.total }}</b></div>
-      <div class="card kpi"><span>{{ t('garage.cars') }}</span><b>{{ kpi.cars }}</b></div>
-      <div class="card kpi"><span>{{ t('garage.trailers') }}</span><b>{{ kpi.trailers }}</b></div>
-      <div class="card kpi bad"><span>{{ t('garage.expired') }}</span><b>{{ kpi.expired }}</b></div>
-      <div class="card kpi warn"><span>{{ t('garage.soon') }}</span><b>{{ kpi.soon }}</b></div>
-      <div class="card kpi bad"><span>{{ t('garage.fines') }} ({{ kpi.fines }})</span><b dir="ltr">{{ money(kpi.finesTotal) }} AED</b></div>
+      <div class="card kpi kpi-total" data-testid="garage-total" style="cursor:pointer" @click="filter='all';q=''"><span>{{ t('garage.total') }}</span><b>{{ kpi.total }}</b></div>
+      <div class="card kpi" style="cursor:pointer" @click="filter='type:car'"><span>{{ t('garage.cars') }}</span><b>{{ kpi.cars }}</b></div>
+      <div class="card kpi" style="cursor:pointer" @click="filter='type:boat_trailer'"><span>{{ t('garage.trailers') }}</span><b>{{ kpi.trailers }}</b></div>
+      <div class="card kpi bad" style="cursor:pointer" @click="filter='expired'"><span>{{ t('garage.expired') }}</span><b>{{ kpi.expired }}</b></div>
+      <div class="card kpi warn" style="cursor:pointer" @click="filter='soon'"><span>{{ t('garage.soon') }}</span><b>{{ kpi.soon }}</b></div>
+      <div class="card kpi bad" style="cursor:pointer" @click="filter='fines'"><span>{{ t('garage.fines') }} ({{ kpi.fines }})</span><b dir="ltr">{{ money(kpi.finesTotal) }} AED</b></div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;margin:14px 0;flex-wrap:wrap">
       <input v-model="q" class="search wide" data-testid="garage-search" :placeholder="t('garage.search')">
