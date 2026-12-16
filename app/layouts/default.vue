@@ -17,7 +17,6 @@ const route = useRoute()
 const other = computed(() => (locale.value === 'ar' ? 'en' : 'ar'))
 useHead({ htmlAttrs: { lang: locale, dir: computed(() => (locale.value === 'ar' ? 'rtl' : 'ltr')) } })
 const { data: me, refresh: refreshMe } = await useFetch('/api/auth/me', { key: 'me', getCachedData: (k, nuxt) => import.meta.server ? undefined : nuxt.payload.data[k] })
-onMounted(() => refreshMe())
 // Dark mode (his Dec 9 list, item 4): per-device toggle in sidebar
 useHead({ script: [{ innerHTML: "/* Dark is the default theme; light only via toggle (jap-dark=0) */try{if(localStorage.getItem('jap-dark')!=='0')document.documentElement.classList.add('dark');document.documentElement.dataset.theme=localStorage.getItem('jap-theme')||'clean';var F=['','fnt-plex','fnt-tajawal','fnt-dubai'],i=parseInt(localStorage.getItem('jap-font')||'0')||0;if(F[i])document.documentElement.classList.add(F[i])}catch(e){}" }] })
 const dark = ref(true)
@@ -36,7 +35,7 @@ const headTitle = computed(() => {
 useHead({ title: headTitle })
 watch(() => route.fullPath, () => { open.value = false; nextTick(() => setTimeout(() => fitCells(document), 350)) })
 onMounted(() => { setTimeout(() => fitCells(document), 350); window.addEventListener('resize', () => fitCells(document)) })
-async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); await navigateTo(localePath('/login')) }
+async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); useNuxtData('me').data.value = null; await navigateTo(localePath('/login')) }
 </script>
 <template>
   <div class="mbar"><button data-testid="menu" :aria-label="t('nav.menu')" @click="open = !open"><UIcon name="i-material-symbols-menu-rounded" class="ic" /></button><div class="mbrand"><img src="/logo.png" alt="JAP"><div class="mbrand-t"><b>مكتب قصر جبل علي</b><span dir="ltr">JEBEL ALI PALACE OFFICE</span></div></div></div>
