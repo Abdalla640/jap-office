@@ -3,10 +3,14 @@ import { splitPages } from '../../../shared/pagesplit'
 import { fitCells } from '../../../shared/fitcells'
 import { BASE_PX, FONT_FAMILIES, FONT_MIN, FONT_MAX, fontCss, sameFont, type FontPref } from '../../../shared/fonts'
 import { typeLabel, isCert, isForm, isSalary, isReq, isEmp } from '../../../shared/letters'
+import { withManagerSignature } from '../../../shared/signature'
 const { t, locale } = useI18n(); const localePath = useLocalePath(); const route = useRoute()
 const { data: me } = useNuxtData('me')
 const { data: l, refresh } = await useFetch<any>(`/api/letters/${route.params.id}`, { headers: useRequestHeaders(['cookie']) })
 const html = ref(l.value?.body_html || ''); const dir = ref<'rtl' | 'ltr'>(l.value?.body_dir || 'ltr')
+// Manager signature overlay: present only when the API says he approved; never part of the editable/saved html.
+const displayHtml = computed(() => withManagerSignature(html.value, l.value?.manager_signature))
+const onHtml = (v: string) => { html.value = v.replace(/<img\b[^>]*class="[^"]*mgrsig[^"]*"[^>]*>/gi, '') }
 const z = ref(1); const uz = ref(1); const zz = computed(() => z.value * uz.value); const ready = ref(false); onMounted(() => { const f = () => { z.value = Math.min(1, (window.innerWidth - 24) / 794); setTimeout(() => fitCells(document), 120) }; f(); ready.value = true; setTimeout(() => fitCells(document), 450); window.addEventListener('resize', f) })
 watch(html, () => setTimeout(() => fitCells(document), 120))
 const msg = ref(''); const busy = ref(false); const showVoid = ref(false); const showDel = ref(false); const reason = ref('')
@@ -73,7 +77,7 @@ const splitHtml = computed(() => {
   const meta = L.type === 'entry_daily' ? '' : `<div class="meta"><span dir="ltr">${L.status === 'draft' ? '' : fmtD(L.issued_at)}</span><span></span></div>`
   const q = L.qr || qrPh
   const tail = `<div class="qrb"><img src="${q}" style="width:${qrS.value.w}mm;height:${qrS.value.w}mm;transform:translate(${qrS.value.x}mm,${qrS.value.y}mm)"><div class="qrr" dir="ltr">${L.ref_no || ''}</div></div>` + (cert ? `<div class="vn"><div>${VN_EN}</div><div class="vr">${VN_AR}</div></div>` : '') + (isSalary(L.type) || isEmp(L.type) ? '<div class="red">This certificate is void if altered and valid for 3 months from the issue date.</div>' : '')
-  const pg = (n: number) => `<div class="a4 pg" data-pg="${n}"><img class="lh" src="/api/letterhead/top" alt="">${n === 1 ? meta : ''}<div class="flow" data-host style="${fontStyle.value}"><div class="ed" dir="${dir.value}"><div class="tiptap nodes">${n === 1 ? html.value : ''}</div></div>${n === 1 ? `<div class="tail">${tail}</div>` : ''}</div><img class="lf" src="/api/letterhead/foot" alt=""></div>`
+  const pg = (n: number) => `<div class="a4 pg" data-pg="${n}"><img class="lh" src="/api/letterhead/top" alt="">${n === 1 ? meta : ''}<div class="flow" data-host style="${fontStyle.value}"><div class="ed" dir="${dir.value}"><div class="tiptap nodes">${n === 1 ? displayHtml.value : ''}</div></div>${n === 1 ? `<div class="tail">${tail}</div>` : ''}</div><img class="lf" src="/api/letterhead/foot" alt=""></div>`
   return pg(1) + pg(2)
 })
 const pgInfo = ref({ pages: 1, overflow: false })
@@ -124,7 +128,7 @@ async function doDel() { busy.value = true; try { await $fetch(`/api/letters/${r
     <div id="tb-slot" class="tbslot mgr-tb" /><div class="a4wrap mgr-letter" :style="{ '--z': zz, visibility: ready ? 'visible' : 'hidden' }"><div v-if="pages === 1 || canEdit" ref="a4" class="a4" :class="{ tall: pages === 2 }" data-testid="a4">
       <img :src="LH.top" class="lh" alt="">
       <div v-if="!isForm(l.type) && l.type !== 'entry_daily'" class="meta"><span dir="ltr">{{ l.status === 'draft' ? '' : fmtD(l.issued_at) }}</span><span /></div><div v-if="l.status === 'draft'" class="draftmk" data-testid="draft-mark">DRAFT / مسودة</div>
-      <div ref="flow" class="flow" :style="fontStyle" :class="[{ exp: l.type === 'exp' }, fit ? 't' + fit : '']"><LetterEditor v-model="html" v-model:dir="dir" :disabled="!canEdit" class="body" :class="{ voidx: l.status === 'voided' }" />
+      <div ref="flow" class="flow" :style="fontStyle" :class="[{ exp: l.type === 'exp' }, fit ? 't' + fit : '']"><LetterEditor :model-value="displayHtml" @update:model-value="onHtml" v-model:dir="dir" :disabled="!canEdit" class="body" :class="{ voidx: l.status === 'voided' }" />
       <div v-if="l.qr || l.status === 'draft'" class="qrb" :class="{ fq: isForm(l.type) && l.type !== 'leave', fql: l.type === 'leave' }"><img :src="l.qr || qrPh" alt="QR" :data-testid="l.qr ? 'qr' : 'qr-draft'" :style="qrStyle"><div class="qrr" dir="ltr" data-testid="qr-ref">{{ l.ref_no }}</div></div><div v-if="isCert(l.type) && l.status !== 'draft'" class="vn" data-testid="vnote"><div>To verify this certificate, scan the QR code or open the verification page and enter the reference number shown above. Any change to the text cancels its validity unless certified by the office.</div><div class="vr">للتحقق من صحة هذه الشهادة، امسح رمز الاستجابة السريعة أو افتح صفحة التحقق وأدخل رقم المرجع الموضح أعلاه. أي تغيير في النص يلغي صلاحيتها ما لم يعتمده المكتب.</div></div><div v-if="(isSalary(l.type) || isEmp(l.type)) && l.status !== 'draft'" class="red" data-testid="rednote">This certificate is void if altered and valid for 3 months from the issue date.</div></div>
       <div v-if="l.status === 'voided'" class="wm">CANCELLED / ملغى</div>
       <img :src="LH.foot" class="lf" alt="">

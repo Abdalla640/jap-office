@@ -6,6 +6,7 @@
 // approve / return / reject controls directly under it — no list of links
 // to open one by one. Summary cards live below the stack.
 import { typeLabel } from '../../shared/letters'
+import { withManagerSignature } from '../../shared/signature'
 import { fitCells } from '../../shared/fitcells'
 const { locale } = useI18n(); const localePath = useLocalePath()
 const ar = computed(() => locale.value === 'ar')
@@ -19,7 +20,7 @@ const actTxt = (a: string) => ({ approve: L('اعتمد', 'Approved'), reject: L
 const actCls = (a: string) => a === 'approve' ? 't-ok' : a === 'reject' ? 't-bad' : 't-warn'
 
 // --- The stack of papers -------------------------------------------------
-type Paper = { meta: any, detail: any, reason: string, busy: boolean, err: string }
+type Paper = { meta: any, detail: any, reason: string, busy: boolean, err: string, done?: boolean }
 const papers = ref<Paper[]>([])
 const papersLoading = ref(false)
 const stackMsg = ref('')
@@ -45,7 +46,11 @@ async function decide(p: Paper, action: string) {
   try {
     await $fetch('/api/letters/' + p.meta.id + '/review', { method: 'POST', body: { action, reason: p.reason || undefined } })
     const who = p.meta.employee_name || ''
-    papers.value = papers.value.filter(x => x.meta.id !== p.meta.id)
+    if (action === 'approve') {
+      // Show him the signed paper: reload it so his signature is on the stamp.
+      try { p.detail = await $fetch<any>('/api/letters/' + p.meta.id) } catch { /* keep the unsigned copy */ }
+      p.done = true
+    } else papers.value = papers.value.filter(x => x.meta.id !== p.meta.id)
     stackMsg.value = (action === 'approve' ? L('تم اعتماد طلب ', 'Approved: ') : action === 'reject' ? L('تم رفض طلب ', 'Rejected: ') : L('تم إرجاع طلب ', 'Returned: ')) + who
     await refresh()
   } catch { p.err = L('تعذر تنفيذ القرار، حاول مرة أخرى', 'Could not apply the decision, try again') }
@@ -99,12 +104,12 @@ const kpis = computed(() => [
         <!-- The paper itself first -->
         <div v-if="p.detail" class="a4wrap mgr-a4wrap" :style="{ '--z': zz }">
           <div class="a4" data-testid="mgr-paper-a4">
-            <img src="/api/letterhead/top" class="lh" alt="">
-            <div class="draftmk">DRAFT / مسودة</div>
-            <div class="flow"><div class="ed" :dir="p.detail.body_dir || 'ltr'"><div class="tiptap" v-html="p.detail.body_html" /></div>
+            <img :src="'/api/letterhead/top'" class="lh" alt="">
+            <div v-if="!p.done" class="draftmk">DRAFT / مسودة</div>
+            <div class="flow"><div class="ed" :dir="p.detail.body_dir || 'ltr'"><div class="tiptap" v-html="withManagerSignature(p.detail.body_html, p.detail.manager_signature)" /></div>
               <div class="qrb"><img :src="p.detail.qr || qrPh" alt="QR"><div class="qrr" dir="ltr">{{ p.detail.ref_no || '' }}</div></div>
             </div>
-            <img src="/api/letterhead/foot" class="lf" alt="">
+            <img :src="'/api/letterhead/foot'" class="lf" alt="">
           </div>
         </div>
         <div v-else class="err">{{ p.err }}</div>
@@ -116,8 +121,9 @@ const kpis = computed(() => [
           <span class="tag" :class="p.meta.waiting_days >= 3 ? 't-bad' : 't-warn'">{{ p.meta.waiting_days }} {{ L('يوم', 'days') }}</span>
         </div>
         <div v-if="p.err && p.detail" class="err" data-testid="mgr-paper-err">{{ p.err }}</div>
-        <input v-model="p.reason" class="mgr-reason" data-testid="mgr-pv-reason" :placeholder="L('السبب (اختياري للإرجاع أو الرفض)', 'Reason (optional for return / reject)')">
-        <div class="mgr-decide">
+        <div v-if="p.done" class="mgr-done" data-testid="mgr-approved-signed">{{ L('تم الاعتماد — توقيعك على الختم ✓', 'Approved — your signature is on the stamp ✓') }} <button type="button" class="btn o s" data-testid="mgr-hide-done" @click="papers = papers.filter(x => x.meta.id !== p.meta.id)">{{ L('إخفاء', 'Hide') }}</button></div>
+        <input v-if="!p.done" v-model="p.reason" class="mgr-reason" data-testid="mgr-pv-reason" :placeholder="L('السبب (اختياري للإرجاع أو الرفض)', 'Reason (optional for return / reject)')">
+        <div v-if="!p.done" class="mgr-decide">
           <button class="btn g mgr-approve" data-testid="mgr-pv-approve" :disabled="p.busy" @click="decide(p, 'approve')"><UIcon name="i-lucide-check" class="ic" />{{ L('اعتماد', 'Approve') }}</button>
           <button class="btn o" data-testid="mgr-pv-return" :disabled="p.busy" @click="decide(p, 'return')">{{ L('إرجاع للتعديل', 'Return for edit') }}</button>
           <button class="btn d" data-testid="mgr-pv-reject" :disabled="p.busy" @click="decide(p, 'reject')">{{ L('رفض', 'Reject') }}</button>

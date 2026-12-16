@@ -7,7 +7,8 @@ export default defineEventHandler(async (event) => {
   const qr = l.ref_no ? await qrFor(event, l.ref_no) : null
   const cust = await customLetterheads()
   const { top, foot, stamp } = letterheads({ top: l.lh_top || cust.top, foot: l.lh_foot || cust.foot })
-  const pdf = await htmlToPdf(pdfHtml(l, qr, top, foot, stamp))
+  const signed = await managerApproved(l.id)
+  const pdf = await htmlToPdf(pdfHtml(l, qr, top, foot, stamp, signed ? MANAGER_SIGNATURE : ''))
   const nm = `${LETTER_TYPES.find(t => t.value === l.type)?.en || l.type} - ${l.employee_name || ''} - ${l.ref_no || ''}`.replace(/[\\/:*?"<>|\r\n]+/g, '-').replace(/\s+/g, ' ').trim()
   const asc = nm.replace(/[^A-Za-z0-9 _.-]/g, '').trim() || 'letter'
   setHeader(event, 'Content-Type', 'application/pdf'); setHeader(event, 'Content-Disposition', `inline; filename="${asc}.pdf"; filename*=UTF-8''${encodeURIComponent(nm)}.pdf`)

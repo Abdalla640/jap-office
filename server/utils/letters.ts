@@ -6,6 +6,7 @@ import { splitPages } from '../../shared/pagesplit'
 import { fontCss } from '../../shared/fonts'
 import { isPaper, isPaperIn, paperHasDate } from '../../shared/papers'
 import { isEmp, isForm, LETTER_TYPES, refText, isCert, isSalary, dubaiToday, type LetterType } from '../../shared/letters'
+import { signatureCss, withManagerSignature } from '../../shared/signature'
 export const isVoidish = (s: string) => s === 'voided'
 export function appUrl(event: any) {
   const c = (useRuntimeConfig() as any).appUrl as string
@@ -29,7 +30,8 @@ export async function nextRef(conn: any, year: number, series: 'OUT' | 'IN' = 'O
 }
 export const LETTER_COLS = 'id,ref_no,year,serial,type,lang,employee_file_no,employee_name,addressee,addressee_other,body_html,body_dir,edited_manually,detail,lh_top,lh_foot,status,created_by,created_at,issued_at,voided_at,void_reason,voided_by,approval'
 // Full A4 HTML for the PDF (Chromium print). Absolute assets are inlined.
-export function pdfHtml(l: any, qr: string | null, top: string, foot: string, stamp = '') {
+// signature: manager signature data URI, passed ONLY for manager-approved letters.
+export function pdfHtml(l: any, qr: string | null, top: string, foot: string, stamp = '', signature = '') {
   const ref = l.ref_no || ''
   const issued = String(l.issued_at || '').slice(0, 10)
   const dt = issued ? issued.split('-').reverse().join('/') : new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai' })
@@ -40,7 +42,7 @@ export function pdfHtml(l: any, qr: string | null, top: string, foot: string, st
   const qs = qd.qr ? ` style="width:${Number(qd.qr.w)}mm;height:${Number(qd.qr.w)}mm;transform:translate(${Number(qd.qr.x)}mm,${Number(qd.qr.y)}mm)"` : ''
   const qrBlock = qr ? `<div class="qr${l.type === 'leave' ? ' qrl' : ''}"><img src="${qr}"${qs}><div class="qrr" dir="ltr">${ref}</div></div>` : ''
   const fit = Math.max(0, Math.min(2, Number(qd.fit) || 0)); const two = qd.pages === 2 && !isForm(l.type) && l.type !== 'exp'
-  const bodyHtml = String(l.body_html).replace(/src="\/stamp\.png"/g, `src="${stamp}"`)
+  const bodyHtml = withManagerSignature(String(l.body_html).replace(/src="\/stamp\.png"/g, `src="${stamp}"`), signature)
   const meta = (isForm(l.type) || (isPaper(l.type) && !paperHasDate(l.type))) ? '' : `<div class="meta"><span dir="ltr">${l.type === 'salary_en' || l.type === 'employment_en' || l.type === 'exp' ? 'Date: ' : ''}${dt}</span><span dir="ltr"></span></div>`
   const voided = l.status === 'voided' ? '<div class="wm">CANCELLED / ملغى</div>' : ''
   return `<!doctype html><html lang="${l.lang === 'ar' ? 'ar' : 'en'}" dir="ltr"><head><meta charset="utf-8"><title>${LETTER_TYPES.find(t => t.value === l.type)?.en || l.type}</title><style>
@@ -62,7 +64,7 @@ body.two{height:auto;overflow:visible}.pg{position:relative;width:210mm;height:2
 .b.t1 p,.pg.t1 .b p{margin-bottom:2mm}.b.t1,.pg.t1 .b{line-height:1.5}.b.t1 p.sig,.pg.t1 .b p.sig{margin-top:16mm}.b.t1 .qr{margin-top:2mm}
 .b.t1 p.sig:not([dir=rtl]) img.stamp,.pg.t1 .b p.sig:not([dir=rtl]) img.stamp{top:-6.4mm}.b.t2 p.sig:not([dir=rtl]) img.stamp,.pg.t2 .b p.sig:not([dir=rtl]) img.stamp{top:-7.3mm}
 .b.t2 p,.pg.t2 .b p{margin-bottom:1mm}.b.t2,.pg.t2 .b{line-height:1.35}.b.t2 p.sig,.pg.t2 .b p.sig{margin-top:10mm}.b.t2 .qr{margin-top:1mm}.b.t2{top:58mm}.b.t1 .vn,.b.t2 .vn{margin-top:1mm}
-${formCss('.b')}.b.exp{top:56mm}.b p.ac{text-align:center}.b p.ac.big{line-height:3.3}.b p.ac.aj{text-align:justify}.b p.exptitle{background:#d9d9d9;border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.b.exp .qr{position:absolute;top:130mm;left:0;right:0;margin:0}.b.exp .vn{position:absolute;left:0;right:0;top:176mm;margin:0}</style></head><body class="${two ? 'two' : ''}">${two ? '' : `<img class="h" src="${top}">`}${voided}
+${formCss('.b')}${signatureCss('.b')}.b.t1 p.sig:not([dir=rtl]) img.mgrsig,.pg.t1 .b p.sig:not([dir=rtl]) img.mgrsig{top:-4.4mm}.b.t2 p.sig:not([dir=rtl]) img.mgrsig,.pg.t2 .b p.sig:not([dir=rtl]) img.mgrsig{top:-5.3mm}.b.exp{top:56mm}.b p.ac{text-align:center}.b p.ac.big{line-height:3.3}.b p.ac.aj{text-align:justify}.b p.exptitle{background:#d9d9d9;border:1.3px solid #000;width:72mm;margin:0 auto 9mm;padding:2mm 3mm;text-align:center;line-height:1.5}.b.exp .qr{position:absolute;top:130mm;left:0;right:0;margin:0}.b.exp .vn{position:absolute;left:0;right:0;top:176mm;margin:0}</style></head><body class="${two ? 'two' : ''}">${two ? '' : `<img class="h" src="${top}">`}${voided}
 ${two ? '' : meta}
 ${two ? twoPageBody(bodyHtml, `${qrBlock}${ver}${redNote}`, l.body_dir, top, foot, fit, meta, qd.font) : `<div class="b${l.type === 'exp' ? ' exp' : ''}${fit ? ' t' + fit : ''}" style="${fontCss(qd.font)}" dir="${l.body_dir}">${bodyHtml}${qrBlock}${ver}${redNote}</div><img class="ft" src="${foot}">`}</body></html>`
 }
