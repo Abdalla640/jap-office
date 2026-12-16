@@ -1,7 +1,7 @@
 // Read-only office mailbox intake. This code cannot send mail or open URLs found in messages.
 import { simpleParser } from 'mailparser'
 import { createHash } from 'node:crypto'
-import { officeMailAccount, officeMailLabel, officeMailOAuthConfig, openOfficeMailToken, officeMailScope } from "./officeMailOAuth"
+import { officeMailAccount, officeMailLabel, officeMailAccessToken, officeMailOAuthConfig } from "./officeMailOAuth"
 import { MEDICAL, PERMIT, medicalSubject, approvedPermitSubject, senderVerified, parseApprovalMail, parseMedicalCertificate, medicalEmailName, passportKey, englishNameKey } from '../../shared/officeMailRules'
 
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
@@ -76,28 +76,15 @@ export async function recordMedicalMail(sourceId: string, input: { from: string,
 }
 
 // Gmail API only. The app password cannot be used to enable this worker.
-const scope = officeMailScope
 const account = officeMailAccount
 const startsAt = () => process.env.OFFICE_MAIL_START_UTC || ''
 export function mailConfigured() {
   const e = process.env
-  return !!(e.OFFICE_MAIL_ENABLE === '1' && officeMailOAuthConfig() && /^Label_[A-Za-z0-9_-]+$/.test(e.OFFICE_MAIL_LABEL_ID || '') && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(startsAt()) && Number.isFinite(Date.parse(startsAt())))
+  // Legacy forwarding-box worker only; the direct office-mail pipeline
+  // (JAP_OFFICE_MAIL_ENABLE) supersedes it — never run both (duplicates).
+  return !!(e.OFFICE_MAIL_ENABLE === '1' && e.JAP_OFFICE_MAIL_ENABLE !== '1' && officeMailOAuthConfig() && /^Label_[A-Za-z0-9_-]+$/.test(e.OFFICE_MAIL_LABEL_ID || '') && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(startsAt()) && Number.isFinite(Date.parse(startsAt())))
 }
-async function accessToken() {
-  const config = officeMailOAuthConfig()
-  if (!config) throw new Error('Gmail grant configuration incomplete')
-  const [[grant]] = await db().query('SELECT encrypted_refresh_token FROM office_gmail_grant WHERE id=1') as any
-  if (!grant) throw new Error('Gmail consent has not been recorded')
-  const refresh = openOfficeMailToken(grant.encrypted_refresh_token, config.key, config.id)
-  const response = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
-    body: new URLSearchParams({ grant_type: 'refresh_token', client_id: config.id, client_secret: config.secret, refresh_token: refresh, scope }),
-  })
-  if (!response.ok) throw new Error('Gmail read-only authorization failed')
-  const token = await response.json() as { access_token?: string; scope?: string; token_type?: string }
-  if (!token.access_token || token.token_type?.toLowerCase() !== 'bearer' || token.scope?.trim() !== scope) throw new Error('Gmail grant is not exactly read-only')
-  return token.access_token
-}
+const accessToken = () => officeMailAccessToken('read')
 export async function pollPermitMail() {
   if (!mailConfigured()) return
   const token = await accessToken(), start = Date.parse(startsAt())

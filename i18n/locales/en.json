@@ -36,7 +36,8 @@
     "hrdocs": "HR documents",
     "reports": "Reports",
     "payroll": "Payroll",
-    "insurance": "Insurance"
+    "insurance": "Insurance",
+    "officemail": "Office Email"
   },
   "dash": {
     "employees": "Total employees",

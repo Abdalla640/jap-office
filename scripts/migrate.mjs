@@ -251,6 +251,7 @@ await c.query(`CREATE TABLE IF NOT EXISTS office_gmail_oauth_state (
 )`)
 await c.query(`CREATE TABLE IF NOT EXISTS office_gmail_grant (
   id TINYINT UNSIGNED PRIMARY KEY,
+  purpose VARCHAR(10) NOT NULL DEFAULT 'read',
   encrypted_refresh_token TEXT NOT NULL,
   authorized_by INT NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -275,6 +276,84 @@ await step('payroll_archive_files', async () => (await c.query('SELECT 1 FROM in
   UNIQUE KEY uq_paf_sha (sha256),
   INDEX idx_paf_month (month)
 )`)
+
+// Office-mail automation (direct office@japalace.com): intake, attachment
+// quarantine/review and approval outbox. Additive named guarded steps only;
+// tickets are parked, so no employee_tickets table here.
+await step('office_gmail_grant_purpose', async () => hasCol('office_gmail_grant', 'purpose'),
+  "ALTER TABLE office_gmail_grant ADD COLUMN purpose VARCHAR(10) NOT NULL DEFAULT 'read'")
+for (const [t, ddl] of [
+  ['office_mail_intake', `CREATE TABLE office_mail_intake (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    intake_key CHAR(64) NOT NULL,
+    gmail_message_id VARCHAR(128) NOT NULL,
+    gmail_thread_id VARCHAR(128) NULL,
+    from_email VARCHAR(320) NOT NULL DEFAULT '',
+    subject VARCHAR(500) NOT NULL DEFAULT '',
+    received_at DATETIME NULL,
+    dmarc_pass TINYINT(1) NOT NULL DEFAULT 0,
+    status ENUM('seen','processing','done','review','ignored','failed') NOT NULL DEFAULT 'seen',
+    ignore_reason VARCHAR(120) NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    last_error VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_intake_key (intake_key),
+    KEY idx_intake_status (status, id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`],
+  ['office_mail_attachments', `CREATE TABLE office_mail_attachments (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    intake_id BIGINT UNSIGNED NOT NULL,
+    attachment_key CHAR(64) NOT NULL,
+    sha256 CHAR(64) NOT NULL,
+    original_name VARCHAR(255) NOT NULL DEFAULT '',
+    mime VARCHAR(80) NOT NULL DEFAULT '',
+    size_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    storage_key VARCHAR(512) NULL,
+    kind VARCHAR(40) NOT NULL DEFAULT 'unknown',
+    destination ENUM('employee_file','payroll_archive','hr_documents','review') NOT NULL DEFAULT 'review',
+    file_no VARCHAR(20) NULL,
+    match_evidence VARCHAR(255) NULL,
+    review_reason VARCHAR(120) NULL,
+    status ENUM('quarantine','filed','review','duplicate','ignored','failed') NOT NULL DEFAULT 'quarantine',
+    filed_table VARCHAR(40) NULL,
+    filed_id BIGINT UNSIGNED NULL,
+    resolved_by INT UNSIGNED NULL,
+    resolved_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_attachment_key (attachment_key),
+    KEY idx_att_status (status, id),
+    KEY idx_att_sha (sha256),
+    KEY idx_att_emp (file_no, kind, status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`],
+  ['office_mail_outbox', `CREATE TABLE office_mail_outbox (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    status ENUM('draft','pending_approval','approved','sending','sent','failed','cancelled') NOT NULL DEFAULT 'draft',
+    to_email VARCHAR(320) NOT NULL,
+    subject VARCHAR(500) NOT NULL,
+    body TEXT NOT NULL,
+    attachment_name VARCHAR(255) NULL,
+    prepared_by INT UNSIGNED NULL,
+    approved_by INT UNSIGNED NULL,
+    approved_at DATETIME NULL,
+    sent_at DATETIME NULL,
+    gmail_message_id VARCHAR(128) NULL,
+    gmail_thread_id VARCHAR(128) NULL,
+    last_error VARCHAR(500) NULL,
+    idempotency_key CHAR(64) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_outbox_idem (idempotency_key),
+    KEY idx_outbox_status (status, id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`],
+]) {
+  await step(t, async () => (await c.query(
+    'SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?', [db, t]))[0].length > 0, ddl)
+}
 console.log('migrate done:', done.length ? done.join(', ') : 'nothing to change')
 await c.end()
 function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}
