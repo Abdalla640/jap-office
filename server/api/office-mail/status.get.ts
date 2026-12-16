@@ -1,7 +1,8 @@
 // Connection status for the office-mail page (office only). Booleans only —
 // never tokens or secrets.
 import { officeMailAccount, officeMailOAuthConfig, officeMailRedirect } from '../../utils/officeMailOAuth'
-import { mailFileEnabled, mailReadEnabled, mailSendEnabled } from '../../../shared/mailPipeline'
+import { INTAKE_MAILBOX, intakeImapConfig, mailFileEnabled, mailReadEnabled, mailSendEnabled } from '../../../shared/mailPipeline'
+import { officeMailSource } from '../../utils/officeMailPipeline'
 import { privateStorageConfigured } from '../../utils/privateFiles'
 
 export default defineEventHandler(async (event) => {
@@ -11,6 +12,9 @@ export default defineEventHandler(async (event) => {
   const [[review]] = await db().query("SELECT COUNT(*) n FROM office_mail_attachments WHERE status='review'").catch(() => [[{ n: 0 }]]) as any
   return {
     account: officeMailAccount,
+    intake_account: intakeImapConfig(process.env)?.user || INTAKE_MAILBOX,
+    intake_imap_configured: !!intakeImapConfig(process.env),
+    mail_source: officeMailSource(),
     redirect_uri: officeMailRedirect,
     oauth_configured: !!officeMailOAuthConfig(),
     read_grant: !!byId[1],

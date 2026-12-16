@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { classifyAttachment, extractIdentifiers, decideFiling, dedupeDecision,
-         mailReadEnabled, mailFileEnabled, canSend, canTransition } from '../shared/mailPipeline.ts'
+         mailReadEnabled, mailFileEnabled, canSend, canTransition,
+         intakeImapConfig, intakeImapConfigured, INTAKE_MAILBOX } from '../shared/mailPipeline.ts'
 
 const emp = (matchedBy) => [{ file_no: '1001', name_en: 'Test Person', name_ar: '', matchedBy }]
 
@@ -61,3 +62,21 @@ test('outbox has no shortcut to sent', () => {
   assert.equal(canTransition('failed', 'pending_approval'), true)
 })
 
+
+test('intake IMAP config: complete TLS box only, password never returned', () => {
+  assert.equal(INTAKE_MAILBOX, 'intake@codeixi.com')
+  assert.equal(intakeImapConfigured({}), false)
+  const base = { JAP_INTAKE_IMAP_HOST: 'imap.hostinger.com',
+    JAP_INTAKE_IMAP_USER: 'intake@codeixi.com', JAP_INTAKE_IMAP_PASSWORD: 'host-only' }
+  const cfg = intakeImapConfig(base)
+  assert.deepEqual(cfg, { host: 'imap.hostinger.com', port: 993,
+    user: 'intake@codeixi.com', mailbox: 'INBOX' })
+  assert.equal('password' in cfg, false)
+  assert.equal(intakeImapConfig({ ...base, JAP_INTAKE_IMAP_PASSWORD: '' }), null)
+  assert.equal(intakeImapConfig({ ...base, JAP_INTAKE_IMAP_HOST: 'bad host' }), null)
+  assert.equal(intakeImapConfig({ ...base, JAP_INTAKE_IMAP_PORT: '99999' }), null)
+  assert.equal(intakeImapConfig({ ...base, JAP_INTAKE_IMAP_USER: 'not-an-email' }), null)
+  // Observation first: intake configured alone opens neither filing nor sending.
+  assert.equal(mailFileEnabled(base), false)
+  assert.equal(canSend({ status: 'approved', approved_by: 1, approved_at: 'x' }, base), false)
+})

@@ -15,6 +15,28 @@ export const mailFileEnabled = (env: MailEnv = {}) =>
 export const mailSendEnabled = (env: MailEnv = {}) =>
   env.JAP_ALLOW_OFFICE_EMAIL === '1' && env.JAP_OFFICE_MAIL_SEND_ENABLE === '1'
 
+// ---- intake mailbox (preferred receiving source) --------------------------
+// Gmail forwards a COPY of new office mail to intake@codeixi.com (the
+// original stays in the office mailbox) and the site reads that box over
+// IMAP/TLS. This needs no Google Cloud project, OAuth consent or 2SV.
+// Secrets live on the host only; this validator never returns the password
+// to callers that only need status — `configured` is a boolean.
+export const INTAKE_MAILBOX = 'intake@codeixi.com'
+export type IntakeImapConfig = { host: string, port: number, user: string, mailbox: string }
+export function intakeImapConfig(env: MailEnv = {}): IntakeImapConfig | null {
+  const host = (env.JAP_INTAKE_IMAP_HOST || '').trim().toLowerCase()
+  const user = (env.JAP_INTAKE_IMAP_USER || '').trim().toLowerCase()
+  const mailbox = (env.JAP_INTAKE_IMAP_MAILBOX || 'INBOX').trim() || 'INBOX'
+  const port = Number(env.JAP_INTAKE_IMAP_PORT || 993)
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host)) return null
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user)) return null
+  if (!env.JAP_INTAKE_IMAP_PASSWORD) return null
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null
+  if (mailbox.length > 200 || /[\r\n]/.test(mailbox)) return null
+  return { host, port, user, mailbox }
+}
+export const intakeImapConfigured = (env: MailEnv = {}) => !!intakeImapConfig(env)
+
 // ---- classification -------------------------------------------------------
 // Deterministic rules first (sender + subject + filename + extracted text).
 // `destination`: employee_file | payroll_archive | hr_documents | review.

@@ -45,8 +45,11 @@ const yn = (v: any) => v ? '✅' : '—'
     <h1>إيميل المكتب — الأوتوميشن</h1>
     <div class="card" style="margin:10px 0" data-testid="mail-status">
       <div>الصندوق: <b dir="ltr">{{ st?.account }}</b></div>
+      <div>صندوق الاستقبال: <b dir="ltr">{{ st?.intake_account }}</b>
+        <span class="sub">· مصدر الاستقبال: {{ st?.mail_source === 'imap' ? 'IMAP (نسخة محوّلة من إيميل المكتب)' : st?.mail_source === 'gmail' ? 'Gmail مباشر' : 'غير مهيأ بعد' }}</span>
+      </div>
       <div class="sub">
-        إعداد Google {{ yn(st?.oauth_configured) }} · موافقة قراءة {{ yn(st?.read_grant) }} ·
+        إعداد صندوق الاستقبال IMAP {{ yn(st?.intake_imap_configured) }} · إعداد Google {{ yn(st?.oauth_configured) }} · موافقة قراءة {{ yn(st?.read_grant) }} ·
         موافقة إرسال {{ yn(st?.send_grant) }} · قراءة شغالة {{ yn(st?.read_enabled) }} ·
         حفظ تلقائي {{ yn(st?.file_enabled) }} · إرسال شغال {{ yn(st?.send_enabled) }} ·
         تخزين خاص {{ yn(st?.private_storage) }}
