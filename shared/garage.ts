@@ -32,3 +32,28 @@ export function vehicleType(v: any): VehicleType {
 }
 export const plateKey = (code: unknown, no: unknown) =>
   `${String(code ?? '').trim().toUpperCase()} ${String(no ?? '').trim()}`.trim()
+// Instant garage search (Abdullah 2026-12-16): plate with/without space or
+// letter, chassis, make/model, user, type — Arabic and English.
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+export function normSearch(s: unknown): string {
+  return String(s ?? '').toLowerCase()
+    .replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)))
+    .replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[^a-z0-9\u0600-\u06ff]/g, '')
+}
+const TYPE_WORDS: Record<string, string[]> = {
+  car: ['car', 'cars', 'سياره', 'سيارات', 'مركبه', 'مركبات'],
+  boat_trailer: ['trailer', 'trailers', 'boat', 'مقطوره', 'مقطورات', 'قارب', 'قوارب', 'تريلا'],
+}
+export function vehicleMatches(v: any, query: string): boolean {
+  const q = normSearch(query)
+  if (!q) return true
+  const type = vehicleType(v)
+  const fields = [
+    v?.plate_code, v?.plate_no, `${v?.plate_code ?? ''}${v?.plate_no ?? ''}`,
+    `${v?.plate_no ?? ''}${v?.plate_code ?? ''}`, v?.chassis, v?.make, v?.model,
+    v?.user_name, v?.color, v?.emirate, v?.year, ...TYPE_WORDS[type],
+  ]
+  return fields.some(f => normSearch(f).includes(q))
+    || normSearch(fields.join(' ')).includes(q)
+}

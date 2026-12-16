@@ -3,7 +3,7 @@
 // shows a full copy of its Darb data, its mulkiya copy, user name and fuel
 // option. Weekly Darb sync (OTP from office mail) refreshes the copy and
 // notifies the office; payment only from the Darb wallet, on his order only.
-import { expiryState, daysTo, syncDue, vehicleType } from '../../shared/garage'
+import { expiryState, daysTo, syncDue, vehicleType, vehicleMatches } from '../../shared/garage'
 const { t, locale } = useI18n()
 const { data, refresh } = await useFetch<any>('/api/garage', { headers: useRequestHeaders(['cookie']) })
 const { data: me } = useNuxtData('me')
@@ -25,8 +25,7 @@ const kpi = computed(() => ({
 }))
 const makes = computed(() => [...new Set(vehicles.value.map(v => v.make).filter(Boolean))].sort())
 const shown = computed(() => vehicles.value.filter(v => {
-  const s = q.value.trim().toLowerCase()
-  if (s && !`${v.plate_code} ${v.plate_no} ${v.make} ${v.model} ${v.chassis} ${v.user_name}`.toLowerCase().includes(s)) return false
+  if (!vehicleMatches(v, q.value)) return false
   if (filter.value === 'expired') return expiryState(v.mulkiya_expiry) === 'expired'
   if (filter.value === 'soon') return expiryState(v.mulkiya_expiry) === 'soon'
   if (filter.value === 'type:car') return vehicleType(v) === 'car'
@@ -82,6 +81,7 @@ async function uploadMulkiya(e: Event, side = 'front') {
       </select>
       <button class="btn o s" data-testid="garage-view" @click="view = view === 'cards' ? 'table' : 'cards'">{{ view === 'cards' ? t('garage.table') : t('garage.cards') }}</button>
       <a class="btn o s" data-testid="garage-excel" href="/api/garage/export" style="text-decoration:none"><UIcon name="i-lucide-file-spreadsheet" class="ic" />{{ t('garage.excel') }}</a>
+      <button v-if="q || filter !== 'all'" class="btn o s" data-testid="garage-clear" @click="q = ''; filter = 'all'">{{ locale === 'ar' ? 'مسح البحث والفلاتر' : 'Clear search & filters' }}</button>
       <span class="sub">{{ shown.length }} / {{ kpi.total }}</span>
     </div>
     <div v-if="view === 'cards'" class="ggrid">
