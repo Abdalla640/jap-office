@@ -19,9 +19,9 @@ useHead({ htmlAttrs: { lang: locale, dir: computed(() => (locale.value === 'ar' 
 const { data: me, refresh: refreshMe } = await useFetch('/api/auth/me', { key: 'me', getCachedData: (k, nuxt) => import.meta.server ? undefined : nuxt.payload.data[k] })
 onMounted(() => refreshMe())
 // Dark mode (his Dec 9 list, item 4): per-device toggle in sidebar
-useHead({ script: [{ innerHTML: "try{if(localStorage.getItem('jap-dark')==='1')document.documentElement.classList.add('dark')}catch(e){}try{var F=['','fnt-plex','fnt-tajawal','fnt-dubai'],i=parseInt(localStorage.getItem('jap-font')||'0')||0;if(F[i])document.documentElement.classList.add(F[i])}catch(e){}" }] })
+useHead({ script: [{ innerHTML: "/* Clean White is the default theme; dark only via toggle */try{var F=['','fnt-plex','fnt-tajawal','fnt-dubai'],i=parseInt(localStorage.getItem('jap-font')||'0')||0;if(F[i])document.documentElement.classList.add(F[i])}catch(e){}" }] })
 const dark = ref(false)
-onMounted(() => { dark.value = localStorage.getItem('jap-dark') === '1' })
+onMounted(() => { dark.value = false; document.documentElement.classList.remove('dark') })
 function toggleDark() { dark.value = !dark.value; localStorage.setItem('jap-dark', dark.value ? '1' : '0'); document.documentElement.classList.toggle('dark', dark.value) }
 const items = computed(() => [...((me.value as any)?.role === 'manager' ? [['/manager', 'manager', 'work-rounded']] : []), ...((me.value as any)?.role === 'office' ? [['/office-mail-review', 'officemail', 'mail-rounded']] : []), ['', 'dashboard', 'dashboard-rounded'], ['/employees', 'employees', 'group-rounded'], ['/letters', 'letters', 'description-rounded'], ['/requests', 'requests', 'assignment-rounded'], ['/eos', 'eos', 'calculate-rounded'], ['/payroll', 'payroll', 'payments-rounded'], ['/insurance', 'insurance', 'health-and-safety-rounded'], ['/garage', 'garage', 'garage-rounded'], ['/reports', 'reports', 'monitoring-rounded'], ['/settings', 'settings', 'settings-rounded'], ['/assistant', 'assistant', 'smart-toy-rounded']])
 const on = (p: string) => (p === '' ? route.path.replace(/\/$/, '') === '/' + locale.value : route.path.startsWith('/' + locale.value + p))
