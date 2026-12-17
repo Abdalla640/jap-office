@@ -283,7 +283,8 @@
     "stepData": "البيانات",
     "stepPreview": "المعاينة",
     "pvHint": "المعاينة تتحدّث أثناء الكتابة",
-    "delete": "حذف"
+    "delete": "حذف",
+    "preview": "معاينة"
   },
   "act": {
     "letterhead_save": "تغيير صورة ورق المكتب",

@@ -282,7 +282,8 @@
     "stepData": "Details",
     "stepPreview": "Preview",
     "pvHint": "The preview updates as you type",
-    "delete": "Delete"
+    "delete": "Delete",
+    "preview": "Preview"
   },
   "act": {
     "letterhead_save": "Letterhead image replaced",
