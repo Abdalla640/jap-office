@@ -98,3 +98,11 @@ html[data-theme] .empv .exp,html[data-theme] .elv .ecard,html[data-theme] .empv2
 .kpi-total b{font-size:42px!important;color:var(--t-acc2)!important}
 .theme-card.featured{outline:2px solid var(--t-acc2);box-shadow:0 12px 32px rgba(0,0,0,.18)}
 .theme-card.featured .theme-prev{min-height:150px}
+
+/* Mobile menu: big labelled hamburger so it is obvious on phones */
+@media(max-width:820px){
+  html[data-theme] .mbar .menu-btn,.mbar .menu-btn{display:flex!important;align-items:center;gap:7px;min-height:48px;padding:8px 13px!important;border:2px solid #c9a227!important;border-radius:14px;background:#14213d!important;color:#fff!important;box-shadow:0 4px 14px rgba(20,33,61,.28);font-weight:800;font-size:14px;line-height:1;flex:none}
+  html[data-theme] .mbar .menu-btn .ic,.mbar .menu-btn .ic{color:#fff!important;width:30px!important;height:30px!important;stroke-width:2.6}
+  .mbar .menu-btn:active{transform:scale(.97)}
+}
+@media(max-width:820px){.mbar .menu-btn span{color:#fff!important}}

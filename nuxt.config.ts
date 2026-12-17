@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   app: { head: { link: [{ rel: 'manifest', href: '/manifest.webmanifest' }], meta: [{ name: 'theme-color', content: '#0e1311' }, { name: 'mobile-web-app-capable', content: 'yes' }, { name: 'apple-mobile-web-app-capable', content: 'yes' }] } },
   i18n: {
     strategy: 'prefix',
-    defaultLocale: 'ar',
+    defaultLocale: 'en',
     locales: [
       { code: 'ar', language: 'ar-AE', dir: 'rtl', name: 'العربية', file: 'ar.json' },
       { code: 'en', language: 'en-AE', dir: 'ltr', name: 'English', file: 'en.json' }

@@ -39,7 +39,7 @@ onMounted(() => { setTimeout(() => fitCells(document), 350); window.addEventList
 async function logout() { await $fetch('/api/auth/logout', { method: 'POST' }); await navigateTo(localePath('/login')) }
 </script>
 <template>
-  <div class="mbar"><button data-testid="menu" :aria-label="t('nav.menu')" @click="open = !open"><UIcon name="i-material-symbols-menu-rounded" class="ic" /></button><div class="mbrand"><img src="/logo.png" alt="JAP"><div class="mbrand-t"><b>مكتب قصر جبل علي</b><span dir="ltr">JEBEL ALI PALACE OFFICE</span></div></div></div>
+  <div class="mbar"><button class="menu-btn" data-testid="menu" :aria-label="t('nav.menu')" :aria-expanded="open" @click="open = !open"><UIcon name="i-material-symbols-menu-rounded" class="ic" /><span>{{ t('nav.menu') }}</span></button><div class="mbrand"><img src="/logo.png" alt="JAP"><div class="mbrand-t"><b>مكتب قصر جبل علي</b><span dir="ltr">JEBEL ALI PALACE OFFICE</span></div></div></div>
   <div class="scrim" :class="{ open }" data-testid="scrim" @click="open = false" />
   <aside data-testid="sidebar" :class="{ open }">
     <div class="logo"><img src="/logo.png" alt="JAP"></div>
