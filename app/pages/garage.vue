@@ -43,6 +43,10 @@ const chip = (d: any) => ({ expired: 't-bad', soon: 't-warn', ok: 't-ok', unknow
 const daysLabel = (d: any) => { const n = daysTo(d); return n === null ? '' : n < 0 ? ` (${-n} ${t('garage.daysAgo')})` : ` (${n} ${t('garage.days')})` }
 // Vehicle detail: full data copy + mulkiya copy + user name + fuel option
 const sel = ref<any>(null); const editUser = ref(''); const editFuel = ref<string>(''); const msg = ref('')
+function closeDetail() { sel.value = null }
+function onKey(e: KeyboardEvent) { if (e.key === 'Escape') closeDetail() }
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 function open(v: any) { sel.value = v; editUser.value = v.user_name || ''; editFuel.value = v.has_fuel === null || v.has_fuel === undefined ? '' : String(v.has_fuel); msg.value = '' }
 async function saveVehicle() {
   try {
@@ -109,11 +113,11 @@ async function uploadMulkiya(e: Event, side = 'front') {
         <td dir="ltr">{{ finesOf(v).length ? money(fineTotal(v)) + ' AED' : '—' }}</td></tr>
     </table></div></div>
     <button v-if="shown.length > limit" class="btn o" style="margin:14px auto;display:block" @click="limit += 60">{{ locale === 'ar' ? 'عرض المزيد' : 'Show more' }} ({{ shown.length - limit }})</button>
-    <div v-if="sel" class="mask" data-testid="garage-detail" @click.self="sel = null">
-      <div class="modal" style="max-width:min(760px,94vw);max-height:92vh;overflow:auto">
+    <Teleport to="body"><div v-if="sel" class="mask" data-testid="garage-detail" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(20,24,32,.55);padding:12px" @click.self="closeDetail">
+      <div class="modal" style="width:min(760px,94vw);max-height:90vh;overflow:auto">
         <div class="row" style="justify-content:space-between;align-items:center">
           <div class="plate" dir="ltr"><span class="plate-code">{{ sel.plate_code }}</span><span class="plate-no">{{ sel.plate_no }}</span><span class="plate-em">{{ sel.emirate }} {{ sel.category }}</span></div>
-          <button class="btn o s" data-testid="garage-close" @click="sel = null">✕</button></div>
+          <button class="btn o s" data-testid="garage-close" @click="closeDetail">✕</button></div>
         <h2 style="margin:12px 0 4px">{{ sel.make }} {{ sel.model }} {{ sel.year || '' }}</h2>
         <div class="gdetail">
           <div><span>{{ t('garage.color') }}</span><b>{{ sel.color || '—' }}</b></div>
@@ -153,7 +157,7 @@ async function uploadMulkiya(e: Event, side = 'front') {
           <div v-if="msg" class="sub" data-testid="garage-msg">{{ msg }}</div>
         </template>
       </div>
-    </div>
+    </div></Teleport>
   </div>
 </template>
 <style scoped>
