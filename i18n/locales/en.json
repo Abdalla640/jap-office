@@ -31,7 +31,8 @@
     "payroll": "Payroll",
     "insurance": "Insurance",
     "officemail": "Office Email",
-    "garage": "Garage"
+    "garage": "Garage",
+    "companyEntry": "Company Entry Requests"
   },
   "dash": {
     "employees": "Total employees",

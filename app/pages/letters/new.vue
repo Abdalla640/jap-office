@@ -8,10 +8,11 @@ import { isPaper, plus6, VISA_KINDS } from '../../../shared/papers'
 import { natAr } from '../../../shared/letters'
 const props = defineProps<{ kind?: string }>()
 const req = props.kind === 'requests'; const base = req ? '/requests' : '/letters'
-const typesList = LETTER_TYPES.filter(x => isReq(x.value) === req && x.value !== 'eos')
+const ENTRY = ['entry_semi', 'entry_daily']
+const typesList = LETTER_TYPES.filter(x => (ENTRY.includes(x.value) ? String(useRoute().query.type || '') === x.value : isReq(x.value) === req) && x.value !== 'eos')
 const { t, locale } = useI18n(); const localePath = useLocalePath()
 const { data: me } = useNuxtData('me')
-const type = ref(''); const emp = ref(''); const empQ = ref(''); const addressee = ref(''); const other = ref(''); const newPp = ref('')
+const type = ref(ENTRY.includes(String(useRoute().query.type || '')) ? String(useRoute().query.type) : ''); const emp = ref(''); const empQ = ref(''); const addressee = ref(''); const other = ref(''); const newPp = ref('')
 // Preselect the employee when opened from an employee file (user, Dec 9 2026: requests from inside the file).
 const route = useRoute()
 onMounted(async () => { const e = String(route.query.emp || ''); if (!e) return; try { const hs = await $fetch<any[]>('/api/employees/pick', { query: { q: e, type: type.value } }); const h = (hs || []).find((x: any) => x.file_no === e); if (h) pick(h) } catch {} })
