@@ -1,5 +1,5 @@
 /* Theme gallery — Abdullah 2026-12-16: several design options in Settings.
-   Default: sample 2 Clean White (data-theme="clean"), dark by default as before.
+   Default: sample 2 Clean White (data-theme="clean"), light by default.
    Others optional, applied instantly, remembered per user (localStorage jap-theme).
    A4 letter paper (.a4) intentionally untouched: always white. */
 html[data-theme]{--t-radius:18px}

@@ -1,4 +1,4 @@
-// Design options in Settings (Abdullah 2026-12-16). Default: sample 2 Clean White, dark by default.
+// Design options in Settings (Abdullah 2026-12-16). Default: sample 2 Clean White, light by default.
 export const THEMES = [
   { id: 'royal', ar: 'الزمردي الملكي', en: 'Royal Emerald', subAr: 'عاجي وزمردي وذهبي — عينة 1', subEn: 'Ivory, emerald and gold — sample 1', bg: '#f3efe4', side: '#0c3b2e', card: '#fffdf6', acc: '#0b6b4f', acc2: '#b8932a' },
   { id: 'clean', ar: 'الأبيض النظيف', en: 'Clean White', subAr: 'التصميم المعتمد — عينة 2', subEn: 'Approved design — sample 2', bg: '#f7f7f2', side: '#ffffff', card: '#ffffff', acc: '#0b6b4f', acc2: '#b8932a' },

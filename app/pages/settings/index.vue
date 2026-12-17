@@ -6,11 +6,11 @@ const { data: last, refresh } = await useFetch<any>('/api/undo', { headers: useR
 const { locale: lc } = useI18n(); const busy = ref(false)
 const what = (a: string) => ({ employee_update: lc.value === 'ar' ? 'تعديل موظف' : 'Employee edit', addressee_save: lc.value === 'ar' ? 'إضافة جهة' : 'Addressee added', addressee_delete: lc.value === 'ar' ? 'حذف جهة' : 'Addressee deleted' } as any)[a] || a
 async function undo() { busy.value = true; try { await $fetch('/api/undo', { method: 'POST' }); await refresh() } finally { busy.value = false } }
-// Theme gallery: default sample 2 Clean White, dark by default; choice remembered per user.
+// Theme gallery: default sample 2 Clean White, light by default; choice remembered per user.
 const theme = ref<string>(DEFAULT_THEME)
-const dark = ref(true)
+const dark = ref(false)
 onMounted(() => {
-  try { theme.value = localStorage.getItem('jap-theme') || DEFAULT_THEME; dark.value = localStorage.getItem('jap-dark') !== '0' } catch {}
+  try { theme.value = localStorage.getItem('jap-theme') || DEFAULT_THEME; dark.value = localStorage.getItem('jap-dark') === '1' } catch {}
   document.documentElement.dataset.theme = theme.value
   document.documentElement.classList.toggle('dark', dark.value)
 })

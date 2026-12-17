@@ -116,7 +116,7 @@ tr.c:hover td{background:#fbfbf6!important}
 .land h1,.land h2,.land p{color:var(--ink)!important}
 .lbtn{background:linear-gradient(135deg,#0e7a5a,#0b6b4f)!important;color:#fff!important;border-radius:14px!important;box-shadow:0 8px 22px rgba(11,107,79,.25)}
 
-/* Dark version of Clean White — Abdullah 2026-12-16: dark is the DEFAULT.
+/* Dark version of Clean White — Abdullah 2026-12-16: light is the DEFAULT (2026-12-17); dark only via toggle.
    Toggle stores jap-dark=0 for light. A4 paper stays white. */
 html.dark{
   --gold:#d4af37;--ink:#ece9df;--navy:#141a17;--bg:#0e1311;--line:#27302b;--mut:#9aa39c;
